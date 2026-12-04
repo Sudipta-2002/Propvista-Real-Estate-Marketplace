@@ -57,6 +57,21 @@ const createSubAgent = async (req, res, next) => {
       });
     }
 
+    const cleanPhone = String(phone).trim();
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Sub-agent phone number must be exactly 10 digits',
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Sub-agent password must be at least 6 characters',
+      });
+    }
+
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
     if (existingUser) {
       return res.status(409).json({
@@ -69,7 +84,7 @@ const createSubAgent = async (req, res, next) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
-      phone: phone.trim(),
+      phone: cleanPhone,
       role: 'Individual Agent',
       approvalStatus: 'Approved', // Approved under the verified Agency
       agencyId: req.user._id,

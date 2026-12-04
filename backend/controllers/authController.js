@@ -1,5 +1,9 @@
 const jwt = require('jsonwebtoken');
 const { User, SELLER_ROLES } = require('../models/User');
+const {
+  CLOUDINARY_PROFILES_FOLDER,
+  uploadBufferToCloudinary,
+} = require('../config/cloudinary');
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -11,19 +15,80 @@ const generateToken = (user) => {
 
 const PUBLIC_REGISTER_ROLES = ['Buyer', ...SELLER_ROLES];
 
+const sanitizeUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
+  approvalStatus: user.approvalStatus,
+  rejectionReason: user.rejectionReason || '',
+  agencyId: user.agencyId || null,
+  companyName: user.companyName || '',
+  profilePicture: user.profilePicture || '',
+  designation: user.designation || '',
+  bio: user.bio || '',
+  experienceYears: user.experienceYears || 0,
+  reraNumber: user.reraNumber || '',
+  city: user.city || '',
+  address: user.address || '',
+  website: user.website || '',
+  languages: user.languages || [],
+  createdAt: user.createdAt,
+});
+
+const extractLast10Digits = (raw = '') => {
+  const digits = String(raw).replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+
+const buildFlexiblePhoneRegex = (digits10) =>
+  new RegExp(`${digits10.split('').join('[\\s-]*')}$`);
+
 /**
- * @desc    Register a new user (Buyer or Seller role)
+ * @desc    Register a new user (Buyer or Seller role) with strict field validation
  * @route   POST /api/auth/register
  * @access  Public
  */
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone, role, companyName } = req.body;
+    const { name, email, password, phone, role } = req.body;
 
     if (!name || !email || !password || !phone || !role) {
       return res.status(400).json({
         success: false,
-        message: 'Name, email, password, phone, and role are all required',
+        message: 'Name, email, phone number, password, and role are all mandatory',
+      });
+    }
+
+    const trimmedName = String(name).trim();
+    if (trimmedName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Full name must be at least 2 characters',
+      });
+    }
+
+    const trimmedEmail = String(email).toLowerCase().trim();
+    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address',
+      });
+    }
+
+    const cleanPhone = String(phone).trim();
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number must be exactly 10 digits',
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters',
       });
     }
 
@@ -34,22 +99,30 @@ const register = async (req, res, next) => {
       });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    const existingUser = await User.findOne({
+      $or: [
+        { email: trimmedEmail },
+        { phone: cleanPhone },
+        { phone: buildFlexiblePhoneRegex(cleanPhone) },
+      ],
+    });
+
     if (existingUser) {
+      const conflictField =
+        existingUser.email === trimmedEmail ? 'email address' : 'phone number';
       return res.status(409).json({
         success: false,
-        message: 'An account with this email already exists',
+        message: `An account with this ${conflictField} already exists`,
       });
     }
 
     const isSeller = SELLER_ROLES.includes(role);
     const user = await User.create({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
+      name: trimmedName,
+      email: trimmedEmail,
       password,
-      phone: phone.trim(),
+      phone: cleanPhone,
       role,
-      companyName: companyName ? companyName.trim() : '',
       approvalStatus: isSeller ? 'Pending' : 'Approved',
     });
 
@@ -61,16 +134,7 @@ const register = async (req, res, next) => {
         ? 'Registration successful! Your seller account is pending Admin approval before you can publish listings.'
         : 'Registration successful! Welcome to the Real Estate Marketplace.',
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        approvalStatus: user.approvalStatus,
-        agencyId: user.agencyId,
-        companyName: user.companyName,
-      },
+      user: sanitizeUser(user),
     });
   } catch (error) {
     next(error);
@@ -78,29 +142,52 @@ const register = async (req, res, next) => {
 };
 
 /**
- * @desc    Authenticate user and return JWT
+ * @desc    Authenticate user by Email OR 10-digit Phone Number and return JWT
  * @route   POST /api/auth/login
  * @access  Public
  */
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const rawIdentifier = req.body.identifier ?? req.body.email ?? req.body.phone;
+    const { password } = req.body;
 
-    if (!email || !password) {
+    if (!rawIdentifier || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Email and password are required',
+        message: 'Email or phone number and password are required',
       });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() })
+    const identifier = String(rawIdentifier).trim();
+    let query;
+
+    if (identifier.includes('@')) {
+      query = { email: identifier.toLowerCase() };
+    } else {
+      const digits10 = extractLast10Digits(identifier);
+      if (digits10.length !== 10) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid email address or 10-digit phone number',
+        });
+      }
+      query = {
+        $or: [
+          { phone: identifier },
+          { phone: digits10 },
+          { phone: buildFlexiblePhoneRegex(digits10) },
+        ],
+      };
+    }
+
+    const user = await User.findOne(query)
       .select('+password')
       .populate('agencyId', 'name companyName email');
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Invalid credentials: account not found',
       });
     }
 
@@ -108,7 +195,7 @@ const login = async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Invalid password',
       });
     }
 
@@ -118,17 +205,7 @@ const login = async (req, res, next) => {
       success: true,
       message: 'Login successful',
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        approvalStatus: user.approvalStatus,
-        rejectionReason: user.rejectionReason,
-        agencyId: user.agencyId,
-        companyName: user.companyName,
-      },
+      user: sanitizeUser(user),
     });
   } catch (error) {
     next(error);
@@ -145,11 +222,220 @@ const getMe = async (req, res, next) => {
     const user = await User.findById(req.user._id).populate('agencyId', 'name companyName email');
     res.json({
       success: true,
-      user,
+      user: sanitizeUser(user),
     });
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = { register, login, getMe };
+/**
+ * @desc    Update authenticated user profile (Email and Phone remain strictly read-only)
+ * @route   PUT /api/auth/profile
+ * @access  Private
+ */
+const updateProfile = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).populate('agencyId', 'name companyName email');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const {
+      name,
+      companyName,
+      designation,
+      bio,
+      experienceYears,
+      reraNumber,
+      city,
+      address,
+      website,
+      languages,
+    } = req.body;
+
+    if (name !== undefined) {
+      const trimmed = String(name).trim();
+      if (trimmed.length < 2) {
+        return res.status(400).json({
+          success: false,
+          message: 'Name must be at least 2 characters',
+        });
+      }
+      user.name = trimmed;
+    }
+
+    if (req.file) {
+      const imageUrl = await uploadBufferToCloudinary(
+        req.file.buffer,
+        `profile_${user._id}`,
+        CLOUDINARY_PROFILES_FOLDER
+      );
+      user.profilePicture = imageUrl;
+    }
+
+    if (companyName !== undefined) user.companyName = String(companyName).trim();
+    if (designation !== undefined) user.designation = String(designation).trim();
+    if (bio !== undefined) user.bio = String(bio).trim();
+    if (experienceYears !== undefined && experienceYears !== '') {
+      const yrs = Number(experienceYears);
+      if (Number.isNaN(yrs) || yrs < 0 || yrs > 60) {
+        return res.status(400).json({
+          success: false,
+          message: 'Experience years must be between 0 and 60',
+        });
+      }
+      user.experienceYears = yrs;
+    }
+    if (reraNumber !== undefined) user.reraNumber = String(reraNumber).trim();
+    if (city !== undefined) user.city = String(city).trim();
+    if (address !== undefined) user.address = String(address).trim();
+    if (website !== undefined) user.website = String(website).trim();
+
+    if (languages !== undefined) {
+      if (Array.isArray(languages)) {
+        user.languages = languages.map((l) => String(l).trim()).filter(Boolean);
+      } else if (typeof languages === 'string') {
+        try {
+          const parsed = JSON.parse(languages);
+          user.languages = Array.isArray(parsed)
+            ? parsed.map((l) => String(l).trim()).filter(Boolean)
+            : [];
+        } catch {
+          user.languages = languages
+            .split(',')
+            .map((l) => l.trim())
+            .filter(Boolean);
+        }
+      }
+    }
+
+    // Notice: email, phone, role, and approvalStatus are intentionally immutable here
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully!',
+      user: sanitizeUser(user),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Step 1 of Forgot Password: Verify Email + Registered Phone Number
+ * @route   POST /api/auth/forgot-password/verify
+ * @access  Public
+ */
+const verifyForgotPassword = async (req, res, next) => {
+  try {
+    const { email, phone } = req.body;
+
+    if (!email || !phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Both registered email address and phone number are required',
+      });
+    }
+
+    const trimmedEmail = String(email).toLowerCase().trim();
+    const digits10 = extractLast10Digits(phone);
+
+    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail) || digits10.length !== 10) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address and 10-digit phone number',
+      });
+    }
+
+    const user = await User.findOne({ email: trimmedEmail });
+    if (!user || extractLast10Digits(user.phone) !== digits10) {
+      return res.status(404).json({
+        success: false,
+        message: 'No account found matching both this email and phone number',
+      });
+    }
+
+    const resetToken = jwt.sign(
+      { id: user._id, purpose: 'password_reset' },
+      process.env.JWT_SECRET,
+      { expiresIn: '10m' }
+    );
+
+    res.json({
+      success: true,
+      message: 'Account verified! You can now set a new password.',
+      resetToken,
+      userName: user.name,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Step 2 of Forgot Password: Save new hashed password to MongoDB
+ * @route   POST /api/auth/forgot-password/reset
+ * @access  Public (Requires verified resetToken)
+ */
+const resetPassword = async (req, res, next) => {
+  try {
+    const { resetToken, newPassword } = req.body;
+
+    if (!resetToken || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reset token and new password are required',
+      });
+    }
+
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters',
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({
+        success: false,
+        message: 'Reset session expired or invalid. Please verify your details again.',
+      });
+    }
+
+    if (decoded.purpose !== 'password_reset') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid reset token',
+      });
+    }
+
+    const user = await User.findById(decoded.id).select('+password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Password reset successfully! You can now sign in with your new password.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  register,
+  login,
+  getMe,
+  updateProfile,
+  verifyForgotPassword,
+  resetPassword,
+};

@@ -18,6 +18,7 @@ import {
   Star,
   Trash2,
   TrendingUp,
+  UserCircle,
   UserPlus,
   Users,
   X,
@@ -452,12 +453,29 @@ export default function Dashboard() {
         {/* Sidebar Navigation */}
         <aside className="lg:col-span-3 space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div className="w-11 h-11 rounded-2xl hero-gradient text-white font-extrabold flex items-center justify-center shadow">
-                {user?.name?.charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold text-slate-900 truncate">{user?.name}</p>
+            <Link
+              to="/profile"
+              title="View & Edit Profile"
+              className="group flex items-center gap-3 pb-4 border-b border-slate-100 hover:bg-slate-50/70 -m-2 p-2 rounded-xl transition-colors"
+            >
+              {user?.profilePicture ? (
+                <img
+                  src={user.profilePicture}
+                  alt={user.name}
+                  className="w-11 h-11 rounded-2xl object-cover shadow border border-indigo-200 shrink-0"
+                />
+              ) : (
+                <div className="w-11 h-11 rounded-2xl hero-gradient text-white font-extrabold flex items-center justify-center shadow shrink-0">
+                  {user?.name?.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <p className="text-sm font-extrabold text-slate-900 truncate group-hover:text-indigo-700">
+                    {user?.name}
+                  </p>
+                  <UserCircle className="w-4 h-4 text-indigo-500 shrink-0" />
+                </div>
                 <span
                   className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
                     user?.role
@@ -466,7 +484,7 @@ export default function Dashboard() {
                   {isSubAgent ? 'Agency Sub-Agent' : user?.role}
                 </span>
               </div>
-            </div>
+            </Link>
 
             <nav className="mt-4 space-y-1.5">
               {navItems.map((item) => {

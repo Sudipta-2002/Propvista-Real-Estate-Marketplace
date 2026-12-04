@@ -19,4 +19,13 @@ const uploadPropertyImages = multer({
   },
 });
 
-module.exports = { uploadPropertyImages };
+const uploadProfilePicture = multer({
+  storage,
+  fileFilter,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB
+    files: 1,
+  },
+});
+
+module.exports = { uploadPropertyImages, uploadProfilePicture };

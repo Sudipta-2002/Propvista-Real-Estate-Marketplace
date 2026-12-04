@@ -73,6 +73,64 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    profilePicture: {
+      type: String,
+      trim: true,
+      default: '',
+      validate: {
+        validator: function (val) {
+          if (!val) return true;
+          return /^https?:\/\/.+/.test(val);
+        },
+        message: 'Profile picture must be a valid HTTP/HTTPS URL (no base64)',
+      },
+    },
+    designation: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: '',
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: '',
+    },
+    experienceYears: {
+      type: Number,
+      min: 0,
+      max: 60,
+      default: 0,
+    },
+    reraNumber: {
+      type: String,
+      trim: true,
+      maxlength: 60,
+      default: '',
+    },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '',
+    },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: '',
+    },
+    website: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: '',
+    },
+    languages: {
+      type: [String],
+      default: [],
+    },
     rejectionReason: {
       type: String,
       trim: true,

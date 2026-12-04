@@ -20,6 +20,11 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
+  const updateUserSession = (userData) => {
+    localStorage.setItem('marketplace_user', JSON.stringify(userData));
+    setUser(userData);
+  };
+
   const logout = () => {
     localStorage.removeItem('marketplace_token');
     localStorage.removeItem('marketplace_user');
@@ -49,8 +54,8 @@ export const AuthProvider = ({ children }) => {
     refreshUser();
   }, []);
 
-  const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
+  const login = async (identifier, password) => {
+    const { data } = await api.post('/auth/login', { identifier, password });
     persistSession(data.token, data.user);
     return data;
   };
@@ -62,7 +67,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, refreshUser, updateUserSession }}
+    >
       {children}
     </AuthContext.Provider>
   );

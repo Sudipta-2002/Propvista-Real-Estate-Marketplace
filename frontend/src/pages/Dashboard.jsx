@@ -172,9 +172,7 @@ export default function Dashboard() {
         formData.append('images', file);
       });
 
-      const { data } = await api.post('/properties', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const { data } = await api.post('/properties', formData);
 
       toast.success(data.message);
       setShowAddProperty(false);

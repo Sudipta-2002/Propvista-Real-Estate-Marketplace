@@ -1,0 +1,243 @@
+const { User } = require('../models/User');
+const { Property } = require('../models/Property');
+const { Lead } = require('../models/Lead');
+const { SiteVisit } = require('../models/SiteVisit');
+
+/**
+ * @desc    List all sub-agents belonging to the authenticated Agency
+ * @route   GET /api/agency/agents
+ * @access  Private (Approved Agency)
+ */
+const getSubAgents = async (req, res, next) => {
+  try {
+    const agents = await User.find({
+      agencyId: req.user._id,
+      role: 'Individual Agent',
+    })
+      .select('-password')
+      .sort({ createdAt: -1 });
+
+    const enrichedAgents = await Promise.all(
+      agents.map(async (agent) => {
+        const [assignedProperties, assignedLeads] = await Promise.all([
+          Property.countDocuments({ assignedAgentId: agent._id }),
+          Lead.countDocuments({ assignedAgentId: agent._id }),
+        ]);
+        return {
+          ...agent.toObject(),
+          assignedPropertiesCount: assignedProperties,
+          assignedLeadsCount: assignedLeads,
+        };
+      })
+    );
+
+    res.json({
+      success: true,
+      count: enrichedAgents.length,
+      agents: enrichedAgents,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Create a sub-agent linked to the authenticated Agency
+ * @route   POST /api/agency/agents
+ * @access  Private (Approved Agency)
+ */
+const createSubAgent = async (req, res, next) => {
+  try {
+    const { name, email, password, phone } = req.body;
+
+    if (!name || !email || !password || !phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, password, and phone are required for creating a sub-agent',
+      });
+    }
+
+    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists',
+      });
+    }
+
+    const agent = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      password,
+      phone: phone.trim(),
+      role: 'Individual Agent',
+      approvalStatus: 'Approved', // Approved under the verified Agency
+      agencyId: req.user._id,
+      companyName: req.user.companyName || req.user.name,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Sub-agent ${agent.name} added to your agency team`,
+      agent: {
+        _id: agent._id,
+        name: agent.name,
+        email: agent.email,
+        phone: agent.phone,
+        role: agent.role,
+        approvalStatus: agent.approvalStatus,
+        agencyId: agent.agencyId,
+        companyName: agent.companyName,
+        assignedPropertiesCount: 0,
+        assignedLeadsCount: 0,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Assign a property (and optionally its pending visits) to a sub-agent
+ * @route   PATCH /api/agency/assign-property
+ * @access  Private (Approved Agency)
+ */
+const assignPropertyToAgent = async (req, res, next) => {
+  try {
+    const { propertyId, agentId } = req.body;
+
+    if (!propertyId) {
+      return res.status(400).json({ success: false, message: 'propertyId is required' });
+    }
+
+    const property = await Property.findById(propertyId);
+    if (!property) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    const isAgencyProperty =
+      property.sellerId.toString() === req.user._id.toString() ||
+      (property.agencyId && property.agencyId.toString() === req.user._id.toString());
+
+    if (!isAgencyProperty) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only assign properties owned by your agency',
+      });
+    }
+
+    if (agentId) {
+      const agent = await User.findOne({
+        _id: agentId,
+        agencyId: req.user._id,
+        role: 'Individual Agent',
+      });
+      if (!agent) {
+        return res.status(404).json({
+          success: false,
+          message: 'Sub-agent not found in your agency',
+        });
+      }
+      property.assignedAgentId = agent._id;
+    } else {
+      property.assignedAgentId = null;
+    }
+
+    property.agencyId = req.user._id;
+    await property.save();
+
+    // Sync assignedAgentId to open Requested site visits for this property
+    await SiteVisit.updateMany(
+      { propertyId: property._id, status: 'Requested' },
+      { assignedAgentId: property.assignedAgentId }
+    );
+
+    const populated = await Property.findById(property._id).populate(
+      'assignedAgentId',
+      'name email phone'
+    );
+
+    res.json({
+      success: true,
+      message: agentId
+        ? `Property assigned to ${populated.assignedAgentId.name}`
+        : 'Property unassigned from sub-agent',
+      property: populated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Assign a lead to a sub-agent
+ * @route   PATCH /api/agency/assign-lead
+ * @access  Private (Approved Agency)
+ */
+const assignLeadToAgent = async (req, res, next) => {
+  try {
+    const { leadId, agentId } = req.body;
+
+    if (!leadId) {
+      return res.status(400).json({ success: false, message: 'leadId is required' });
+    }
+
+    const lead = await Lead.findById(leadId).populate('propertyId', 'sellerId agencyId title');
+    if (!lead) {
+      return res.status(404).json({ success: false, message: 'Lead not found' });
+    }
+
+    const propAgencyId = lead.propertyId?.agencyId?.toString();
+    const isAgencyLead =
+      lead.sellerId.toString() === req.user._id.toString() ||
+      propAgencyId === req.user._id.toString();
+
+    if (!isAgencyLead) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only assign leads belonging to your agency',
+      });
+    }
+
+    if (agentId) {
+      const agent = await User.findOne({
+        _id: agentId,
+        agencyId: req.user._id,
+        role: 'Individual Agent',
+      });
+      if (!agent) {
+        return res.status(404).json({
+          success: false,
+          message: 'Sub-agent not found in your agency',
+        });
+      }
+      lead.assignedAgentId = agent._id;
+    } else {
+      lead.assignedAgentId = null;
+    }
+
+    await lead.save();
+
+    const populated = await Lead.findById(lead._id)
+      .populate('assignedAgentId', 'name email phone')
+      .populate('buyerId', 'name email phone')
+      .populate('propertyId', 'title location price');
+
+    res.json({
+      success: true,
+      message: agentId
+        ? `Lead assigned to ${populated.assignedAgentId.name}`
+        : 'Lead unassigned from sub-agent',
+      lead: populated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  getSubAgents,
+  createSubAgent,
+  assignPropertyToAgent,
+  assignLeadToAgent,
+};

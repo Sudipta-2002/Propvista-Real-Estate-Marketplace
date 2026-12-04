@@ -1,0 +1,269 @@
+const { SiteVisit, VISIT_TIME_SLOTS, VISIT_STATUSES } = require('../models/SiteVisit');
+const { Property } = require('../models/Property');
+const { Lead } = require('../models/Lead');
+const { canManageSellerResource } = require('../middleware/roleMiddleware');
+
+/**
+ * @desc    Buyer requests a site visit on an Approved property
+ * @route   POST /api/visits
+ * @access  Private (Buyer)
+ */
+const createVisit = async (req, res, next) => {
+  try {
+    const { propertyId, visitDate, timeSlot, buyerNotes } = req.body;
+
+    if (!propertyId || !visitDate || !timeSlot) {
+      return res.status(400).json({
+        success: false,
+        message: 'propertyId, visitDate (YYYY-MM-DD), and timeSlot are required',
+      });
+    }
+
+    if (!VISIT_TIME_SLOTS.includes(timeSlot)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid timeSlot. Allowed slots: ${VISIT_TIME_SLOTS.join(', ')}`,
+      });
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    if (visitDate < today) {
+      return res.status(400).json({
+        success: false,
+        message: 'Visit date cannot be in the past',
+      });
+    }
+
+    const property = await Property.findById(propertyId);
+    if (!property) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    if (property.approvalStatus !== 'Approved') {
+      return res.status(400).json({
+        success: false,
+        message: 'Site visits can only be scheduled for approved properties',
+      });
+    }
+
+    const existingBuyerRequest = await SiteVisit.findOne({
+      propertyId,
+      buyerId: req.user._id,
+      visitDate,
+      timeSlot,
+      status: { $in: ['Requested', 'Confirmed'] },
+    });
+
+    if (existingBuyerRequest) {
+      return res.status(409).json({
+        success: false,
+        message: 'You already have an active visit request for this property at this date and time slot',
+      });
+    }
+
+    const visit = await SiteVisit.create({
+      propertyId,
+      buyerId: req.user._id,
+      sellerId: property.sellerId,
+      assignedAgentId: property.assignedAgentId || null,
+      visitDate,
+      timeSlot,
+      status: 'Requested',
+      buyerNotes: buyerNotes ? buyerNotes.trim() : '',
+    });
+
+    // If buyer also has an open Lead in 'New' or 'Contacted', advance it to 'Visit Scheduled'
+    await Lead.updateMany(
+      {
+        propertyId,
+        buyerId: req.user._id,
+        status: { $in: ['New', 'Contacted'] },
+      },
+      { status: 'Visit Scheduled' }
+    );
+
+    const populated = await SiteVisit.findById(visit._id)
+      .populate('propertyId', 'title location price images')
+      .populate('buyerId', 'name email phone')
+      .populate('sellerId', 'name email phone role companyName')
+      .populate('assignedAgentId', 'name email phone');
+
+    res.status(201).json({
+      success: true,
+      message: 'Site visit requested successfully! Awaiting seller/agent confirmation.',
+      visit: populated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get site visits scoped by user role
+ * @route   GET /api/visits
+ * @access  Private
+ */
+const getVisits = async (req, res, next) => {
+  try {
+    let filter = {};
+
+    if (req.user.role === 'Buyer') {
+      filter = { buyerId: req.user._id };
+    } else if (req.user.role === 'Individual Agent' && req.user.agencyId) {
+      filter = { assignedAgentId: req.user._id };
+    } else if (req.user.role === 'Agency') {
+      const agencyProps = await Property.find({
+        $or: [{ sellerId: req.user._id }, { agencyId: req.user._id }],
+      }).select('_id');
+      const propIds = agencyProps.map((p) => p._id);
+      filter = {
+        $or: [{ sellerId: req.user._id }, { propertyId: { $in: propIds } }],
+      };
+    } else if (!['Admin', 'Super Admin'].includes(req.user.role)) {
+      filter = {
+        $or: [{ sellerId: req.user._id }, { assignedAgentId: req.user._id }],
+      };
+    }
+
+    const visits = await SiteVisit.find(filter)
+      .populate('propertyId', 'title location price images sellerType agencyId')
+      .populate('buyerId', 'name email phone')
+      .populate('sellerId', 'name email phone role companyName')
+      .populate('assignedAgentId', 'name email phone')
+      .sort({ visitDate: 1, createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: visits.length,
+      visits,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Update site visit status (Confirm / Complete / Cancel) with Double-Booking Check
+ * @route   PATCH /api/visits/:id/status
+ * @access  Private
+ */
+const updateVisitStatus = async (req, res, next) => {
+  try {
+    const { status, sellerNotes } = req.body;
+
+    if (!VISIT_STATUSES.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Allowed: ${VISIT_STATUSES.join(', ')}`,
+      });
+    }
+
+    const visit = await SiteVisit.findById(req.params.id).populate(
+      'propertyId',
+      'title sellerId agencyId assignedAgentId'
+    );
+
+    if (!visit) {
+      return res.status(404).json({ success: false, message: 'Site visit not found' });
+    }
+
+    const isBuyerOwner = visit.buyerId.toString() === req.user._id.toString();
+
+    if (req.user.role === 'Buyer') {
+      if (!isBuyerOwner) {
+        return res.status(403).json({ success: false, message: 'Access denied' });
+      }
+      if (status !== 'Cancelled') {
+        return res.status(403).json({
+          success: false,
+          message: 'Buyers can only cancel their own visit requests',
+        });
+      }
+      if (visit.status === 'Completed') {
+        return res.status(400).json({
+          success: false,
+          message: 'Completed visits cannot be cancelled',
+        });
+      }
+    } else {
+      const resourceContext = {
+        sellerId: visit.sellerId,
+        agencyId: visit.propertyId?.agencyId || null,
+        assignedAgentId: visit.assignedAgentId,
+      };
+
+      if (!canManageSellerResource(req.user, resourceContext)) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to manage this site visit',
+        });
+      }
+    }
+
+    // Double-Booking Prevention before confirming a visit
+    if (status === 'Confirmed') {
+      const effectiveHandlerId = visit.assignedAgentId || visit.sellerId;
+
+      const conflictingVisit = await SiteVisit.findOne({
+        _id: { $ne: visit._id },
+        status: 'Confirmed',
+        visitDate: visit.visitDate,
+        timeSlot: visit.timeSlot,
+        $or: [
+          { propertyId: visit.propertyId._id },
+          { assignedAgentId: effectiveHandlerId },
+          { assignedAgentId: null, sellerId: effectiveHandlerId },
+        ],
+      }).populate('propertyId', 'title');
+
+      if (conflictingVisit) {
+        const isSameProperty =
+          conflictingVisit.propertyId?._id?.toString() === visit.propertyId._id.toString();
+
+        return res.status(409).json({
+          success: false,
+          message: isSameProperty
+            ? `Double-booking prevented: This property already has a confirmed visit on ${visit.visitDate} during ${visit.timeSlot}.`
+            : `Double-booking prevented: The assigned seller/agent already has a confirmed visit for "${conflictingVisit.propertyId?.title || 'another property'}" on ${visit.visitDate} during ${visit.timeSlot}.`,
+        });
+      }
+    }
+
+    visit.status = status;
+    if (sellerNotes !== undefined && req.user.role !== 'Buyer') {
+      visit.sellerNotes = sellerNotes.trim();
+    }
+    await visit.save();
+
+    if (status === 'Confirmed') {
+      await Lead.updateMany(
+        {
+          propertyId: visit.propertyId._id,
+          buyerId: visit.buyerId,
+          status: { $in: ['New', 'Contacted'] },
+        },
+        { status: 'Visit Scheduled' }
+      );
+    }
+
+    const updated = await SiteVisit.findById(visit._id)
+      .populate('propertyId', 'title location price images')
+      .populate('buyerId', 'name email phone')
+      .populate('sellerId', 'name email phone role companyName')
+      .populate('assignedAgentId', 'name email phone');
+
+    res.json({
+      success: true,
+      message: `Site visit status updated to ${status}`,
+      visit: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  createVisit,
+  getVisits,
+  updateVisitStatus,
+};

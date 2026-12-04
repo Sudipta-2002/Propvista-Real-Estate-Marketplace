@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   XCircle,
@@ -14,7 +14,9 @@ import api from '../api/axios';
 import { formatPrice, getRoleBadgeClass, getStatusBadgeClass } from '../utils/formatters';
 
 export default function AdminPanel() {
-  const [activeTab, setActiveTab] = useState('sellers');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'properties' ? 'properties' : 'sellers';
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [sellerFilter, setSellerFilter] = useState('Pending');
   const [propertyFilter, setPropertyFilter] = useState('Pending');
   const [sellers, setSellers] = useState([]);

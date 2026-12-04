@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, SlidersHorizontal, RotateCcw, Sparkles, Building, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -26,8 +26,15 @@ export default function Home() {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(true);
+  const listingsRef = useRef(null);
 
-  const fetchProperties = async (activeFilters = filters) => {
+  const scrollToListings = () => {
+    setTimeout(() => {
+      listingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  };
+
+  const fetchProperties = async (activeFilters = filters, shouldScroll = false) => {
     setLoading(true);
     try {
       const params = {};
@@ -36,6 +43,7 @@ export default function Home() {
       });
       const { data } = await api.get('/properties', { params });
       setProperties(data.properties || []);
+      if (shouldScroll) scrollToListings();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to load properties');
     } finally {
@@ -44,25 +52,25 @@ export default function Home() {
   };
 
   useEffect(() => {
-    fetchProperties(INITIAL_FILTERS);
+    fetchProperties(INITIAL_FILTERS, false);
   }, []);
 
   const handleFilterChange = (key, value) => {
     const updated = { ...filters, [key]: value };
     setFilters(updated);
     if (['category', 'propertyType', 'sellerType', 'listingType', 'sort'].includes(key)) {
-      fetchProperties(updated);
+      fetchProperties(updated, true);
     }
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    fetchProperties(filters);
+    fetchProperties(filters, true);
   };
 
   const handleReset = () => {
     setFilters(INITIAL_FILTERS);
-    fetchProperties(INITIAL_FILTERS);
+    fetchProperties(INITIAL_FILTERS, false);
   };
 
   return (
@@ -151,14 +159,17 @@ export default function Home() {
               </div>
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Filter Marketplace</h2>
-                <p className="text-xs text-slate-500">
-                  Showing <span className="font-bold text-indigo-600">{properties.length}</span>{' '}
-                  admin-approved listings
-                </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fetchProperties(filters, true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+              >
+                Apply Filters
+              </button>
               <button
                 type="button"
                 onClick={handleReset}
@@ -240,7 +251,7 @@ export default function Home() {
                   min="0"
                   value={filters.minPrice}
                   onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                  onBlur={() => fetchProperties(filters)}
+                  onKeyDown={(e) => e.key === 'Enter' && fetchProperties(filters, true)}
                   placeholder="e.g. 50000"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500"
                 />
@@ -255,7 +266,7 @@ export default function Home() {
                   min="0"
                   value={filters.maxPrice}
                   onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                  onBlur={() => fetchProperties(filters)}
+                  onKeyDown={(e) => e.key === 'Enter' && fetchProperties(filters, true)}
                   placeholder="e.g. 30000000"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500"
                 />
@@ -281,6 +292,7 @@ export default function Home() {
         </div>
 
         {/* Listings Grid */}
+        <div ref={listingsRef} className="scroll-mt-20">
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -320,6 +332,7 @@ export default function Home() {
             ))}
           </div>
         )}
+        </div>
       </main>
     </div>
   );

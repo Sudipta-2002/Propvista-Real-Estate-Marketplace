@@ -46,18 +46,16 @@ const createVisit = async (req, res, next) => {
       });
     }
 
-    const existingBuyerRequest = await SiteVisit.findOne({
+    const existingActiveVisit = await SiteVisit.findOne({
       propertyId,
       buyerId: req.user._id,
-      visitDate,
-      timeSlot,
       status: { $in: ['Requested', 'Confirmed'] },
     });
 
-    if (existingBuyerRequest) {
+    if (existingActiveVisit) {
       return res.status(409).json({
         success: false,
-        message: 'You already have an active visit request for this property at this date and time slot',
+        message: `You already have an active (${existingActiveVisit.status}) visit for this property on ${existingActiveVisit.visitDate} (${existingActiveVisit.timeSlot}). You can book another slot only after it is Completed or Cancelled.`,
       });
     }
 
@@ -262,8 +260,31 @@ const updateVisitStatus = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Check if logged-in Buyer has an active (Requested or Confirmed) visit for a property
+ * @route   GET /api/visits/my-active/:propertyId
+ * @access  Private (Buyer)
+ */
+const getMyActiveVisitForProperty = async (req, res, next) => {
+  try {
+    const activeVisit = await SiteVisit.findOne({
+      propertyId: req.params.propertyId,
+      buyerId: req.user._id,
+      status: { $in: ['Requested', 'Confirmed'] },
+    });
+
+    res.json({
+      success: true,
+      activeVisit: activeVisit || null,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createVisit,
   getVisits,
   updateVisitStatus,
+  getMyActiveVisitForProperty,
 };

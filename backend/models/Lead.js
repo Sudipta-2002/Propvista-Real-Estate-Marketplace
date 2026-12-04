@@ -46,6 +46,33 @@ const leadSchema = new mongoose.Schema(
       maxlength: 500,
       default: '',
     },
+    replies: [
+      {
+        senderId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        senderName: {
+          type: String,
+          required: true,
+        },
+        senderRole: {
+          type: String,
+          required: true,
+        },
+        text: {
+          type: String,
+          required: [true, 'Reply message cannot be empty'],
+          trim: true,
+          maxlength: [1000, 'Reply cannot exceed 1000 characters'],
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   {
     timestamps: true,

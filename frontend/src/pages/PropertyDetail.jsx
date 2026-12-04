@@ -52,6 +52,7 @@ export default function PropertyDetail() {
     buyerNotes: '',
   });
   const [submittingVisit, setSubmittingVisit] = useState(false);
+  const [activeVisit, setActiveVisit] = useState(null);
 
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -71,8 +72,14 @@ export default function PropertyDetail() {
       }));
 
       if (user?.role === 'Buyer') {
-        const eligRes = await api.get(`/reviews/eligibility/${id}`);
+        const [eligRes, activeVisitRes] = await Promise.all([
+          api.get(`/reviews/eligibility/${id}`),
+          api.get(`/visits/my-active/${id}`),
+        ]);
         setEligibility(eligRes.data);
+        setActiveVisit(activeVisitRes.data.activeVisit || null);
+      } else {
+        setActiveVisit(null);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Unable to load property details');
@@ -120,6 +127,7 @@ export default function PropertyDetail() {
         ...visitForm,
       });
       toast.success(data.message);
+      setActiveVisit(data.visit);
       setVisitForm({ visitDate: todayStr, timeSlot: VISIT_TIME_SLOTS[0], buyerNotes: '' });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to request site visit');
@@ -585,60 +593,91 @@ export default function PropertyDetail() {
                   </div>
                 </div>
 
-                <form onSubmit={handleScheduleVisit} className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Preferred Date
-                    </label>
-                    <input
-                      type="date"
-                      min={todayStr}
-                      required
-                      value={visitForm.visitDate}
-                      onChange={(e) => setVisitForm({ ...visitForm, visitDate: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Time Slot
-                    </label>
-                    <div className="relative">
-                      <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                      <select
-                        value={visitForm.timeSlot}
-                        onChange={(e) => setVisitForm({ ...visitForm, timeSlot: e.target.value })}
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+                {activeVisit ? (
+                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-amber-900">
+                        Active Visit Scheduled
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                          activeVisit.status
+                        )}`}
                       >
-                        {VISIT_TIME_SLOTS.map((slot) => (
-                          <option key={slot} value={slot}>
-                            {slot}
-                          </option>
-                        ))}
-                      </select>
+                        {activeVisit.status}
+                      </span>
                     </div>
+                    <p className="text-xs font-bold text-slate-800">
+                      {activeVisit.visitDate} • {activeVisit.timeSlot}
+                    </p>
+                    <p className="text-xs text-amber-800">
+                      You already have an active visit for this property. You can book a new slot
+                      only after this visit is <strong>Completed</strong> or{' '}
+                      <strong>Cancelled</strong>.
+                    </p>
+                    <Link
+                      to="/dashboard?tab=visits"
+                      className="inline-flex items-center justify-center w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors"
+                    >
+                      Manage Visit in Dashboard
+                    </Link>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Notes (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={visitForm.buyerNotes}
-                      onChange={(e) => setVisitForm({ ...visitForm, buyerNotes: e.target.value })}
-                      placeholder="e.g., Family tour, parking needed"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={submittingVisit}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60 transition-all"
-                  >
-                    <Calendar className="w-4 h-4" />
-                    {submittingVisit ? 'Requesting Slot...' : 'Request Site Visit'}
-                  </button>
-                </form>
+                ) : (
+                  <form onSubmit={handleScheduleVisit} className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Preferred Date
+                      </label>
+                      <input
+                        type="date"
+                        min={todayStr}
+                        required
+                        value={visitForm.visitDate}
+                        onChange={(e) => setVisitForm({ ...visitForm, visitDate: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Time Slot
+                      </label>
+                      <div className="relative">
+                        <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                        <select
+                          value={visitForm.timeSlot}
+                          onChange={(e) => setVisitForm({ ...visitForm, timeSlot: e.target.value })}
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+                        >
+                          {VISIT_TIME_SLOTS.map((slot) => (
+                            <option key={slot} value={slot}>
+                              {slot}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Notes (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={visitForm.buyerNotes}
+                        onChange={(e) => setVisitForm({ ...visitForm, buyerNotes: e.target.value })}
+                        placeholder="e.g., Family tour, parking needed"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={submittingVisit}
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60 transition-all"
+                    >
+                      <Calendar className="w-4 h-4" />
+                      {submittingVisit ? 'Requesting Slot...' : 'Request Site Visit'}
+                    </button>
+                  </form>
+                )}
               </div>
             </>
           ) : (

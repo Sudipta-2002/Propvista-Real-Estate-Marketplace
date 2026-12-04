@@ -421,6 +421,14 @@ const seedDatabase = async () => {
         budget: 27000000,
         status: 'Negotiation',
         notes: 'Buyer pre-approved for home loan; follow up on Friday.',
+        replies: [
+          {
+            senderId: subAgent1._id,
+            senderName: subAgent1.name,
+            senderRole: subAgent1.role,
+            text: 'Hi Sneha, yes! For an all-cash or 30-day closing we can discuss up to a 4% builder-club discount during your visit.',
+          },
+        ],
       },
       {
         propertyId: bandraOffice._id,
@@ -439,6 +447,14 @@ const seedDatabase = async () => {
         message: 'Would like to inspect the flat and verify society maintenance charges.',
         budget: 6500000,
         status: 'Visit Scheduled',
+        replies: [
+          {
+            senderId: individualOwner._id,
+            senderName: individualOwner.name,
+            senderRole: individualOwner.role,
+            text: 'Monthly society maintenance is ₹2,800 including water and lift upkeep. Happy to show you the receipts in person!',
+          },
+        ],
       },
       {
         propertyId: koregaonShop._id,

@@ -161,8 +161,74 @@ const updateLeadStatus = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Add a reply message to an inquiry/lead (Buyer or Seller/Assigned Agent/Admin)
+ * @route   POST /api/leads/:id/reply
+ * @access  Private
+ */
+const addLeadReply = async (req, res, next) => {
+  try {
+    const { text } = req.body;
+
+    if (!text || !text.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reply message text is required',
+      });
+    }
+
+    const lead = await Lead.findById(req.params.id).populate('propertyId', 'agencyId');
+    if (!lead) {
+      return res.status(404).json({ success: false, message: 'Lead not found' });
+    }
+
+    const isBuyerOwner = lead.buyerId.toString() === req.user._id.toString();
+    const resourceContext = {
+      sellerId: lead.sellerId,
+      agencyId: lead.propertyId?.agencyId || null,
+      assignedAgentId: lead.assignedAgentId,
+    };
+
+    if (!isBuyerOwner && !canManageSellerResource(req.user, resourceContext)) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to reply to this inquiry',
+      });
+    }
+
+    lead.replies.push({
+      senderId: req.user._id,
+      senderName: req.user.name,
+      senderRole: req.user.role,
+      text: text.trim(),
+    });
+
+    // Automatically advance 'New' lead to 'Contacted' when seller replies
+    if (!isBuyerOwner && lead.status === 'New') {
+      lead.status = 'Contacted';
+    }
+
+    await lead.save();
+
+    const updated = await Lead.findById(lead._id)
+      .populate('propertyId', 'title location price images listingType agencyId')
+      .populate('buyerId', 'name email phone')
+      .populate('sellerId', 'name email phone role companyName')
+      .populate('assignedAgentId', 'name email phone');
+
+    res.status(201).json({
+      success: true,
+      message: 'Reply sent successfully',
+      lead: updated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createLead,
   getLeads,
   updateLeadStatus,
+  addLeadReply,
 };

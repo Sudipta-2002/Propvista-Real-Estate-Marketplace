@@ -156,8 +156,31 @@ const checkReviewEligibility = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Get all reviews submitted by the logged-in buyer
+ * @route   GET /api/reviews/my
+ * @access  Private (Buyer)
+ */
+const getMyReviews = async (req, res, next) => {
+  try {
+    const reviews = await Review.find({ buyerId: req.user._id })
+      .populate('propertyId', 'title location price images listingType')
+      .populate('visitId', 'visitDate timeSlot')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: reviews.length,
+      reviews,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createReview,
   getPropertyReviews,
   checkReviewEligibility,
+  getMyReviews,
 };

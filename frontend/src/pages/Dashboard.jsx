@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   Building2,
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
+  Compass,
   ExternalLink,
   ImagePlus,
   LayoutDashboard,
+  MessageSquare,
   Plus,
+  Send,
   ShieldCheck,
   Star,
   Trash2,
@@ -31,22 +35,33 @@ import {
 
 export default function Dashboard() {
   const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const isSeller = user && SELLER_ROLES.includes(user.role);
   const isAgency = user?.role === 'Agency';
   const isAdmin = user && ['Admin', 'Super Admin'].includes(user.role);
   const isBuyer = user?.role === 'Buyer';
   const isSubAgent = user?.role === 'Individual Agent' && Boolean(user?.agencyId);
 
-  const [activeTab, setActiveTab] = useState('overview');
+  const initialTab = searchParams.get('tab') || 'overview';
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [visitFilter, setVisitFilter] = useState('All');
+
   const [stats, setStats] = useState({});
   const [properties, setProperties] = useState([]);
   const [leads, setLeads] = useState([]);
   const [visits, setVisits] = useState([]);
+  const [myReviews, setMyReviews] = useState([]);
   const [subAgents, setSubAgents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [visitConflictAlert, setVisitConflictAlert] = useState('');
 
-  // Add Property Modal / Drawer state
+  // Reply input map keyed by leadId
+  const [replyTexts, setReplyTexts] = useState({});
+  const [sendingReplyId, setSendingReplyId] = useState(null);
+
+  // Add Property Form state
   const [showAddProperty, setShowAddProperty] = useState(false);
   const [creatingProperty, setCreatingProperty] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -77,6 +92,20 @@ export default function Dashboard() {
   });
   const [creatingAgent, setCreatingAgent] = useState(false);
 
+  const switchTab = (tabId, nextVisitFilter = null) => {
+    setActiveTab(tabId);
+    if (nextVisitFilter) setVisitFilter(nextVisitFilter);
+    else if (tabId === 'visits') setVisitFilter('All');
+    setSearchParams(tabId === 'overview' ? {} : { tab: tabId });
+  };
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    if (paramTab && paramTab !== activeTab) {
+      setActiveTab(paramTab);
+    }
+  }, [searchParams]);
+
   const loadDashboardData = async () => {
     setLoading(true);
     try {
@@ -87,6 +116,7 @@ export default function Dashboard() {
         api.get('/visits'),
       ];
       if (isSeller) requests.push(api.get('/properties/my/listings'));
+      if (isBuyer) requests.push(api.get('/reviews/my'));
       if (isAgency && user?.approvalStatus === 'Approved') {
         requests.push(api.get('/agency/agents'));
       }
@@ -99,6 +129,10 @@ export default function Dashboard() {
       let idx = 3;
       if (isSeller && results[idx]) {
         setProperties(results[idx].data.properties || []);
+        idx++;
+      }
+      if (isBuyer && results[idx]) {
+        setMyReviews(results[idx].data.reviews || []);
         idx++;
       }
       if (isAgency && user?.approvalStatus === 'Approved' && results[idx]) {
@@ -193,6 +227,26 @@ export default function Dashboard() {
     }
   };
 
+  const handleSendLeadReply = async (e, leadId) => {
+    e.preventDefault();
+    const text = (replyTexts[leadId] || '').trim();
+    if (!text) {
+      toast.error('Please enter a reply message');
+      return;
+    }
+    setSendingReplyId(leadId);
+    try {
+      const { data } = await api.post(`/leads/${leadId}/reply`, { text });
+      toast.success(data.message);
+      setLeads((prev) => prev.map((l) => (l._id === leadId ? data.lead : l)));
+      setReplyTexts((prev) => ({ ...prev, [leadId]: '' }));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to send reply');
+    } finally {
+      setSendingReplyId(null);
+    }
+  };
+
   const handleVisitStatusChange = async (visitId, status) => {
     setVisitConflictAlert('');
     try {
@@ -254,24 +308,73 @@ export default function Dashboard() {
       icon: ClipboardList,
     },
     { id: 'visits', label: 'Site Visits', icon: CalendarCheck },
+    ...(isBuyer ? [{ id: 'reviews', label: 'My Reviews', icon: Star }] : []),
     ...(isAgency ? [{ id: 'team', label: 'My Agents', icon: Users }] : []),
   ];
 
   const kpiCards = () => {
     if (isAdmin) {
       return [
-        { label: 'Pending Sellers', value: stats.pendingSellers ?? 0, color: 'from-amber-500 to-orange-500' },
-        { label: 'Pending Properties', value: stats.pendingProperties ?? 0, color: 'from-rose-500 to-pink-500' },
-        { label: 'Active Leads', value: stats.activeLeads ?? 0, color: 'from-indigo-500 to-sky-500' },
-        { label: 'Scheduled Visits', value: stats.scheduledVisits ?? 0, color: 'from-emerald-500 to-teal-500' },
+        {
+          label: 'Pending Sellers',
+          value: stats.pendingSellers ?? 0,
+          color: 'from-amber-500 to-orange-500',
+          tabKey: 'admin-sellers',
+          onClick: () => navigate('/admin?tab=sellers'),
+        },
+        {
+          label: 'Pending Properties',
+          value: stats.pendingProperties ?? 0,
+          color: 'from-rose-500 to-pink-500',
+          tabKey: 'admin-properties',
+          onClick: () => navigate('/admin?tab=properties'),
+        },
+        {
+          label: 'Active Leads',
+          value: stats.activeLeads ?? 0,
+          color: 'from-indigo-500 to-sky-500',
+          tabKey: 'leads',
+          onClick: () => switchTab('leads'),
+        },
+        {
+          label: 'Scheduled Visits',
+          value: stats.scheduledVisits ?? 0,
+          color: 'from-emerald-500 to-teal-500',
+          tabKey: 'visits',
+          onClick: () => switchTab('visits', 'Active'),
+        },
       ];
     }
     if (isBuyer) {
       return [
-        { label: 'Sent Inquiries', value: stats.totalInquiries ?? 0, color: 'from-indigo-500 to-sky-500' },
-        { label: 'Scheduled Visits', value: stats.scheduledVisits ?? 0, color: 'from-amber-500 to-orange-500' },
-        { label: 'Completed Visits', value: stats.completedVisits ?? 0, color: 'from-emerald-500 to-teal-500' },
-        { label: 'Reviews Written', value: stats.reviewsSubmitted ?? 0, color: 'from-purple-500 to-fuchsia-500' },
+        {
+          label: 'Sent Inquiries',
+          value: stats.totalInquiries ?? 0,
+          color: 'from-indigo-500 to-sky-500',
+          tabKey: 'leads',
+          onClick: () => switchTab('leads'),
+        },
+        {
+          label: 'Scheduled Visits',
+          value: stats.scheduledVisits ?? 0,
+          color: 'from-amber-500 to-orange-500',
+          tabKey: 'visits-active',
+          onClick: () => switchTab('visits', 'Active'),
+        },
+        {
+          label: 'Completed Visits',
+          value: stats.completedVisits ?? 0,
+          color: 'from-emerald-500 to-teal-500',
+          tabKey: 'visits-completed',
+          onClick: () => switchTab('visits', 'Completed'),
+        },
+        {
+          label: 'Reviews Written',
+          value: stats.reviewsSubmitted ?? 0,
+          color: 'from-purple-500 to-fuchsia-500',
+          tabKey: 'reviews',
+          onClick: () => switchTab('reviews'),
+        },
       ];
     }
     return [
@@ -279,16 +382,48 @@ export default function Dashboard() {
         label: isSubAgent ? 'Assigned Listings' : 'Total Listings',
         value: (isSubAgent ? stats.assignedListings : stats.totalListings) ?? 0,
         color: 'from-indigo-500 to-sky-500',
+        tabKey: 'properties',
+        onClick: () => switchTab('properties'),
       },
       {
         label: isAgency ? 'Sub-Agents' : 'Approved Listings',
         value: (isAgency ? stats.subAgentsCount : stats.approvedProperties) ?? 0,
         color: 'from-emerald-500 to-teal-500',
+        tabKey: isAgency ? 'team' : 'properties',
+        onClick: () => switchTab(isAgency ? 'team' : 'properties'),
       },
-      { label: 'Active Leads', value: stats.activeLeads ?? 0, color: 'from-amber-500 to-orange-500' },
-      { label: 'Scheduled Visits', value: stats.scheduledVisits ?? 0, color: 'from-purple-500 to-pink-500' },
+      {
+        label: 'Active Leads',
+        value: stats.activeLeads ?? 0,
+        color: 'from-amber-500 to-orange-500',
+        tabKey: 'leads',
+        onClick: () => switchTab('leads'),
+      },
+      {
+        label: 'Scheduled Visits',
+        value: stats.scheduledVisits ?? 0,
+        color: 'from-purple-500 to-pink-500',
+        tabKey: 'visits',
+        onClick: () => switchTab('visits', 'Active'),
+      },
     ];
   };
+
+  const filteredVisits = visits.filter((v) => {
+    if (visitFilter === 'Active') return ['Requested', 'Confirmed'].includes(v.status);
+    if (visitFilter === 'Completed') return v.status === 'Completed';
+    if (visitFilter === 'Cancelled') return v.status === 'Cancelled';
+    return true;
+  });
+
+  const reviewedPropertyIds = new Set(
+    myReviews.map((r) => r.propertyId?._id?.toString() || r.propertyId?.toString())
+  );
+  const completedVisitsAwaitingReview = visits.filter(
+    (v) =>
+      v.status === 'Completed' &&
+      !reviewedPropertyIds.has(v.propertyId?._id?.toString() || v.propertyId?.toString())
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -343,7 +478,7 @@ export default function Dashboard() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => switchTab(item.id)}
                     className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
                       active
                         ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-md shadow-indigo-500/20'
@@ -371,105 +506,233 @@ export default function Dashboard() {
 
         {/* Main Content Area */}
         <section className="lg:col-span-9 space-y-6">
-          {/* Top KPI Cards */}
+          {/* Clickable Top KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {kpiCards().map((card) => (
-              <div
-                key={card.label}
-                className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm relative overflow-hidden"
-              >
-                <div className={`h-1.5 w-full absolute top-0 left-0 bg-gradient-to-r ${card.color}`} />
-                <p className="text-xs font-bold text-slate-500 mt-1">{card.label}</p>
-                <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-                  {loading ? '—' : card.value}
-                </p>
-              </div>
-            ))}
+            {kpiCards().map((card) => {
+              const isCardSelected =
+                (card.tabKey === 'leads' && activeTab === 'leads') ||
+                (card.tabKey === 'properties' && activeTab === 'properties') ||
+                (card.tabKey === 'team' && activeTab === 'team') ||
+                (card.tabKey === 'reviews' && activeTab === 'reviews') ||
+                (card.tabKey === 'visits' && activeTab === 'visits') ||
+                (card.tabKey === 'visits-active' && activeTab === 'visits' && visitFilter === 'Active') ||
+                (card.tabKey === 'visits-completed' && activeTab === 'visits' && visitFilter === 'Completed');
+
+              return (
+                <button
+                  key={card.label}
+                  type="button"
+                  onClick={card.onClick}
+                  className={`group text-left bg-white rounded-2xl border p-4 shadow-sm relative overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+                    isCardSelected
+                      ? 'border-indigo-500 ring-2 ring-indigo-200'
+                      : 'border-slate-200 hover:border-indigo-300'
+                  }`}
+                >
+                  <div className={`h-1.5 w-full absolute top-0 left-0 bg-gradient-to-r ${card.color}`} />
+                  <div className="flex items-center justify-between gap-1 mt-1">
+                    <p className="text-xs font-bold text-slate-500 group-hover:text-indigo-700 transition-colors">
+                      {card.label}
+                    </p>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                    {loading ? '—' : card.value}
+                  </p>
+                </button>
+              );
+            })}
           </div>
 
-          {/* OVERVIEW TAB */}
+          {/* OVERVIEW TAB (Clean, focused role summary & quick actions) */}
           {activeTab === 'overview' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-6">
+              {/* Role Welcome & Quick Action Header */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-indigo-600" />
-                    Workspace Summary
+                    Welcome, {user?.name}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Real-time metrics computed directly from MongoDB for your role.
+                  <p className="text-xs text-slate-500 mt-1">
+                    {isBuyer &&
+                      'Click any summary card above or choose a quick action below to manage your inquiries, visits, and reviews.'}
+                    {isSeller &&
+                      'Manage your property listings, respond to buyer inquiries, and confirm conflict-free site visits.'}
+                    {isAdmin &&
+                      'Monitor marketplace activity and jump into pending seller or property approval queues.'}
                   </p>
                 </div>
 
-                {isSeller && user.approvalStatus === 'Approved' && !isSubAgent && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('properties');
-                      setShowAddProperty(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white text-xs font-bold shadow"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Add Property Listing
-                  </button>
-                )}
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  {isBuyer && (
+                    <Link
+                      to="/"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white text-xs font-bold shadow hover:opacity-95"
+                    >
+                      <Compass className="w-4 h-4" />
+                      Explore Marketplace
+                    </Link>
+                  )}
+                  {isSeller && user.approvalStatus === 'Approved' && !isSubAgent && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        switchTab('properties');
+                        setShowAddProperty(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white text-xs font-bold shadow"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Add Property Listing
+                    </button>
+                  )}
+                  {isAdmin && (
+                    <Link
+                      to="/admin"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold shadow"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      Review Approval Queues
+                    </Link>
+                  )}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
-                  <h3 className="text-sm font-bold text-indigo-950">Recent Leads ({leads.length})</h3>
-                  {leads.slice(0, 3).map((l) => (
-                    <div key={l._id} className="mt-3 p-3 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">
-                          {l.propertyId?.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500 truncate">
-                          {isBuyer ? `Budget: ${formatPrice(l.budget)}` : `From: ${l.buyerId?.name}`}
-                        </p>
-                      </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${getStatusBadgeClass(
-                          l.status
-                        )}`}
-                      >
-                        {l.status}
-                      </span>
-                    </div>
-                  ))}
-                  {leads.length === 0 && (
-                    <p className="text-xs text-slate-500 mt-3">No leads recorded yet.</p>
-                  )}
+              {/* Clean Role-Specific Status Snapshot */}
+              {isSeller && (
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Lead Pipeline Snapshot
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => switchTab('leads')}
+                      className="text-xs font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+                    >
+                      Open Lead Pipeline <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    {LEAD_STAGES.map((stage) => {
+                      const count = leads.filter((l) => l.status === stage).length;
+                      return (
+                        <button
+                          key={stage}
+                          type="button"
+                          onClick={() => switchTab('leads')}
+                          className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors"
+                        >
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
+                              stage
+                            )}`}
+                          >
+                            {stage}
+                          </span>
+                          <p className="text-xl font-extrabold text-slate-900 mt-2">{count}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+              )}
 
-                <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100">
-                  <h3 className="text-sm font-bold text-emerald-950">
-                    Upcoming & Recent Visits ({visits.length})
-                  </h3>
-                  {visits.slice(0, 3).map((v) => (
-                    <div key={v._id} className="mt-3 p-3 rounded-xl bg-white border border-emerald-100 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">
-                          {v.propertyId?.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {v.visitDate} • {v.timeSlot}
+              {/* Quick Navigation Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={() => switchTab('leads')}
+                  className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        {isBuyer ? 'My Inquiries & Replies' : 'Inquiries & Replies'}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {isBuyer
+                          ? 'View seller responses to your property inquiries and send follow-up messages.'
+                          : 'Reply to buyer inquiries and update lead conversion stages.'}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => switchTab('visits', 'All')}
+                  className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                      <CalendarCheck className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        Site Visits Schedule
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {isBuyer
+                          ? 'Track requested, confirmed, and completed visits or cancel active bookings.'
+                          : 'Confirm, complete, or cancel scheduled tours with automatic conflict guard.'}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                </button>
+
+                {isBuyer && (
+                  <button
+                    type="button"
+                    onClick={() => switchTab('reviews')}
+                    className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-amber-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                        <Star className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          Verified Property Reviews
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1">
+                          View your posted reviews or rate properties after completing a site visit.
                         </p>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${getStatusBadgeClass(
-                          v.status
-                        )}`}
-                      >
-                        {v.status}
-                      </span>
                     </div>
-                  ))}
-                  {visits.length === 0 && (
-                    <p className="text-xs text-slate-500 mt-3">No site visits scheduled yet.</p>
-                  )}
-                </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                  </button>
+                )}
+
+                {isSeller && (
+                  <button
+                    type="button"
+                    onClick={() => switchTab('properties')}
+                    className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-sky-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                        <Building2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          {isSubAgent ? 'Assigned Property Listings' : 'Manage Property Listings'}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Check approval badges ({stats.approvedProperties ?? 0} approved,{' '}
+                          {stats.pendingProperties ?? 0} pending) and manage photos.
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -843,91 +1106,184 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* LEADS TAB */}
+          {/* LEADS & INQUIRIES TAB (With Two-Way Seller/Buyer Replies) */}
           {activeTab === 'leads' && (
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
               <div>
                 <h2 className="text-lg font-extrabold text-slate-900">
-                  {isBuyer ? 'My Property Inquiries' : 'Lead Conversion Pipeline'}
+                  {isBuyer ? 'My Property Inquiries & Seller Replies' : 'Lead Conversion Pipeline'}
                 </h2>
                 <p className="text-xs text-slate-500">
                   {isBuyer
-                    ? 'Track your inquiries and seller response stages.'
-                    : 'Move buyer leads through New → Contacted → Visit Scheduled → Negotiation → Closed.'}
+                    ? 'View replies from property sellers/agents and send follow-up messages.'
+                    : 'Reply directly to buyer inquiries and move leads through New → Contacted → Visit Scheduled → Negotiation → Closed.'}
                 </p>
               </div>
 
               {leads.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">No leads found.</p>
+                <div className="py-10 text-center space-y-2">
+                  <p className="text-sm text-slate-500">No inquiries or leads found yet.</p>
+                  {isBuyer && (
+                    <Link
+                      to="/"
+                      className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                    >
+                      Browse Properties
+                    </Link>
+                  )}
+                </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {leads.map((lead) => (
                     <div
                       key={lead._id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3"
                     >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            to={`/properties/${lead.propertyId?._id}`}
-                            className="text-sm font-extrabold text-indigo-700 hover:underline"
-                          >
-                            {lead.propertyId?.title || 'Property'}
-                          </Link>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-                              lead.status
-                            )}`}
-                          >
-                            {lead.status}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-700">"{lead.message}"</p>
-                        <div className="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-500 pt-1">
-                          <span>Budget: {formatPrice(lead.budget)}</span>
-                          {!isBuyer && (
-                            <span>
-                              Buyer: {lead.buyerId?.name} ({lead.buyerId?.phone})
-                            </span>
-                          )}
-                          {lead.assignedAgentId && (
-                            <span className="text-sky-700">
-                              Agent: {lead.assignedAgentId.name}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {!isBuyer && (
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {isAgency && subAgents.length > 0 && (
-                            <select
-                              value={lead.assignedAgentId?._id || ''}
-                              onChange={(e) => handleAssignLead(lead._id, e.target.value)}
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/properties/${lead.propertyId?._id}`}
+                              className="text-sm font-extrabold text-indigo-700 hover:underline"
                             >
-                              <option value="">Assign Agent...</option>
-                              {subAgents.map((a) => (
-                                <option key={a._id} value={a._id}>
-                                  {a.name}
+                              {lead.propertyId?.title || 'Property'}
+                            </Link>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                                lead.status
+                              )}`}
+                            >
+                              {lead.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 inline-block">
+                            <span className="font-bold text-slate-500 mr-1.5">Initial Inquiry:</span>
+                            "{lead.message}"
+                          </p>
+                          <div className="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-500 pt-1">
+                            <span>Budget: {formatPrice(lead.budget)}</span>
+                            {isBuyer ? (
+                              <span>
+                                Host: {lead.assignedAgentId?.name || lead.sellerId?.name} (
+                                {lead.assignedAgentId ? 'Assigned Agent' : lead.sellerId?.role})
+                              </span>
+                            ) : (
+                              <span>
+                                Buyer: {lead.buyerId?.name} ({lead.buyerId?.phone})
+                              </span>
+                            )}
+                            {!isBuyer && lead.assignedAgentId && (
+                              <span className="text-sky-700">
+                                Agent: {lead.assignedAgentId.name}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {!isBuyer && (
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {isAgency && subAgents.length > 0 && (
+                              <select
+                                value={lead.assignedAgentId?._id || ''}
+                                onChange={(e) => handleAssignLead(lead._id, e.target.value)}
+                                className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                              >
+                                <option value="">Assign Agent...</option>
+                                {subAgents.map((a) => (
+                                  <option key={a._id} value={a._id}>
+                                    {a.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
+                            <select
+                              value={lead.status}
+                              onChange={(e) => handleLeadStageChange(lead._id, e.target.value)}
+                              className="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-indigo-700 focus:outline-none"
+                            >
+                              {LEAD_STAGES.map((stage) => (
+                                <option key={stage} value={stage}>
+                                  Stage: {stage}
                                 </option>
                               ))}
                             </select>
-                          )}
+                          </div>
+                        )}
+                      </div>
 
-                          <select
-                            value={lead.status}
-                            onChange={(e) => handleLeadStageChange(lead._id, e.target.value)}
-                            className="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-indigo-700 focus:outline-none"
-                          >
-                            {LEAD_STAGES.map((stage) => (
-                              <option key={stage} value={stage}>
-                                Stage: {stage}
-                              </option>
-                            ))}
-                          </select>
+                      {/* Conversation / Replies Thread */}
+                      {lead.replies && lead.replies.length > 0 && (
+                        <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Conversation ({lead.replies.length})
+                          </p>
+                          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                            {lead.replies.map((rep, idx) => {
+                              const isFromBuyer = rep.senderRole === 'Buyer';
+                              return (
+                                <div
+                                  key={rep._id || idx}
+                                  className={`p-3 rounded-xl border text-xs ${
+                                    isFromBuyer
+                                      ? 'bg-sky-50/70 border-sky-200'
+                                      : 'bg-emerald-50/70 border-emerald-200'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2 mb-1">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-extrabold text-slate-900">
+                                        {rep.senderName}
+                                      </span>
+                                      <span
+                                        className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                                          rep.senderRole
+                                        )}`}
+                                      >
+                                        {rep.senderRole}
+                                      </span>
+                                    </div>
+                                    <span className="text-[10px] text-slate-400">
+                                      {rep.createdAt
+                                        ? new Date(rep.createdAt).toLocaleString()
+                                        : ''}
+                                    </span>
+                                  </div>
+                                  <p className="text-slate-700">{rep.text}</p>
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
+
+                      {/* Reply Form */}
+                      <form
+                        onSubmit={(e) => handleSendLeadReply(e, lead._id)}
+                        className="flex gap-2 pt-1"
+                      >
+                        <input
+                          type="text"
+                          value={replyTexts[lead._id] || ''}
+                          onChange={(e) =>
+                            setReplyTexts((prev) => ({ ...prev, [lead._id]: e.target.value }))
+                          }
+                          placeholder={
+                            isBuyer
+                              ? 'Write a follow-up message to the seller...'
+                              : 'Write a reply to this buyer inquiry...'
+                          }
+                          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-indigo-500"
+                        />
+                        <button
+                          type="submit"
+                          disabled={sendingReplyId === lead._id}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 disabled:opacity-50"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          {sendingReplyId === lead._id ? 'Sending...' : 'Reply'}
+                        </button>
+                      </form>
                     </div>
                   ))}
                 </div>
@@ -938,13 +1294,33 @@ export default function Dashboard() {
           {/* SITE VISITS TAB */}
           {activeTab === 'visits' && (
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Site Visit Schedule & Conflict Guard
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Confirming a visit automatically checks for overlapping property or agent slots.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    Site Visit Schedule & Conflict Guard
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Confirming a visit automatically checks for overlapping property or agent slots.
+                  </p>
+                </div>
+
+                {/* Visit Filter Pills */}
+                <div className="flex items-center gap-1.5">
+                  {['All', 'Active', 'Completed', 'Cancelled'].map((vf) => (
+                    <button
+                      key={vf}
+                      type="button"
+                      onClick={() => setVisitFilter(vf)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                        visitFilter === vf
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {vf}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {visitConflictAlert && (
@@ -957,11 +1333,13 @@ export default function Dashboard() {
                 </div>
               )}
 
-              {visits.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">No site visits scheduled.</p>
+              {filteredVisits.length === 0 ? (
+                <p className="text-sm text-slate-500 py-8 text-center">
+                  No site visits found in the <strong>{visitFilter}</strong> view.
+                </p>
               ) : (
                 <div className="space-y-3">
-                  {visits.map((visit) => (
+                  {filteredVisits.map((visit) => (
                     <div
                       key={visit._id}
                       className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -1045,7 +1423,11 @@ export default function Dashboard() {
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold"
                               >
                                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                                Rate / Review
+                                {reviewedPropertyIds.has(
+                                  visit.propertyId?._id?.toString() || visit.propertyId?.toString()
+                                )
+                                  ? 'View Review'
+                                  : 'Rate / Review'}
                               </Link>
                             )}
                           </>
@@ -1055,6 +1437,92 @@ export default function Dashboard() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* MY REVIEWS TAB (Buyers) */}
+          {activeTab === 'reviews' && isBuyer && (
+            <div className="space-y-5">
+              {completedVisitsAwaitingReview.length > 0 && (
+                <div className="bg-amber-50/80 rounded-2xl border border-amber-200 p-5 space-y-3">
+                  <h3 className="text-sm font-extrabold text-amber-950">
+                    Completed Visits Awaiting Your Review ({completedVisitsAwaitingReview.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {completedVisitsAwaitingReview.map((v) => (
+                      <div
+                        key={v._id}
+                        className="p-3 rounded-xl bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-3"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{v.propertyId?.title}</p>
+                          <p className="text-xs text-slate-500">
+                            Completed on {v.visitDate} • {v.timeSlot}
+                          </p>
+                        </div>
+                        <Link
+                          to={`/properties/${v.propertyId?._id}`}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm"
+                        >
+                          <Star className="w-3.5 h-3.5 fill-white" />
+                          Write Verified Review
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    My Submitted Reviews ({myReviews.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Verified property reviews linked to your completed site visits.
+                  </p>
+                </div>
+
+                {myReviews.length === 0 ? (
+                  <p className="text-sm text-slate-500 py-8 text-center">
+                    You have not submitted any verified reviews yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {myReviews.map((rev) => (
+                      <div
+                        key={rev._id}
+                        className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Link
+                            to={`/properties/${rev.propertyId?._id}`}
+                            className="text-sm font-extrabold text-indigo-700 hover:underline"
+                          >
+                            {rev.propertyId?.title}
+                          </Link>
+                          <div className="flex items-center gap-0.5">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                className={`w-4 h-4 ${
+                                  s <= rev.rating
+                                    ? 'text-amber-500 fill-amber-400'
+                                    : 'text-slate-300'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <p className="text-xs text-emerald-700 font-semibold">
+                          Verified Visit Date: {rev.visitId?.visitDate || 'Completed'}
+                        </p>
+                        <p className="text-sm text-slate-700">{rev.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

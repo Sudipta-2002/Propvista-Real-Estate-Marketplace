@@ -1,5 +1,10 @@
 const express = require('express');
-const { createVisit, getVisits, updateVisitStatus } = require('../controllers/visitController');
+const {
+  createVisit,
+  getVisits,
+  updateVisitStatus,
+  getMyActiveVisitForProperty,
+} = require('../controllers/visitController');
 const { protect } = require('../middleware/authMiddleware');
 const { authorizeRoles, requireApprovedSeller } = require('../middleware/roleMiddleware');
 const { ALL_ROLES } = require('../models/User');
@@ -9,6 +14,7 @@ const router = express.Router();
 router.use(protect);
 
 router.get('/', authorizeRoles(...ALL_ROLES), getVisits);
+router.get('/my-active/:propertyId', authorizeRoles('Buyer'), getMyActiveVisitForProperty);
 router.post('/', authorizeRoles('Buyer'), createVisit);
 router.patch('/:id/status', requireApprovedSeller, updateVisitStatus);
 

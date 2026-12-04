@@ -1,0 +1,676 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Bath,
+  BedDouble,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Mail,
+  MapPin,
+  Maximize2,
+  MessageSquare,
+  Phone,
+  Send,
+  Star,
+  UserCheck,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import {
+  VISIT_TIME_SLOTS,
+  formatPrice,
+  getRoleBadgeClass,
+  getStatusBadgeClass,
+} from '../utils/formatters';
+
+export default function PropertyDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+
+  const [property, setProperty] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [eligibility, setEligibility] = useState({
+    canReview: false,
+    hasCompletedVisit: false,
+    alreadyReviewed: false,
+    completedVisitId: null,
+  });
+  const [activeImage, setActiveImage] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  // Forms state
+  const [inquiry, setInquiry] = useState({ message: '', budget: '' });
+  const [submittingLead, setSubmittingLead] = useState(false);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [visitForm, setVisitForm] = useState({
+    visitDate: todayStr,
+    timeSlot: VISIT_TIME_SLOTS[0],
+    buyerNotes: '',
+  });
+  const [submittingVisit, setSubmittingVisit] = useState(false);
+
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const loadPropertyDetails = async () => {
+    setLoading(true);
+    try {
+      const [propRes, revRes] = await Promise.all([
+        api.get(`/properties/${id}`),
+        api.get(`/reviews/property/${id}`),
+      ]);
+      setProperty(propRes.data.property);
+      setReviews(revRes.data.reviews || []);
+      setInquiry((prev) => ({
+        ...prev,
+        budget: prev.budget || String(propRes.data.property.price || ''),
+      }));
+
+      if (user?.role === 'Buyer') {
+        const eligRes = await api.get(`/reviews/eligibility/${id}`);
+        setEligibility(eligRes.data);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to load property details');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPropertyDetails();
+  }, [id, user?._id]);
+
+  const handleSendInquiry = async (e) => {
+    e.preventDefault();
+    if (!inquiry.message.trim() || !inquiry.budget) {
+      toast.error('Please enter your budget and inquiry message');
+      return;
+    }
+    setSubmittingLead(true);
+    try {
+      const { data } = await api.post('/leads', {
+        propertyId: property._id,
+        message: inquiry.message,
+        budget: Number(inquiry.budget),
+      });
+      toast.success(data.message);
+      setInquiry({ message: '', budget: String(property.price) });
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to submit inquiry');
+    } finally {
+      setSubmittingLead(false);
+    }
+  };
+
+  const handleScheduleVisit = async (e) => {
+    e.preventDefault();
+    if (!visitForm.visitDate || !visitForm.timeSlot) {
+      toast.error('Select both date and time slot');
+      return;
+    }
+    setSubmittingVisit(true);
+    try {
+      const { data } = await api.post('/visits', {
+        propertyId: property._id,
+        ...visitForm,
+      });
+      toast.success(data.message);
+      setVisitForm({ visitDate: todayStr, timeSlot: VISIT_TIME_SLOTS[0], buyerNotes: '' });
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to request site visit');
+    } finally {
+      setSubmittingVisit(false);
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewForm.comment.trim()) {
+      toast.error('Please write a review comment');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const { data } = await api.post('/reviews', {
+        propertyId: property._id,
+        visitId: eligibility.completedVisitId,
+        rating: reviewForm.rating,
+        comment: reviewForm.comment,
+      });
+      toast.success(data.message);
+      setReviewForm({ rating: 5, comment: '' });
+      loadPropertyDetails();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to submit review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 flex justify-center">
+        <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!property) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <h2 className="text-2xl font-bold text-slate-900">Property Not Available</h2>
+        <p className="text-slate-500 mt-2">
+          This listing may have been removed or is awaiting admin approval.
+        </p>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Marketplace
+        </Link>
+      </div>
+    );
+  }
+
+  const images = property.images?.length
+    ? property.images
+    : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
+
+  const contactPerson = property.assignedAgentId || property.sellerId;
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Top Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Listings
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
+              property.approvalStatus
+            )}`}
+          >
+            Listing Status: {property.approvalStatus}
+          </span>
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold border ${getRoleBadgeClass(
+              property.sellerType
+            )}`}
+          >
+            {property.sellerType}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left 2 Columns: Gallery, Details, Reviews */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Image Gallery */}
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="relative h-80 sm:h-[430px] bg-slate-100">
+              <img
+                src={images[activeImage]}
+                alt={property.title}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute top-4 left-4 flex gap-2">
+                <span
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold text-white shadow ${
+                    property.listingType === 'Sale' ? 'bg-indigo-600' : 'bg-emerald-600'
+                  }`}
+                >
+                  For {property.listingType}
+                </span>
+                <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/95 text-slate-800 shadow">
+                  {property.category} • {property.propertyType}
+                </span>
+              </div>
+            </div>
+
+            {images.length > 1 && (
+              <div className="p-3 bg-slate-50 border-t border-slate-100 flex gap-3 overflow-x-auto">
+                {images.map((img, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImage(idx)}
+                    className={`w-24 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                      activeImage === idx
+                        ? 'border-indigo-600 ring-2 ring-indigo-200'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Core Specs & Description */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  {property.title}
+                </h1>
+                <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-slate-600">
+                  <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+                  {property.location?.address ? `${property.location.address}, ` : ''}
+                  {property.location?.area}, {property.location?.city}
+                </p>
+              </div>
+              <div className="sm:text-right shrink-0">
+                <p className="text-2xl sm:text-3xl font-extrabold text-indigo-600">
+                  {formatPrice(property.price, property.listingType)}
+                </p>
+                {property.reviewCount > 0 && (
+                  <div className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-amber-600">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                    {property.averageRating} ({property.reviewCount}{' '}
+                    {property.reviewCount === 1 ? 'review' : 'reviews'})
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Key Metrics */}
+            <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-sky-50/80 to-emerald-50/80 border border-indigo-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-white text-indigo-600 flex items-center justify-center shadow-sm">
+                  <BedDouble className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Bedrooms</p>
+                  <p className="text-sm font-extrabold text-slate-900">
+                    {property.bedrooms || 'N/A'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-white text-sky-600 flex items-center justify-center shadow-sm">
+                  <Bath className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Bathrooms</p>
+                  <p className="text-sm font-extrabold text-slate-900">
+                    {property.bathrooms || 'N/A'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-white text-emerald-600 flex items-center justify-center shadow-sm">
+                  <Maximize2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Area</p>
+                  <p className="text-sm font-extrabold text-slate-900">
+                    {property.areaSqFt ? `${property.areaSqFt} sq.ft` : 'N/A'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-base font-bold text-slate-900 mb-2">About This Property</h2>
+              <p className="text-sm leading-relaxed text-slate-600 whitespace-pre-line">
+                {property.description}
+              </p>
+            </div>
+
+            {property.amenities?.length > 0 && (
+              <div>
+                <h2 className="text-base font-bold text-slate-900 mb-3">Amenities & Highlights</h2>
+                <div className="flex flex-wrap gap-2">
+                  {property.amenities.map((amenity, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      {amenity}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Verified Reviews Section */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Verified Buyer Reviews
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Only buyers who have completed a site visit can submit a verified review.
+                </p>
+              </div>
+              {property.reviewCount > 0 && (
+                <div className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-1.5">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                  <span className="text-sm font-extrabold text-amber-800">
+                    {property.averageRating} / 5
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Write a Review Form (Unlocked for eligible Buyer) */}
+            {user?.role === 'Buyer' && (
+              <div className="p-4 rounded-2xl border bg-slate-50 border-slate-200">
+                {eligibility.canReview ? (
+                  <form onSubmit={handleSubmitReview} className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-emerald-800 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        Site Visit Completed — Write Your Review
+                      </h3>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setReviewForm({ ...reviewForm, rating: star })}
+                            className="p-0.5"
+                          >
+                            <Star
+                              className={`w-5 h-5 ${
+                                star <= reviewForm.rating
+                                  ? 'text-amber-500 fill-amber-400'
+                                  : 'text-slate-300'
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      rows="3"
+                      value={reviewForm.comment}
+                      onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                      placeholder="Share your experience from the site visit..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-indigo-500"
+                      required
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingReview}
+                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-60 transition-colors"
+                    >
+                      {submittingReview ? 'Submitting...' : 'Post Verified Review'}
+                    </button>
+                  </form>
+                ) : eligibility.alreadyReviewed ? (
+                  <p className="text-xs font-semibold text-indigo-700">
+                    You have already submitted a verified review for this property.
+                  </p>
+                ) : (
+                  <p className="text-xs font-medium text-slate-600">
+                    Schedule and complete a site visit for this property to unlock verified review
+                    submission.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Existing Reviews */}
+            {reviews.length === 0 ? (
+              <p className="text-sm text-slate-500 py-4 text-center">
+                No verified reviews yet for this property.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {reviews.map((rev) => (
+                  <div
+                    key={rev._id}
+                    className="p-4 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                          {rev.buyerId?.name?.charAt(0).toUpperCase() || 'B'}
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">
+                            {rev.buyerId?.name || 'Verified Buyer'}
+                          </p>
+                          <p className="text-[11px] text-emerald-700 font-semibold">
+                            Verified Visit: {rev.visitId?.visitDate || 'Completed'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-4 h-4 ${
+                              s <= rev.rating ? 'text-amber-500 fill-amber-400' : 'text-slate-300'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-700">{rev.comment}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Seller Card + Inquiry + Schedule Site Visit */}
+        <div className="space-y-6">
+          {/* Seller / Assigned Agent Card */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+              {property.assignedAgentId ? 'Assigned Agency Representative' : 'Listed By'}
+            </h3>
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl hero-gradient text-white font-extrabold text-lg flex items-center justify-center shadow">
+                {contactPerson?.name?.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <p className="text-base font-bold text-slate-900">{contactPerson?.name}</p>
+                {property.sellerId?.companyName && (
+                  <p className="text-xs font-semibold text-indigo-600">
+                    {property.sellerId.companyName}
+                  </p>
+                )}
+                <span
+                  className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                    property.sellerType
+                  )}`}
+                >
+                  {property.sellerType}
+                </span>
+              </div>
+            </div>
+            <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs font-medium text-slate-600">
+              <p className="flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                {contactPerson?.phone}
+              </p>
+              <p className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-indigo-600" />
+                {contactPerson?.email}
+              </p>
+              {property.assignedAgentId && (
+                <p className="flex items-center gap-2 text-sky-700 font-semibold">
+                  <UserCheck className="w-3.5 h-3.5" />
+                  Managed under {property.agencyId?.companyName || property.sellerId?.name}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {user?.role === 'Buyer' ? (
+            <>
+              {/* Send Inquiry Form */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <MessageSquare className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900">Send Inquiry</h3>
+                    <p className="text-xs text-slate-500">Creates a direct lead with the seller</p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSendInquiry} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Your Budget (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={inquiry.budget}
+                      onChange={(e) => setInquiry({ ...inquiry, budget: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Message
+                    </label>
+                    <textarea
+                      rows="3"
+                      required
+                      value={inquiry.message}
+                      onChange={(e) => setInquiry({ ...inquiry, message: e.target.value })}
+                      placeholder="Ask about availability, floor plan, or pricing..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submittingLead}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60 transition-all"
+                  >
+                    <Send className="w-4 h-4" />
+                    {submittingLead ? 'Sending Inquiry...' : 'Send Inquiry'}
+                  </button>
+                </form>
+              </div>
+
+              {/* Schedule Site Visit Form */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-slate-900">Schedule Site Visit</h3>
+                    <p className="text-xs text-slate-500">
+                      Protected against slot double-booking
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleScheduleVisit} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Preferred Date
+                    </label>
+                    <input
+                      type="date"
+                      min={todayStr}
+                      required
+                      value={visitForm.visitDate}
+                      onChange={(e) => setVisitForm({ ...visitForm, visitDate: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Time Slot
+                    </label>
+                    <div className="relative">
+                      <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <select
+                        value={visitForm.timeSlot}
+                        onChange={(e) => setVisitForm({ ...visitForm, timeSlot: e.target.value })}
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+                      >
+                        {VISIT_TIME_SLOTS.map((slot) => (
+                          <option key={slot} value={slot}>
+                            {slot}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Notes (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={visitForm.buyerNotes}
+                      onChange={(e) => setVisitForm({ ...visitForm, buyerNotes: e.target.value })}
+                      placeholder="e.g., Family tour, parking needed"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submittingVisit}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60 transition-all"
+                  >
+                    <Calendar className="w-4 h-4" />
+                    {submittingVisit ? 'Requesting Slot...' : 'Request Site Visit'}
+                  </button>
+                </form>
+              </div>
+            </>
+          ) : (
+            <div className="bg-gradient-to-br from-indigo-50 to-sky-50 rounded-2xl border border-indigo-200 p-5 text-center space-y-3">
+              <h3 className="text-base font-extrabold text-indigo-950">
+                Interested in this property?
+              </h3>
+              <p className="text-xs text-indigo-800">
+                {user
+                  ? `You are signed in as "${user.role}". Switch to a Buyer account to send inquiries and schedule site visits.`
+                  : 'Sign in or register as a Buyer to send inquiries, schedule site visits, and leave verified reviews.'}
+              </p>
+              {!user && (
+                <div className="flex gap-2 pt-1">
+                  <Link
+                    to="/login"
+                    className="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="flex-1 py-2 rounded-xl bg-white text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-50"
+                  >
+                    Register
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

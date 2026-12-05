@@ -420,6 +420,10 @@ export default function PropertyDetail() {
     : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
 
   const safeSlide = activeSlide < images.length ? activeSlide : 0;
+  const pricePerSqFt =
+    Number(property.price) > 0 && Number(property.areaSqFt) > 0
+      ? Math.round(Number(property.price) / Number(property.areaSqFt))
+      : null;
   const contactPerson = property.assignedAgentId || property.sellerId;
   const isOwnProperty = Boolean(
     user &&
@@ -625,7 +629,7 @@ export default function PropertyDetail() {
                     alt={`${property.title} photo ${idx + 1}`}
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent pointer-events-none" />
                 </button>
               ))}
             </div>
@@ -670,7 +674,7 @@ export default function PropertyDetail() {
 
             {/* Bottom Dots */}
             {images.length > 1 && (
-              <div className="absolute bottom-3 left-3 sm:left-1/2 sm:-translate-x-1/2 flex items-center gap-1.5 bg-slate-950/60 backdrop-blur-sm px-2.5 py-1 rounded-full">
+              <div className="absolute bottom-11 sm:bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-950/60 backdrop-blur-sm px-2.5 py-1 rounded-full">
                 {images.map((_, idx) => (
                   <button
                     key={idx}
@@ -684,6 +688,18 @@ export default function PropertyDetail() {
                 ))}
               </div>
             )}
+
+            {/* Bottom-Left Price Overlay (matches PropertyCard style) */}
+            <div className="absolute bottom-3 left-3 sm:left-4 flex items-baseline gap-2 pointer-events-none">
+              <p className="font-heading text-xl sm:text-2xl font-extrabold text-white tracking-tight drop-shadow-md">
+                {formatPrice(property.price, property.listingType)}
+              </p>
+              {pricePerSqFt && (
+                <span className="text-[10px] sm:text-[11px] font-semibold text-slate-100 bg-slate-950/65 backdrop-blur-sm px-2 py-0.5 rounded-md border border-white/15">
+                  ₹{pricePerSqFt.toLocaleString('en-IN')}/sq.ft
+                </span>
+              )}
+            </div>
 
             {/* Bottom-Right Fullscreen Trigger + Slide Count */}
             <button

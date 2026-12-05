@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -98,12 +98,17 @@ export default function Dashboard() {
     password: '',
   });
   const [creatingAgent, setCreatingAgent] = useState(false);
+  const tabContentRef = useRef(null);
 
   const switchTab = (tabId, nextVisitFilter = null) => {
     setActiveTab(tabId);
     if (nextVisitFilter) setVisitFilter(nextVisitFilter);
     else if (tabId === 'visits') setVisitFilter('All');
     setSearchParams(tabId === 'overview' ? {} : { tab: tabId });
+
+    setTimeout(() => {
+      tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
   };
 
   useEffect(() => {
@@ -516,59 +521,40 @@ export default function Dashboard() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Modern Collapsible SaaS Sidebar */}
-        <aside
-          className={`w-full shrink-0 transition-all duration-200 ${
-            sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
-          }`}
-        >
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm space-y-4">
-            {/* Collapse Toggle & User Summary */}
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              {!sidebarCollapsed && (
-                <Link
-                  to="/profile"
-                  className="flex items-center gap-2.5 min-w-0 group"
-                  title="View & Edit Profile"
-                >
-                  {user?.profilePicture ? (
-                    <img
-                      src={user.profilePicture}
-                      alt={user.name}
-                      className="w-9 h-9 rounded-xl object-cover border border-indigo-200 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white font-bold text-xs flex items-center justify-center shrink-0">
-                      {user?.name?.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate group-hover:text-indigo-700">
-                      {user?.name}
-                    </p>
-                    <span
-                      className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                        user?.role
-                      )}`}
-                    >
-                      {isSubAgent ? 'Sub-Agent' : user?.role}
-                    </span>
-                  </div>
-                </Link>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors ml-auto"
-                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        {/* Fixed Left SaaS Sidebar Panel */}
+        <aside className="w-full lg:w-64 shrink-0 lg:sticky lg:top-24">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4">
+            {/* User Summary */}
+            <div className="pb-3 border-b border-slate-100">
+              <Link
+                to="/profile"
+                className="flex items-center gap-2.5 min-w-0 group"
+                title="View & Edit Profile"
               >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen className="w-4 h-4" />
+                {user?.profilePicture ? (
+                  <img
+                    src={user.profilePicture}
+                    alt={user.name}
+                    className="w-9 h-9 rounded-xl object-cover border border-indigo-200 shrink-0"
+                  />
                 ) : (
-                  <PanelLeftClose className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    {user?.name?.charAt(0).toUpperCase()}
+                  </div>
                 )}
-              </button>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate group-hover:text-indigo-700">
+                    {user?.name}
+                  </p>
+                  <span
+                    className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                      user?.role
+                    )}`}
+                  >
+                    {isSubAgent ? 'Sub-Agent' : user?.role}
+                  </span>
+                </div>
+              </Link>
             </div>
 
             <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
@@ -581,16 +567,14 @@ export default function Dashboard() {
                     type="button"
                     onClick={() => switchTab(item.id)}
                     title={item.label}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${
-                      sidebarCollapsed ? 'lg:justify-center' : 'w-full'
-                    } ${
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap lg:w-full transition-all ${
                       active
                         ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200/80'
                         : 'text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    {!sidebarCollapsed && <span>{item.label}</span>}
+                    <span>{item.label}</span>
                   </button>
                 );
               })}
@@ -599,12 +583,10 @@ export default function Dashboard() {
                 <Link
                   to="/admin"
                   title="Open Admin Panel"
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition-colors whitespace-nowrap ${
-                    sidebarCollapsed ? 'lg:justify-center' : 'w-full'
-                  }`}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition-colors whitespace-nowrap lg:w-full"
                 >
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  {!sidebarCollapsed && <span>Admin Approvals</span>}
+                  <span>Admin Approvals</span>
                 </Link>
               )}
             </nav>
@@ -612,60 +594,43 @@ export default function Dashboard() {
         </aside>
 
         {/* Main Content Area */}
-        <section className="flex-1 min-w-0 w-full space-y-6">
-          {/* Elevated Clickable KPI Stat Cards */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            {kpiCards().map((card) => {
-              const Icon = card.icon;
-              const isCardSelected =
-                (card.tabKey === 'leads' && activeTab === 'leads') ||
-                (card.tabKey === 'properties' && activeTab === 'properties') ||
-                (card.tabKey === 'team' && activeTab === 'team') ||
-                (card.tabKey === 'reviews' && activeTab === 'reviews') ||
-                (card.tabKey === 'visits' && activeTab === 'visits') ||
-                (card.tabKey === 'visits-active' &&
-                  activeTab === 'visits' &&
-                  visitFilter === 'Active') ||
-                (card.tabKey === 'visits-completed' &&
-                  activeTab === 'visits' &&
-                  visitFilter === 'Completed');
-
-              return (
-                <button
-                  key={card.label}
-                  type="button"
-                  onClick={card.onClick}
-                  className={`group text-left bg-white rounded-2xl border p-5 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer ${
-                    isCardSelected
-                      ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-                      : 'border-slate-200/80 hover:border-indigo-300'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                  <p className="font-heading text-3xl font-extrabold text-slate-900 mt-4">
-                    {loading ? '—' : card.value}
-                  </p>
-                  <p className="text-xs font-bold text-slate-700 mt-1 group-hover:text-indigo-700 transition-colors">
-                    {card.label}
-                  </p>
-                  <p className="text-[11px] font-medium text-slate-400 mt-0.5">
-                    {card.statusLabel}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* OVERVIEW TAB */}
+        <section ref={tabContentRef} className="flex-1 min-w-0 w-full space-y-6 scroll-mt-24">
+          {/* OVERVIEW TAB (Only shown when activeTab === 'overview') */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              {/* Single Row of Numbered Clickable Options */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {kpiCards().map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <button
+                      key={card.label}
+                      type="button"
+                      onClick={card.onClick}
+                      className="group text-left bg-white rounded-2xl border border-slate-200/80 hover:border-indigo-400 p-5 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}
+                        >
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
+                      </div>
+                      <p className="font-heading text-3xl font-extrabold text-slate-900 mt-4">
+                        {loading ? '—' : card.value}
+                      </p>
+                      <p className="text-xs font-bold text-slate-700 mt-1 group-hover:text-indigo-700 transition-colors">
+                        {card.label}
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                        {card.statusLabel}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="font-heading text-lg font-extrabold text-slate-900 flex items-center gap-2">
@@ -674,11 +639,11 @@ export default function Dashboard() {
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
                     {isBuyer &&
-                      'Click any KPI card above or jump straight into your inquiries, scheduled visits, or verified reviews.'}
+                      'Click any card above to open and scroll directly to your inquiries, site visits, or verified reviews.'}
                     {isSeller &&
-                      'Monitor listing approvals, advance buyer leads across pipeline stages, and manage site tours.'}
+                      'Click any card above to manage listings, advance buyer leads, or confirm site tours.'}
                     {isAdmin &&
-                      'Jump directly into pending seller registrations, property approvals, or support messages.'}
+                      'Click any card above to review pending seller registrations, property approvals, or leads.'}
                   </p>
                 </div>
 
@@ -744,54 +709,6 @@ export default function Dashboard() {
                   </div>
                 </div>
               )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => switchTab('leads')}
-                  className="text-left p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-indigo-300 transition-all flex items-start justify-between gap-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                      <MessageSquare className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-heading text-sm font-bold text-slate-900">
-                        {isBuyer ? 'My Inquiries & Replies' : 'Interactive Lead Pipeline'}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {isBuyer
-                          ? 'View replies from sellers/agents and send follow-up messages.'
-                          : 'Switch between Kanban Board and Table View, advance stages, and reply.'}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => switchTab('visits', 'All')}
-                  className="text-left p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-300 transition-all flex items-start justify-between gap-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <CalendarCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-heading text-sm font-bold text-slate-900">
-                        Site Visits Schedule
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {isBuyer
-                          ? 'Track requested, confirmed, and completed property tours.'
-                          : 'Confirm or complete tours with automatic double-booking prevention.'}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-                </button>
-              </div>
             </div>
           )}
 

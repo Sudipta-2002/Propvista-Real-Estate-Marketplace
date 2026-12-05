@@ -1,6 +1,57 @@
 import { Link } from 'react-router-dom';
-import { Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import {
+  Clock,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  Twitter,
+  Youtube,
+} from 'lucide-react';
 import logo from '../assets/logo.png';
+
+const SOCIAL_LINKS = [
+  {
+    name: 'Facebook',
+    href: 'https://facebook.com',
+    icon: Facebook,
+    hoverClass: 'hover:text-sky-400 hover:border-sky-400/50',
+  },
+  {
+    name: 'Instagram',
+    href: 'https://instagram.com',
+    icon: Instagram,
+    hoverClass: 'hover:text-pink-400 hover:border-pink-400/50',
+  },
+  {
+    name: 'X (Twitter)',
+    href: 'https://x.com',
+    icon: Twitter,
+    hoverClass: 'hover:text-amber-300 hover:border-amber-400/50',
+  },
+  {
+    name: 'LinkedIn',
+    href: 'https://linkedin.com',
+    icon: Linkedin,
+    hoverClass: 'hover:text-blue-400 hover:border-blue-400/50',
+  },
+  {
+    name: 'YouTube',
+    href: 'https://youtube.com',
+    icon: Youtube,
+    hoverClass: 'hover:text-rose-400 hover:border-rose-400/50',
+  },
+  {
+    name: 'WhatsApp',
+    href: 'https://wa.me/919830010000',
+    icon: MessageCircle,
+    hoverClass: 'hover:text-teal-400 hover:border-teal-400/50',
+  },
+];
 
 export default function Footer() {
   const clearHomeScroll = () => {
@@ -123,9 +174,29 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Legal Strip */}
-        <div className="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+        {/* Bottom Legal & Social Strip */}
+        <div className="mt-10 pt-6 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>&copy; {new Date().getFullYear()} PropVista Real Estate Marketplace. All rights reserved.</p>
+
+          <div className="flex items-center gap-2.5" aria-label="Social Media Links">
+            {SOCIAL_LINKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.name}
+                  title={item.name}
+                  className={`w-9 h-9 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center justify-center transition-all hover:scale-105 hover:bg-slate-800 ${item.hoverClass}`}
+                >
+                  <Icon className="w-4 h-4" />
+                </a>
+              );
+            })}
+          </div>
+
           <div className="flex items-center gap-5 font-semibold">
             <Link to="/about" className="hover:text-white transition-colors">
               Trust &amp; Safety

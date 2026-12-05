@@ -65,9 +65,9 @@ export default function Login() {
       const res = await login(identifier.trim(), password);
       toast.success(`Welcome back, ${res.user.name}!`);
       if (['Admin', 'Super Admin'].includes(res.user.role)) {
-        navigate('/admin');
+        navigate('/admin', { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       }
     } catch (error) {
       const msg = error.response?.data?.message || 'Invalid credentials';

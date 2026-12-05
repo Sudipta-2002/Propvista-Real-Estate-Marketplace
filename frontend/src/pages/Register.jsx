@@ -105,7 +105,7 @@ export default function Register() {
       } else {
         toast.success(res.message);
       }
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Registration failed');
     } finally {

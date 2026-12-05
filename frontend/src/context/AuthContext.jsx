@@ -42,8 +42,14 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('marketplace_user', JSON.stringify(data.user));
       setUser(data.user);
       return data.user;
-    } catch {
-      logout();
+    } catch (error) {
+      const isAuthInvalid =
+        error?.response?.status === 401 ||
+        (error?.response?.status === 403 &&
+          error?.response?.data?.code === 'ACCOUNT_BLOCKED');
+      if (isAuthInvalid) {
+        logout();
+      }
       return null;
     } finally {
       setLoading(false);

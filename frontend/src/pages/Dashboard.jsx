@@ -64,6 +64,7 @@ export default function Dashboard() {
   const [subAgents, setSubAgents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [visitConflictAlert, setVisitConflictAlert] = useState('');
+  const [enquiriesSeenAt, setEnquiriesSeenAt] = useState(0);
 
   // Reply input map keyed by leadId
   const [replyTexts, setReplyTexts] = useState({});
@@ -162,7 +163,17 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    if (user) loadDashboardData();
+    if (user?._id) {
+      try {
+        const stored = Number(
+          localStorage.getItem(`propvista_enquiries_seen_${user._id}`) || 0
+        );
+        setEnquiriesSeenAt(Number.isFinite(stored) ? stored : 0);
+      } catch {
+        setEnquiriesSeenAt(0);
+      }
+      loadDashboardData();
+    }
   }, [user?._id, user?.approvalStatus]);
 
   const handleFileChange = (e) => {
@@ -372,9 +383,57 @@ export default function Dashboard() {
     : enquiryScope === 'sent'
       ? sentEnquiries
       : receivedEnquiries;
-  const enquiryBadgeCount = isBuyer
-    ? sentEnquiries.length
-    : receivedEnquiries.filter((l) => l.status === 'New').length || receivedEnquiries.length;
+
+  // Check whether a lead has an unseen incoming enquiry or an unseen reply from the other party
+  const isLeadUnread = (lead) => {
+    if (!userIdStr) return false;
+    const isSelfBuyer = (lead.buyerId?._id || lead.buyerId)?.toString() === userIdStr;
+    const replies = lead.replies || [];
+
+    if (enquiriesSeenAt === 0) {
+      const hasIncomingReply = replies.some(
+        (rep) => (rep.senderId?._id || rep.senderId)?.toString() !== userIdStr
+      );
+      if (isSelfBuyer) return hasIncomingReply;
+      return lead.status === 'New' || hasIncomingReply;
+    }
+
+    const createdMs = lead.createdAt ? new Date(lead.createdAt).getTime() : 0;
+    const isNewIncomingEnquiry = !isSelfBuyer && createdMs > enquiriesSeenAt;
+    const hasNewReplyFromOther = replies.some((rep) => {
+      const senderStr = (rep.senderId?._id || rep.senderId)?.toString();
+      const repMs = rep.createdAt ? new Date(rep.createdAt).getTime() : 0;
+      return senderStr !== userIdStr && repMs > enquiriesSeenAt;
+    });
+
+    return isNewIncomingEnquiry || hasNewReplyFromOther;
+  };
+
+  const unreadEnquiryCount = leads.filter(isLeadUnread).length;
+  const enquiryBadgeCount = unreadEnquiryCount;
+
+  // Clear Enquiries notification badge automatically once the user views the Enquiries tab
+  useEffect(() => {
+    if (!loading && activeTab === 'enquiries' && userIdStr) {
+      let maxTs = Date.now();
+      leads.forEach((lead) => {
+        const cTs = lead.createdAt ? new Date(lead.createdAt).getTime() : 0;
+        if (cTs > maxTs) maxTs = cTs;
+        (lead.replies || []).forEach((rep) => {
+          const rTs = rep.createdAt ? new Date(rep.createdAt).getTime() : 0;
+          if (rTs > maxTs) maxTs = rTs;
+        });
+      });
+      if (maxTs > enquiriesSeenAt) {
+        setEnquiriesSeenAt(maxTs);
+        try {
+          localStorage.setItem(`propvista_enquiries_seen_${userIdStr}`, String(maxTs));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
+  }, [loading, activeTab, leads, userIdStr, enquiriesSeenAt]);
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -635,13 +694,16 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(!mobileNavOpen)}
-                  className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition-colors"
+                  className="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition-colors"
                   aria-label="Toggle dashboard menu"
                 >
                   {mobileNavOpen ? (
                     <X className="w-4 h-4" />
                   ) : (
                     <MoreVertical className="w-4 h-4" />
+                  )}
+                  {!mobileNavOpen && unreadEnquiryCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
                   )}
                 </button>
               </div>
@@ -672,10 +734,10 @@ export default function Dashboard() {
                     <span className="flex-1 text-left">{item.label}</span>
                     {item.badge > 0 && (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold leading-none ${
                           active
                             ? 'bg-indigo-600 text-white'
-                            : 'bg-indigo-100 text-indigo-700'
+                            : 'bg-rose-500 text-white'
                         }`}
                       >
                         {item.badge}
@@ -771,7 +833,12 @@ export default function Dashboard() {
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold shadow-sm transition-colors"
                     >
                       <MessageSquare className="w-4 h-4" />
-                      Enquiries ({receivedEnquiries.length})
+                      Enquiries
+                      {unreadEnquiryCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none">
+                          {unreadEnquiryCount}
+                        </span>
+                      )}
                     </button>
                   )}
                   {isAdmin && (

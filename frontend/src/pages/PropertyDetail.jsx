@@ -810,7 +810,7 @@ export default function PropertyDetail() {
 
       {/* Lightbox Gallery Modal */}
       {modalImageIdx !== null && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
           <button
             type="button"
             onClick={() => setModalImageIdx(null)}

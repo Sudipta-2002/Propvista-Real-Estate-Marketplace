@@ -7,37 +7,11 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
-
-const DEMO_GROUPS = [
-  {
-    group: 'Admin',
-    items: [
-      { label: 'Super Admin', email: 'superadmin@marketplace.com' },
-      { label: 'Admin', email: 'admin@marketplace.com' },
-    ],
-  },
-  {
-    group: 'Sellers',
-    items: [
-      { label: 'Owner', email: 'owner@marketplace.com' },
-      { label: 'Agent', email: 'agent@marketplace.com' },
-      { label: 'Agency', email: 'agency@marketplace.com' },
-      { label: 'Sub-Agent', email: 'subagent1@marketplace.com' },
-      { label: 'Partner', email: 'partner@marketplace.com' },
-      { label: 'Builder', email: 'builder@marketplace.com' },
-    ],
-  },
-  {
-    group: 'Buyer',
-    items: [{ label: 'Buyer', email: 'buyer@marketplace.com' }],
-  },
-];
 
 export default function Login() {
   const { login } = useAuth();
@@ -94,26 +68,6 @@ export default function Login() {
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Invalid credentials');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemo = async (demoEmail) => {
-    setIdentifier(demoEmail);
-    setPassword('Password@123');
-    setErrors({});
-    setLoading(true);
-    try {
-      const res = await login(demoEmail, 'Password@123');
-      toast.success(`Signed in as ${res.user.role} (${res.user.name})`);
-      if (['Admin', 'Super Admin'].includes(res.user.role)) {
-        navigate('/admin');
-      } else {
-        navigate('/dashboard');
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Demo login failed');
     } finally {
       setLoading(false);
     }
@@ -294,38 +248,6 @@ export default function Login() {
               {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
-
-          {/* Compact Categorized Quick Demo Login Pill Grid */}
-          <div className="pt-4 border-t border-slate-100 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                Quick Demo Login (One-Click)
-              </span>
-              <span className="text-[10px] font-medium text-slate-400">Pass: Password@123</span>
-            </div>
-
-            <div className="space-y-2">
-              {DEMO_GROUPS.map((grp) => (
-                <div key={grp.group} className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 w-12 shrink-0">
-                    {grp.group}
-                  </span>
-                  {grp.items.map((item) => (
-                    <button
-                      key={item.email}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => handleQuickDemo(item.email)}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200/80 hover:border-indigo-300 transition-colors disabled:opacity-50"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
 
           <div className="pt-4 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-600">

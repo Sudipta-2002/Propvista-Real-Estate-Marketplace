@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowRight,
   Eye,
   EyeOff,
@@ -21,6 +22,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const validateForm = () => {
@@ -57,6 +59,7 @@ export default function Login() {
       return;
     }
 
+    setAuthError('');
     setLoading(true);
     try {
       const res = await login(identifier.trim(), password);
@@ -67,7 +70,9 @@ export default function Login() {
         navigate('/dashboard');
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Invalid credentials');
+      const msg = error.response?.data?.message || 'Invalid credentials';
+      setAuthError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -238,6 +243,13 @@ export default function Login() {
                 <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.password}</p>
               )}
             </div>
+
+            {authError && (
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-800 font-semibold">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
 
             <button
               type="submit"

@@ -2,6 +2,8 @@ const express = require('express');
 const {
   getSubAgents,
   createSubAgent,
+  toggleBlockSubAgent,
+  removeSubAgent,
   assignPropertyToAgent,
   assignLeadToAgent,
 } = require('../controllers/agencyController');
@@ -14,6 +16,8 @@ router.use(protect, authorizeRoles('Agency'), requireApprovedSeller);
 
 router.get('/agents', getSubAgents);
 router.post('/agents', createSubAgent);
+router.patch('/agents/:id/block', toggleBlockSubAgent);
+router.delete('/agents/:id', removeSubAgent);
 router.patch('/assign-property', assignPropertyToAgent);
 router.patch('/assign-lead', assignLeadToAgent);
 

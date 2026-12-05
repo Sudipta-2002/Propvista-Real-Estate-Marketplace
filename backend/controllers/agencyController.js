@@ -181,6 +181,86 @@ const createSubAgent = async (req, res, next) => {
 };
 
 /**
+ * @desc    Block or unblock a sub-agent belonging to the authenticated Agency
+ * @route   PATCH /api/agency/agents/:id/block
+ * @access  Private (Approved Agency)
+ */
+const toggleBlockSubAgent = async (req, res, next) => {
+  try {
+    const agent = await User.findOne({
+      _id: req.params.id,
+      agencyId: req.user._id,
+      role: 'Individual Agent',
+    }).select('-password');
+
+    if (!agent) {
+      return res.status(404).json({
+        success: false,
+        message: 'Sub-agent not found in your agency',
+      });
+    }
+
+    const nextBlocked =
+      typeof req.body.isBlocked === 'boolean' ? req.body.isBlocked : !agent.isBlocked;
+
+    agent.isBlocked = nextBlocked;
+    agent.blockedAt = nextBlocked ? new Date() : null;
+    await agent.save();
+
+    res.json({
+      success: true,
+      message: nextBlocked
+        ? `Sub-agent ${agent.name} has been blocked and can no longer access their account.`
+        : `Sub-agent ${agent.name} has been unblocked and restored.`,
+      agent,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Permanently remove a sub-agent from the Agency (unassigning open properties/leads/visits)
+ * @route   DELETE /api/agency/agents/:id
+ * @access  Private (Approved Agency)
+ */
+const removeSubAgent = async (req, res, next) => {
+  try {
+    const agent = await User.findOne({
+      _id: req.params.id,
+      agencyId: req.user._id,
+      role: 'Individual Agent',
+    });
+
+    if (!agent) {
+      return res.status(404).json({
+        success: false,
+        message: 'Sub-agent not found in your agency',
+      });
+    }
+
+    await Promise.all([
+      Property.updateMany({ assignedAgentId: agent._id }, { assignedAgentId: null }),
+      Lead.updateMany({ assignedAgentId: agent._id }, { assignedAgentId: null }),
+      SiteVisit.updateMany(
+        { assignedAgentId: agent._id, status: 'Requested' },
+        { assignedAgentId: null }
+      ),
+    ]);
+
+    const removedName = agent.name;
+    await agent.deleteOne();
+
+    res.json({
+      success: true,
+      message: `Sub-agent ${removedName} has been removed from your agency.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc    Assign a property (and optionally its pending visits) to a sub-agent
  * @route   PATCH /api/agency/assign-property
  * @access  Private (Approved Agency)
@@ -219,6 +299,12 @@ const assignPropertyToAgent = async (req, res, next) => {
         return res.status(404).json({
           success: false,
           message: 'Sub-agent not found in your agency',
+        });
+      }
+      if (agent.isBlocked) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot assign property to a blocked sub-agent. Unblock them first.',
         });
       }
       property.assignedAgentId = agent._id;
@@ -294,6 +380,12 @@ const assignLeadToAgent = async (req, res, next) => {
           message: 'Sub-agent not found in your agency',
         });
       }
+      if (agent.isBlocked) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot assign lead to a blocked sub-agent. Unblock them first.',
+        });
+      }
       lead.assignedAgentId = agent._id;
     } else {
       lead.assignedAgentId = null;
@@ -321,6 +413,8 @@ const assignLeadToAgent = async (req, res, next) => {
 module.exports = {
   getSubAgents,
   createSubAgent,
+  toggleBlockSubAgent,
+  removeSubAgent,
   assignPropertyToAgent,
   assignLeadToAgent,
 };

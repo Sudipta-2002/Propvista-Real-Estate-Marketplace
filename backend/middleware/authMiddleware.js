@@ -32,6 +32,14 @@ const protect = async (req, res, next) => {
       });
     }
 
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Account Not Access: Your account has been blocked by your agency.',
+      });
+    }
+
     req.user = user;
     next();
   } catch (error) {

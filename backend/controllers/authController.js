@@ -22,6 +22,7 @@ const sanitizeUser = (user) => ({
   phone: user.phone,
   role: user.role,
   approvalStatus: user.approvalStatus,
+  isBlocked: Boolean(user.isBlocked),
   rejectionReason: user.rejectionReason || '',
   agencyId: user.agencyId || null,
   agencyCode: user.agencyCode || '',
@@ -250,6 +251,13 @@ const login = async (req, res, next) => {
 
     let user = null;
     if (candidates.length === 1) {
+      if (candidates[0].isBlocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_BLOCKED',
+          message: 'Account Not Access: Your sub-agent account has been blocked by your agency.',
+        });
+      }
       const isMatch = await candidates[0].matchPassword(password);
       if (!isMatch) {
         return res.status(401).json({
@@ -278,6 +286,13 @@ const login = async (req, res, next) => {
           success: false,
           message:
             'Multiple accounts share this phone number. Please sign in using your email address.',
+        });
+      }
+      if (matched[0].isBlocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_BLOCKED',
+          message: 'Account Not Access: Your sub-agent account has been blocked by your agency.',
         });
       }
       user = matched[0];

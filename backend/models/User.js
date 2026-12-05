@@ -148,6 +148,14 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+    },
+    blockedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

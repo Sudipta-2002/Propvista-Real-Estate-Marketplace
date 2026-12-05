@@ -524,14 +524,21 @@ export default function AdminPanel() {
                           </td>
 
                           <td className="py-4 px-4 align-top">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
-                                seller.approvalStatus
-                              )}`}
-                            >
-                              <Clock className="w-3 h-3" />
-                              {seller.approvalStatus}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
+                                  seller.approvalStatus
+                                )}`}
+                              >
+                                <Clock className="w-3 h-3" />
+                                {seller.approvalStatus}
+                              </span>
+                              {seller.isBlocked && (
+                                <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                  Blocked
+                                </span>
+                              )}
+                            </div>
                           </td>
 
                           <td className="py-4 px-4 text-right align-top">
@@ -631,13 +638,20 @@ export default function AdminPanel() {
                                               {sub.assignedPropertiesCount || 0}
                                             </td>
                                             <td className="py-2.5 px-3">
-                                              <span
-                                                className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
-                                                  sub.approvalStatus
-                                                )}`}
-                                              >
-                                                {sub.approvalStatus}
-                                              </span>
+                                              <div className="flex flex-wrap items-center gap-1">
+                                                <span
+                                                  className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
+                                                    sub.approvalStatus
+                                                  )}`}
+                                                >
+                                                  {sub.approvalStatus}
+                                                </span>
+                                                {sub.isBlocked && (
+                                                  <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                                    Blocked
+                                                  </span>
+                                                )}
+                                              </div>
                                             </td>
                                             <td className="py-2.5 pl-3 text-right">
                                               <div className="inline-flex gap-1.5">

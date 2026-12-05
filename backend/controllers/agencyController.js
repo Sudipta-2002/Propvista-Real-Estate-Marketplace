@@ -121,11 +121,15 @@ const createSubAgent = async (req, res, next) => {
       });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existingUser) {
+    const normalizedEmail = email.toLowerCase().trim();
+    const duplicate = await User.findDuplicateContact({
+      email: normalizedEmail,
+      phone: cleanPhone,
+    });
+    if (duplicate) {
       return res.status(409).json({
         success: false,
-        message: 'An account with this email already exists',
+        message: `An account with this ${duplicate.conflictField} already exists. Please use a unique email and phone number.`,
       });
     }
 
@@ -141,7 +145,7 @@ const createSubAgent = async (req, res, next) => {
 
     const agent = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       password,
       phone: cleanPhone,
       role: 'Individual Agent',

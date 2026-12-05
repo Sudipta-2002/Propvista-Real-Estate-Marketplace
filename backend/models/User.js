@@ -154,7 +154,70 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+const extractLast10Digits = (raw = '') => {
+  const digits = String(raw).replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+
+const buildFlexiblePhoneRegex = (digits10) =>
+  new RegExp(`${digits10.split('').join('[\\s-]*')}$`);
+
+userSchema.statics.findDuplicateContact = async function ({
+  email,
+  phone,
+  excludeId = null,
+}) {
+  const conditions = [];
+  const normalizedEmail = email ? String(email).toLowerCase().trim() : '';
+  const digits10 = phone ? extractLast10Digits(phone) : '';
+
+  if (normalizedEmail) {
+    conditions.push({ email: normalizedEmail });
+  }
+  if (digits10.length === 10) {
+    conditions.push({ phone: String(phone).trim() });
+    conditions.push({ phone: digits10 });
+    conditions.push({ phone: buildFlexiblePhoneRegex(digits10) });
+  } else if (phone) {
+    conditions.push({ phone: String(phone).trim() });
+  }
+
+  if (conditions.length === 0) return null;
+
+  const query = { $or: conditions };
+  if (excludeId) query._id = { $ne: excludeId };
+
+  const existing = await this.findOne(query).select('email phone');
+  if (!existing) return null;
+
+  const emailConflict = normalizedEmail && existing.email === normalizedEmail;
+  const phoneConflict =
+    digits10.length === 10 && extractLast10Digits(existing.phone) === digits10;
+
+  return {
+    existing,
+    conflictField: emailConflict
+      ? 'email address'
+      : phoneConflict
+        ? 'phone number'
+        : 'contact',
+  };
+};
+
 userSchema.pre('save', async function (next) {
+  if (this.isNew || this.isModified('email') || this.isModified('phone')) {
+    const dup = await this.constructor.findDuplicateContact({
+      email: this.isNew || this.isModified('email') ? this.email : undefined,
+      phone: this.isNew || this.isModified('phone') ? this.phone : undefined,
+      excludeId: this._id,
+    });
+    if (dup) {
+      const err = new Error(`An account with this ${dup.conflictField} already exists`);
+      err.statusCode = 409;
+      return next(err);
+    }
+  }
+
   if (!this.isModified('password')) return next();
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);

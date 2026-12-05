@@ -138,20 +138,15 @@ const register = async (req, res, next) => {
       });
     }
 
-    const existingUser = await User.findOne({
-      $or: [
-        { email: trimmedEmail },
-        { phone: cleanPhone },
-        { phone: buildFlexiblePhoneRegex(cleanPhone) },
-      ],
+    const duplicate = await User.findDuplicateContact({
+      email: trimmedEmail,
+      phone: cleanPhone,
     });
 
-    if (existingUser) {
-      const conflictField =
-        existingUser.email === trimmedEmail ? 'email address' : 'phone number';
+    if (duplicate) {
       return res.status(409).json({
         success: false,
-        message: `An account with this ${conflictField} already exists`,
+        message: `An account with this ${duplicate.conflictField} already exists`,
       });
     }
 
@@ -242,23 +237,50 @@ const login = async (req, res, next) => {
       };
     }
 
-    const user = await User.findOne(query)
+    const candidates = await User.find(query)
       .select('+password')
       .populate('agencyId', 'name companyName email agencyCode');
 
-    if (!user) {
+    if (candidates.length === 0) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials: account not found',
       });
     }
 
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid password',
-      });
+    let user = null;
+    if (candidates.length === 1) {
+      const isMatch = await candidates[0].matchPassword(password);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid password',
+        });
+      }
+      user = candidates[0];
+    } else {
+      // Handle any legacy duplicate phone numbers cleanly by matching against password
+      const matched = [];
+      for (const candidate of candidates) {
+        // eslint-disable-next-line no-await-in-loop
+        if (await candidate.matchPassword(password)) {
+          matched.push(candidate);
+        }
+      }
+      if (matched.length === 0) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid password',
+        });
+      }
+      if (matched.length > 1) {
+        return res.status(409).json({
+          success: false,
+          message:
+            'Multiple accounts share this phone number. Please sign in using your email address.',
+        });
+      }
+      user = matched[0];
     }
 
     await syncAgencyCodeIfNeeded(user);

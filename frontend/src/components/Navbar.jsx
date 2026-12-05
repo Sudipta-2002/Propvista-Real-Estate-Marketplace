@@ -63,7 +63,7 @@ export default function Navbar() {
   const isAdmin = user && ['Admin', 'Super Admin'].includes(user.role);
 
   const navLinkClass = ({ isActive }) =>
-    `px-3.5 py-2 rounded-xl text-sm transition-all flex items-center gap-1.5 ${
+    `whitespace-nowrap shrink-0 px-3 xl:px-3.5 py-2 rounded-xl text-sm transition-all flex items-center gap-1.5 ${
       isActive
         ? 'bg-slate-800/90 text-amber-400 font-semibold ring-1 ring-amber-400/35 shadow-sm'
         : 'font-medium text-slate-300 hover:text-amber-300 hover:bg-slate-900'
@@ -72,9 +72,9 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-slate-950 border-b border-slate-800 shadow-lg text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-[72px]">
+        <div className="flex items-center justify-between gap-4 h-[72px]">
           {/* Logo */}
-          <Link to="/" onClick={clearHomeScroll} className="flex items-center gap-3 group">
+          <Link to="/" onClick={clearHomeScroll} className="flex items-center gap-3 group shrink-0">
             <img
               src={logo}
               alt="PropVista Logo"
@@ -90,8 +90,8 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Desktop Navigation (Shifted right next to Profile/Actions so Admin Panel fits cleanly) */}
+          <nav className="hidden lg:flex items-center gap-1.5 ml-auto mr-2 xl:mr-4">
             <NavLink
               to="/"
               end
@@ -127,7 +127,7 @@ export default function Navbar() {
           </nav>
 
           {/* User Actions & Mobile Toggle */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             {user ? (
               <div className="relative" ref={profileMenuRef}>
                 <button

@@ -396,20 +396,22 @@ export default function PropertyDetail() {
             </div>
 
             {property.keyHighlights?.length > 0 && (
-              <div>
-                <h2 className="font-heading text-base font-bold text-slate-900 mb-3">
+              <div className="pt-2 border-t border-slate-100">
+                <h2 className="font-heading text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                  <span className="w-1.5 h-5 rounded-full bg-amber-500 inline-block" />
                   Key Highlights
                 </h2>
-                <ul className="space-y-2.5">
+                <ul className="space-y-2.5 pl-1">
                   {property.keyHighlights.map((point, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-3 p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-sm text-slate-800"
+                      className="flex items-start gap-3 text-sm text-slate-700 leading-relaxed"
                     >
-                      <span className="w-6 h-6 rounded-full bg-[#1E1B4B] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                        {idx + 1}
-                      </span>
-                      <span className="font-medium leading-relaxed">{point}</span>
+                      <span
+                        className="w-2 h-2 rounded-full bg-indigo-600 ring-4 ring-indigo-50 shrink-0 mt-2"
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium text-slate-800">{point}</span>
                     </li>
                   ))}
                 </ul>

@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
   Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Home as HomeIcon,
   IndianRupee,
+  MapPin,
   RotateCcw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -32,28 +35,36 @@ const HERO_SLIDES = [
   {
     id: 'residences',
     tag: 'Featured Builder Residences',
-    subtitle: 'Curated luxury apartments, penthouses & gated villa communities across top cities.',
+    quickActionLabel: 'Explore Residences',
+    quickFilter: { category: 'Residential', sellerType: 'All', listingType: 'All' },
+    subtitle: 'Sunlit luxury towers, designer apartments & gated communities.',
     image:
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80',
-    alt: 'Featured luxury residential architecture',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85',
+    alt: 'Bright colorful modern residential apartment towers',
   },
   {
     id: 'commercial',
     tag: 'Verified Commercial Spaces',
-    subtitle: 'Grade-A corporate offices, high-street retail & high-yield commercial investments.',
+    quickActionLabel: 'Explore Commercial',
+    quickFilter: { category: 'Commercial', sellerType: 'All', listingType: 'All' },
+    subtitle: 'Vibrant glass corporate hubs, retail high-streets & workspaces.',
     image:
-      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80',
-    alt: 'Verified modern commercial office towers',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=85',
+    alt: 'Bright modern glass commercial skyline buildings',
   },
   {
     id: 'plots',
-    tag: 'Prime Residential Plots',
-    subtitle: 'Clear-title gated plots and boutique estate land vetted by verified owners & partners.',
+    tag: 'Prime Villas & Plots',
+    quickActionLabel: 'Explore Plots & Villas',
+    quickFilter: { category: 'Plot', sellerType: 'All', listingType: 'All' },
+    subtitle: 'Clear-title luxury estates, landscaped plots & sunny retreats.',
     image:
-      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1600&q=80',
-    alt: 'Prime residential estate and landscaped grounds',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1600&q=85',
+    alt: 'Bright colorful modern luxury villa and estate',
   },
 ];
+
+const POPULAR_CITIES = ['Kolkata', 'Mumbai', 'Bengaluru', 'Pune'];
 
 const QUICK_TABS = [
   { id: 'all', label: 'All' },
@@ -97,9 +108,18 @@ export default function Home() {
   const [loading, setLoading] = useState(() => !initialCachedProperties);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [heroSlide, setHeroSlide] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [budgetPopoverOpen, setBudgetPopoverOpen] = useState(false);
   const listingsRef = useRef(null);
   const budgetPopoverRef = useRef(null);
+
+  useEffect(() => {
+    if (heroPaused) return undefined;
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [heroPaused]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -265,26 +285,36 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Compact Widescreen Architectural Hero Banner */}
-      <section className="relative h-[280px] sm:h-[330px] md:h-[360px] bg-[#1E1B4B] text-white overflow-hidden">
-        {HERO_SLIDES.map((slide, idx) => (
-          <img
-            key={slide.id}
-            src={slide.image}
-            alt={slide.alt}
-            loading={idx === 0 ? 'eager' : 'lazy'}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-              idx === heroSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
-            }`}
-          />
-        ))}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#1E1B4B]/90 via-[#1E1B4B]/75 to-slate-950/60" />
+      <section
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        className="relative h-[280px] sm:h-[330px] md:h-[360px] bg-indigo-950 text-white overflow-hidden"
+      >
+        {/* Auto-Scrolling Bright Colorful Building Carousel */}
+        <div
+          className="absolute inset-0 flex h-full w-full transition-transform duration-700 ease-in-out"
+          style={{ transform: `translateX(-${heroSlide * 100}%)` }}
+        >
+          {HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.id}
+              src={slide.image}
+              alt={slide.alt}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              className="w-full h-full object-cover shrink-0 grow-0 basis-full brightness-110 saturate-125"
+            />
+          ))}
+        </div>
+
+        {/* Light left-weighted readability scrim so colorful buildings stay bright & vivid */}
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/65 via-indigo-950/30 to-transparent" />
 
         {/* Left / Right Carousel Arrows */}
         <button
           type="button"
           onClick={handlePrevSlide}
           aria-label="Previous showcase slide"
-          className="flex absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 items-center justify-center text-white transition-all"
+          className="flex absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/40 items-center justify-center text-white shadow-md transition-all"
         >
           <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
@@ -292,19 +322,20 @@ export default function Home() {
           type="button"
           onClick={handleNextSlide}
           aria-label="Next showcase slide"
-          className="flex absolute right-2 sm:right-4 lg:right-6 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 items-center justify-center text-white transition-all"
+          className="flex absolute right-2 sm:right-4 lg:right-6 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/40 items-center justify-center text-white shadow-md transition-all"
         >
           <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        <div className="max-w-7xl mx-auto h-full px-11 sm:px-14 lg:px-16 pt-8 sm:pt-12 pb-16 sm:pb-20 relative z-10 flex flex-col justify-center">
-          <div className="max-w-3xl space-y-2.5 sm:space-y-3">
+        <div className="max-w-7xl mx-auto h-full px-11 sm:px-14 lg:px-16 pt-6 sm:pt-10 pb-16 sm:pb-20 relative z-10 flex items-center justify-between gap-6">
+          {/* Left Side: Compact Headline & Slide Controls */}
+          <div className="max-w-md lg:max-w-lg space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-semibold tracking-wide text-amber-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-[11px] font-bold tracking-wide text-amber-300 shadow-sm">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
                 {currentSlide.tag}
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 ml-1">
+              <span className="inline-flex items-center gap-1.5 ml-1">
                 {HERO_SLIDES.map((s, idx) => (
                   <button
                     key={s.id}
@@ -312,19 +343,82 @@ export default function Home() {
                     aria-label={`Show ${s.tag}`}
                     onClick={() => setHeroSlide(idx)}
                     className={`h-1.5 rounded-full transition-all ${
-                      idx === heroSlide ? 'w-5 bg-amber-300' : 'w-1.5 bg-white/40 hover:bg-white/70'
+                      idx === heroSlide ? 'w-5 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'
                     }`}
                   />
                 ))}
               </span>
             </div>
 
-            <h1 className="font-heading text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.14]">
+            <h1 className="font-heading text-xl sm:text-3xl lg:text-[34px] font-extrabold tracking-tight leading-[1.18] drop-shadow-md">
               Find Exceptional Spaces Built Around Your Life
             </h1>
-            <p className="text-xs sm:text-sm md:text-base text-indigo-100/90 max-w-2xl leading-relaxed line-clamp-2">
+            <p className="text-xs sm:text-sm text-white/95 max-w-md leading-relaxed line-clamp-2 drop-shadow">
               {currentSlide.subtitle}
             </p>
+          </div>
+
+          {/* Right Side: Attractive Glassmorphic Live Spotlight & Quick City Discovery Card */}
+          <div className="hidden md:flex flex-col gap-3 w-[320px] lg:w-[365px] shrink-0 rounded-2xl bg-slate-950/40 backdrop-blur-md border border-white/30 p-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <Sparkles className="w-3.5 h-3.5" />
+                PropVista Highlights
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const updated = { ...filters, ...currentSlide.quickFilter };
+                  setFilters(updated);
+                  sessionStorage.setItem('home_filters', JSON.stringify(updated));
+                  fetchProperties(updated, true);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-indigo-600/90 hover:bg-indigo-500 px-2.5 py-1 rounded-lg transition-colors"
+              >
+                <span>{currentSlide.quickActionLabel}</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+
+            {/* 3 Quick Stat Tiles */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-white/15 border border-white/20 px-2.5 py-2 text-center">
+                <p className="font-heading text-base font-extrabold text-white">
+                  {properties.length > 0 ? `${properties.length}+` : 'Live'}
+                </p>
+                <p className="text-[10px] font-semibold text-indigo-100">Verified Homes</p>
+              </div>
+              <div className="rounded-xl bg-white/15 border border-white/20 px-2.5 py-2 text-center">
+                <p className="font-heading text-base font-extrabold text-emerald-300">100%</p>
+                <p className="text-[10px] font-semibold text-indigo-100">Admin Vetted</p>
+              </div>
+              <div className="rounded-xl bg-white/15 border border-white/20 px-2.5 py-2 text-center">
+                <p className="font-heading text-base font-extrabold text-amber-300">Instant</p>
+                <p className="text-[10px] font-semibold text-indigo-100">Site Visits</p>
+              </div>
+            </div>
+
+            {/* Popular Cities Quick Jump Pills */}
+            <div className="flex items-center flex-wrap gap-1.5 pt-0.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-white/80 mr-0.5">
+                <MapPin className="w-3 h-3 text-amber-300" />
+                Cities:
+              </span>
+              {POPULAR_CITIES.map((cityName) => (
+                <button
+                  key={cityName}
+                  type="button"
+                  onClick={() => handleFilterChange('search', cityName, true)}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors ${
+                    filters.search?.toLowerCase() === cityName.toLowerCase()
+                      ? 'bg-amber-400 text-slate-950 border-amber-300'
+                      : 'bg-white/15 hover:bg-white/25 text-white border-white/25'
+                  }`}
+                >
+                  {cityName}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>

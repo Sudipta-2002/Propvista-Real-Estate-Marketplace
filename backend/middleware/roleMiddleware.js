@@ -65,6 +65,8 @@ const canManageSellerResource = (user, resource) => {
   const agencyId = resource.agencyId?._id?.toString() || resource.agencyId?.toString();
   const assignedAgentId =
     resource.assignedAgentId?._id?.toString() || resource.assignedAgentId?.toString();
+  const channelPartnerId =
+    resource.channelPartnerId?._id?.toString() || resource.channelPartnerId?.toString();
 
   // Agency sub-agents can only manage resources explicitly assigned to them
   if (user.role === 'Individual Agent' && user.agencyId) {
@@ -75,7 +77,11 @@ const canManageSellerResource = (user, resource) => {
     return sellerId === userId || agencyId === userId;
   }
 
-  return sellerId === userId || assignedAgentId === userId;
+  return (
+    sellerId === userId ||
+    assignedAgentId === userId ||
+    channelPartnerId === userId
+  );
 };
 
 module.exports = {

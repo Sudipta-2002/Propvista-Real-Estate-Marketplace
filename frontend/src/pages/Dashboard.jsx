@@ -22,6 +22,7 @@ import {
   Plus,
   Search,
   Send,
+  Share2,
   ShieldCheck,
   Star,
   Table2,
@@ -70,6 +71,8 @@ export default function Dashboard() {
   const [visits, setVisits] = useState([]);
   const [myReviews, setMyReviews] = useState([]);
   const [subAgents, setSubAgents] = useState([]);
+  const [builderProjects, setBuilderProjects] = useState([]);
+  const [projectSearch, setProjectSearch] = useState('');
   const [agencyCode, setAgencyCode] = useState('');
   const [agentSearch, setAgentSearch] = useState('');
   const [agentViewMode, setAgentViewMode] = useState('cards'); // 'cards' | 'table'
@@ -150,6 +153,9 @@ export default function Dashboard() {
       if (isAgency && user?.approvalStatus === 'Approved') {
         requests.push(api.get('/agency/agents'));
       }
+      if (isChannelPartner) {
+        requests.push(api.get('/properties', { params: { sellerType: 'Builder' } }));
+      }
 
       const results = await Promise.all(requests);
       setStats(results[0].data.stats || {});
@@ -169,6 +175,10 @@ export default function Dashboard() {
         const fetchedCode = results[idx].data.agencyCode || user?.agencyCode || '';
         setAgencyCode(fetchedCode);
         setSubAgents(results[idx].data.agents || []);
+        idx++;
+      }
+      if (isChannelPartner && results[idx]) {
+        setBuilderProjects(results[idx].data.properties || []);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to load dashboard data');
@@ -378,6 +388,16 @@ export default function Dashboard() {
     toast.success(`Copied ${label}: ${code}`);
   };
 
+  const handleCopyPartnerLink = (propertyId) => {
+    if (!user?.partnerCode) {
+      toast.error('Partner Code will be available once your account is approved.');
+      return;
+    }
+    const shareUrl = `${window.location.origin}/property/${propertyId}?partner=${user.partnerCode}`;
+    navigator.clipboard?.writeText(shareUrl);
+    toast.success('Partner referral link copied! Share with buyers to capture leads.');
+  };
+
   const handleToggleBlockSubAgent = async (agent) => {
     const nextBlocked = !agent.isBlocked;
     setManagingAgentId(agent._id);
@@ -513,6 +533,9 @@ export default function Dashboard() {
       ? [{ id: 'leads', label: 'Lead Pipeline', icon: ClipboardList }]
       : []),
     { id: 'visits', label: 'Site Visits', icon: CalendarCheck },
+    ...(isChannelPartner
+      ? [{ id: 'promote', label: 'Builder Projects', icon: Share2 }]
+      : []),
     ...(isBuyer ? [{ id: 'reviews', label: 'My Reviews', icon: Star }] : []),
     ...(isAgency ? [{ id: 'team', label: 'Sub-Agents', icon: Users }] : []),
   ];
@@ -931,6 +954,17 @@ export default function Dashboard() {
                         )}
                       </div>
                     </div>
+
+                    {isChannelPartner && (
+                      <button
+                        type="button"
+                        onClick={() => switchTab('promote')}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all"
+                      >
+                        <Share2 className="w-4 h-4 text-amber-300" />
+                        Builder Projects ({builderProjects.length})
+                      </button>
+                    )}
 
                     {user?.approvalStatus === 'Approved' && (
                       <button
@@ -1614,6 +1648,12 @@ export default function Dashboard() {
                                 >
                                   {lead.status}
                                 </span>
+                                {lead.partnerCode && (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                    <Share2 className="w-3 h-3 text-amber-600" />
+                                    Referred via Partner: {lead.partnerCode}
+                                  </span>
+                                )}
                               </div>
                               {lead.propertyId?.location && (
                                 <p className="text-[11px] text-slate-500">
@@ -1876,6 +1916,11 @@ export default function Dashboard() {
                                 >
                                   {lead.propertyId?.title || 'Property'}
                                 </Link>
+                                {lead.partnerCode && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                    Referred via Partner: {lead.partnerCode}
+                                  </span>
+                                )}
                                 <p className="text-[11px] font-semibold text-slate-700">
                                   {lead.buyerId?.name}
                                 </p>
@@ -1959,6 +2004,12 @@ export default function Dashboard() {
                             >
                               {lead.status}
                             </span>
+                            {lead.partnerCode && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                <Share2 className="w-3 h-3 text-amber-600" />
+                                Referred via Partner: {lead.partnerCode}
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 inline-block">
                             <span className="font-bold text-slate-500 mr-1.5">Initial Inquiry:</span>
@@ -2160,6 +2211,12 @@ export default function Dashboard() {
                           >
                             {visit.status}
                           </span>
+                          {visit.partnerCode && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <Share2 className="w-3 h-3 text-amber-600" />
+                              Referred via Partner: {visit.partnerCode}
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs font-semibold text-indigo-600">
                           Date: {visit.visitDate} • Slot: {visit.timeSlot}
@@ -2326,6 +2383,121 @@ export default function Dashboard() {
               </div>
             </div>
           )}
+
+          {/* CHANNEL PARTNER: BUILDER PROJECTS TO PROMOTE TAB */}
+          {activeTab === 'promote' && isChannelPartner && (() => {
+            const q = projectSearch.trim().toLowerCase();
+            const filteredBuilderProjects = builderProjects.filter((proj) => {
+              if (!q) return true;
+              return (
+                proj.title?.toLowerCase().includes(q) ||
+                proj.location?.city?.toLowerCase().includes(q) ||
+                proj.location?.area?.toLowerCase().includes(q) ||
+                proj.propertyType?.toLowerCase().includes(q) ||
+                proj.sellerId?.companyName?.toLowerCase().includes(q) ||
+                proj.sellerId?.name?.toLowerCase().includes(q)
+              );
+            });
+
+            return (
+              <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 mb-1.5">
+                      <Share2 className="w-3.5 h-3.5 text-amber-600" />
+                      Co-Selling &amp; Lead Attribution
+                    </span>
+                    <h2 className="font-heading text-lg sm:text-xl font-extrabold text-[#1E1B4B]">
+                      Builder Projects to Promote ({filteredBuilderProjects.length})
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Copy your personalized referral link ({user?.partnerCode || 'Approved code'}) and share with buyers to automatically capture leads &amp; site visits.
+                    </p>
+                  </div>
+
+                  <div className="relative w-full sm:w-72">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={projectSearch}
+                      onChange={(e) => setProjectSearch(e.target.value)}
+                      placeholder="Search project, builder, city..."
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:bg-white focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {filteredBuilderProjects.length === 0 ? (
+                  <div className="py-12 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                    <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+                    <p className="text-sm font-semibold text-slate-600">
+                      {builderProjects.length === 0
+                        ? 'No approved Builder projects available to promote yet.'
+                        : 'No Builder projects matched your search.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {filteredBuilderProjects.map((project) => (
+                      <div
+                        key={project._id}
+                        className="rounded-2xl border border-slate-200/90 bg-slate-50/40 overflow-hidden shadow-sm hover:shadow-md hover:border-amber-300 transition-all flex flex-col"
+                      >
+                        <div className="relative aspect-[16/10] bg-slate-100">
+                          <img
+                            src={
+                              project.images?.[0] ||
+                              'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'
+                            }
+                            alt={project.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-amber-500 text-[#1E1B4B] text-[10px] font-extrabold shadow-sm">
+                            Builder Project
+                          </span>
+                          <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#1E1B4B]/90 text-white font-heading text-sm font-extrabold">
+                            {formatPrice(project.price, project.listingType)}
+                          </span>
+                        </div>
+
+                        <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                          <div className="space-y-1">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                              {project.sellerId?.companyName || project.sellerId?.name || 'Verified Builder'}
+                            </p>
+                            <h3 className="font-heading text-sm font-extrabold text-[#1E1B4B] line-clamp-1">
+                              {project.title}
+                            </h3>
+                            <p className="text-xs text-slate-500 truncate">
+                              {project.location?.area}, {project.location?.city} • {project.propertyType} ({project.listingType})
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-2 border-t border-slate-200/80">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyPartnerLink(project._id)}
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1E1B4B] text-xs font-extrabold shadow-sm transition-colors"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              Copy Partner Share Link
+                            </button>
+                            <Link
+                              to={`/property/${project._id}`}
+                              className="inline-flex items-center justify-center p-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 transition-colors"
+                              title="View Property Details"
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* AGENCY SUB-AGENTS TAB */}
           {activeTab === 'team' && isAgency && (() => {

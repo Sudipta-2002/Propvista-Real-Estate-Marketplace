@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -23,6 +23,7 @@ import {
   MessageSquare,
   Phone,
   Send,
+  Share2,
   ShieldCheck,
   Star,
   UserCheck,
@@ -43,9 +44,38 @@ import {
 
 export default function PropertyDetail() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isSelected, toggleCompare, ensureIncludedForCompare } = useCompare();
+
+  // Capture & persist Channel Partner referral code (?partner=CP-PV-XXXX) per property
+  const urlPartner = (searchParams.get('partner') || '').trim().toUpperCase();
+  const [referralPartnerCode, setReferralPartnerCode] = useState(() => {
+    if (urlPartner) return urlPartner;
+    try {
+      return sessionStorage.getItem(`propvista_referral_${id}`) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    if (urlPartner) {
+      setReferralPartnerCode(urlPartner);
+      try {
+        sessionStorage.setItem(`propvista_referral_${id}`, urlPartner);
+      } catch {
+        // Ignore storage errors
+      }
+    } else {
+      try {
+        setReferralPartnerCode(sessionStorage.getItem(`propvista_referral_${id}`) || '');
+      } catch {
+        setReferralPartnerCode('');
+      }
+    }
+  }, [id, urlPartner]);
 
   const [property, setProperty] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -148,6 +178,7 @@ export default function PropertyDetail() {
         propertyId: property._id,
         message: inquiry.message,
         budget: Number(inquiry.budget),
+        ...(referralPartnerCode ? { partnerCode: referralPartnerCode } : {}),
       });
       toast.success(data.message);
       if (data.lead) {
@@ -192,6 +223,7 @@ export default function PropertyDetail() {
       const { data } = await api.post('/visits', {
         propertyId: property._id,
         ...visitForm,
+        ...(referralPartnerCode ? { partnerCode: referralPartnerCode } : {}),
       });
       toast.success(data.message);
       setActiveVisit(data.visit);
@@ -884,6 +916,50 @@ export default function PropertyDetail() {
               })()}
             </div>
           </div>
+
+          {/* Channel Partner Share Link CTA (shown when a Channel Partner views an approved Builder property) */}
+          {user?.role === 'Channel Partner' &&
+            user?.partnerCode &&
+            property.approvalStatus === 'Approved' &&
+            (property.sellerType === 'Builder' || property.sellerId?.role === 'Builder') && (
+              <div className="bg-gradient-to-br from-amber-50 to-indigo-50/70 rounded-3xl border border-amber-200 p-5 shadow-sm space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900">
+                  <Share2 className="w-4 h-4 text-amber-600" />
+                  Co-Sell &amp; Capture Partner Leads
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Share this Builder project with buyers using your official referral code{' '}
+                  <strong className="font-mono text-[#1E1B4B]">{user.partnerCode}</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const shareUrl = `${window.location.origin}/property/${property._id}?partner=${user.partnerCode}`;
+                    navigator.clipboard?.writeText(shareUrl);
+                    toast.success(
+                      'Partner referral link copied! Share with buyers to capture leads.'
+                    );
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1E1B4B] font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Share2 className="w-4 h-4" />
+                  Share via My Partner Link ({user.partnerCode})
+                </button>
+              </div>
+            )}
+
+          {/* Referral Attribution Banner (shown when buyer opens via ?partner=CP-PV-XXXX) */}
+          {!isOwnProperty && referralPartnerCode && (
+            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-2.5 shadow-sm">
+              <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0" />
+              <p className="text-xs font-semibold text-amber-950">
+                Referred via Authorized Channel Partner{' '}
+                <span className="font-mono font-extrabold text-[#1E1B4B]">
+                  ({referralPartnerCode})
+                </span>
+              </p>
+            </div>
+          )}
 
           {/* Tabbed Action Card */}
           {isOwnProperty ? (

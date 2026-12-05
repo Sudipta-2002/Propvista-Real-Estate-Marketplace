@@ -1,6 +1,6 @@
 const { Lead, LEAD_STATUSES } = require('../models/Lead');
 const { Property } = require('../models/Property');
-const { SELLER_ROLES } = require('../models/User');
+const { User, SELLER_ROLES } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
 
 const populateLeadQuery = (query) =>
@@ -8,7 +8,8 @@ const populateLeadQuery = (query) =>
     .populate('propertyId', 'title location price images listingType sellerId agencyId')
     .populate('buyerId', 'name email phone role')
     .populate('sellerId', 'name email phone role companyName')
-    .populate('assignedAgentId', 'name email phone');
+    .populate('assignedAgentId', 'name email phone')
+    .populate('channelPartnerId', 'name email phone partnerCode companyName');
 
 /**
  * @desc    User sends an inquiry on a property, creating a Lead/Enquiry
@@ -17,7 +18,7 @@ const populateLeadQuery = (query) =>
  */
 const createLead = async (req, res, next) => {
   try {
-    const { propertyId, message, budget } = req.body;
+    const { propertyId, message, budget, partnerCode } = req.body;
 
     if (!propertyId || !message || !message.trim()) {
       return res.status(400).json({
@@ -59,11 +60,17 @@ const createLead = async (req, res, next) => {
       });
     }
 
+    const referral = await User.resolveReferralPartner(partnerCode, req.user._id);
+
     const lead = await Lead.create({
       propertyId,
       buyerId: req.user._id,
       sellerId: property.sellerId,
-      assignedAgentId: property.assignedAgentId || null,
+      assignedAgentId: referral
+        ? referral.channelPartnerId
+        : property.assignedAgentId || null,
+      channelPartnerId: referral ? referral.channelPartnerId : null,
+      partnerCode: referral ? referral.partnerCode : null,
       message: message.trim(),
       budget: finalBudget,
       status: 'New',
@@ -114,6 +121,7 @@ const getLeads = async (req, res, next) => {
         $or: [
           { sellerId: req.user._id },
           { assignedAgentId: req.user._id },
+          { channelPartnerId: req.user._id },
           { propertyId: { $in: propIds } },
           { buyerId: req.user._id },
         ],
@@ -181,6 +189,7 @@ const updateLeadStatus = async (req, res, next) => {
       sellerId: lead.sellerId,
       agencyId: lead.propertyId?.agencyId || null,
       assignedAgentId: lead.assignedAgentId,
+      channelPartnerId: lead.channelPartnerId,
     };
 
     if (!canManageSellerResource(req.user, resourceContext)) {
@@ -194,11 +203,7 @@ const updateLeadStatus = async (req, res, next) => {
     if (notes !== undefined) lead.notes = notes.trim();
     await lead.save();
 
-    const updated = await Lead.findById(lead._id)
-      .populate('propertyId', 'title location price images listingType')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone');
+    const updated = await populateLeadQuery(Lead.findById(lead._id));
 
     res.json({
       success: true,
@@ -236,6 +241,7 @@ const addLeadReply = async (req, res, next) => {
       sellerId: lead.sellerId || lead.propertyId?.sellerId,
       agencyId: lead.propertyId?.agencyId || null,
       assignedAgentId: lead.assignedAgentId,
+      channelPartnerId: lead.channelPartnerId,
     };
 
     if (!isBuyerOwner && !canManageSellerResource(req.user, resourceContext)) {

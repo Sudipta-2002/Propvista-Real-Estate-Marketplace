@@ -24,6 +24,17 @@ const leadSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    channelPartnerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    partnerCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: null,
+    },
     message: {
       type: String,
       required: [true, 'Inquiry message is required'],
@@ -81,6 +92,7 @@ const leadSchema = new mongoose.Schema(
 
 leadSchema.index({ sellerId: 1, status: 1 });
 leadSchema.index({ assignedAgentId: 1, status: 1 });
+leadSchema.index({ channelPartnerId: 1, status: 1 });
 leadSchema.index({ buyerId: 1 });
 
 module.exports = {

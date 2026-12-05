@@ -1,7 +1,16 @@
 const { SiteVisit, VISIT_TIME_SLOTS, VISIT_STATUSES } = require('../models/SiteVisit');
 const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
+const { User } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
+
+const populateVisitQuery = (query) =>
+  query
+    .populate('propertyId', 'title location price images sellerType agencyId')
+    .populate('buyerId', 'name email phone')
+    .populate('sellerId', 'name email phone role companyName')
+    .populate('assignedAgentId', 'name email phone')
+    .populate('channelPartnerId', 'name email phone partnerCode companyName');
 
 /**
  * @desc    Buyer requests a site visit on an Approved property
@@ -10,7 +19,7 @@ const { canManageSellerResource } = require('../middleware/roleMiddleware');
  */
 const createVisit = async (req, res, next) => {
   try {
-    const { propertyId, visitDate, timeSlot, buyerNotes } = req.body;
+    const { propertyId, visitDate, timeSlot, buyerNotes, partnerCode } = req.body;
 
     if (!propertyId || !visitDate || !timeSlot) {
       return res.status(400).json({
@@ -59,11 +68,17 @@ const createVisit = async (req, res, next) => {
       });
     }
 
+    const referral = await User.resolveReferralPartner(partnerCode, req.user._id);
+
     const visit = await SiteVisit.create({
       propertyId,
       buyerId: req.user._id,
       sellerId: property.sellerId,
-      assignedAgentId: property.assignedAgentId || null,
+      assignedAgentId: referral
+        ? referral.channelPartnerId
+        : property.assignedAgentId || null,
+      channelPartnerId: referral ? referral.channelPartnerId : null,
+      partnerCode: referral ? referral.partnerCode : null,
       visitDate,
       timeSlot,
       status: 'Requested',
@@ -80,11 +95,7 @@ const createVisit = async (req, res, next) => {
       { status: 'Visit Scheduled' }
     );
 
-    const populated = await SiteVisit.findById(visit._id)
-      .populate('propertyId', 'title location price images')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone');
+    const populated = await populateVisitQuery(SiteVisit.findById(visit._id));
 
     res.status(201).json({
       success: true,
@@ -119,16 +130,18 @@ const getVisits = async (req, res, next) => {
       };
     } else if (!['Admin', 'Super Admin'].includes(req.user.role)) {
       filter = {
-        $or: [{ sellerId: req.user._id }, { assignedAgentId: req.user._id }],
+        $or: [
+          { sellerId: req.user._id },
+          { assignedAgentId: req.user._id },
+          { channelPartnerId: req.user._id },
+        ],
       };
     }
 
-    const visits = await SiteVisit.find(filter)
-      .populate('propertyId', 'title location price images sellerType agencyId')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone')
-      .sort({ visitDate: 1, createdAt: -1 });
+    const visits = await populateVisitQuery(SiteVisit.find(filter)).sort({
+      visitDate: 1,
+      createdAt: -1,
+    });
 
     res.json({
       success: true,
@@ -188,6 +201,7 @@ const updateVisitStatus = async (req, res, next) => {
         sellerId: visit.sellerId,
         agencyId: visit.propertyId?.agencyId || null,
         assignedAgentId: visit.assignedAgentId,
+        channelPartnerId: visit.channelPartnerId,
       };
 
       if (!canManageSellerResource(req.user, resourceContext)) {
@@ -200,7 +214,8 @@ const updateVisitStatus = async (req, res, next) => {
 
     // Double-Booking Prevention before confirming a visit
     if (status === 'Confirmed') {
-      const effectiveHandlerId = visit.assignedAgentId || visit.sellerId;
+      const effectiveHandlerId =
+        visit.channelPartnerId || visit.assignedAgentId || visit.sellerId;
 
       const conflictingVisit = await SiteVisit.findOne({
         _id: { $ne: visit._id },
@@ -210,6 +225,7 @@ const updateVisitStatus = async (req, res, next) => {
         $or: [
           { propertyId: visit.propertyId._id },
           { assignedAgentId: effectiveHandlerId },
+          { channelPartnerId: effectiveHandlerId },
           { assignedAgentId: null, sellerId: effectiveHandlerId },
         ],
       }).populate('propertyId', 'title');
@@ -244,11 +260,7 @@ const updateVisitStatus = async (req, res, next) => {
       );
     }
 
-    const updated = await SiteVisit.findById(visit._id)
-      .populate('propertyId', 'title location price images')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone');
+    const updated = await populateVisitQuery(SiteVisit.findById(visit._id));
 
     res.json({
       success: true,

@@ -33,6 +33,7 @@ function AppShell() {
     const returningFromProperty =
       pathname === '/' &&
       (prevPathRef.current.startsWith('/properties/') ||
+        prevPathRef.current.startsWith('/property/') ||
         sessionStorage.getItem('home_should_restore') === '1');
 
     if (!returningFromProperty) {
@@ -51,6 +52,7 @@ function AppShell() {
           <Route path="/services" element={<Services />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/properties/:id" element={<PropertyDetail />} />
+          <Route path="/property/:id" element={<PropertyDetail />} />
           <Route path="/compare" element={<CompareProperties />} />
           <Route
             path="/login"

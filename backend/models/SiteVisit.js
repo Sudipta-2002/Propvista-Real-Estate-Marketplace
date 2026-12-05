@@ -32,6 +32,17 @@ const siteVisitSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    channelPartnerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    partnerCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: null,
+    },
     visitDate: {
       type: String,
       required: [true, 'Visit date is required'],
@@ -67,6 +78,7 @@ const siteVisitSchema = new mongoose.Schema(
 
 siteVisitSchema.index({ propertyId: 1, visitDate: 1, timeSlot: 1, status: 1 });
 siteVisitSchema.index({ assignedAgentId: 1, visitDate: 1, timeSlot: 1, status: 1 });
+siteVisitSchema.index({ channelPartnerId: 1, visitDate: 1, timeSlot: 1, status: 1 });
 
 module.exports = {
   SiteVisit: mongoose.model('SiteVisit', siteVisitSchema),

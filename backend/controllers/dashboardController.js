@@ -144,13 +144,20 @@ const getDashboardStats = async (req, res, next) => {
           $or: [
             { sellerId: userId },
             { assignedAgentId: userId },
+            { channelPartnerId: userId },
             { propertyId: { $in: sellerPropIds } },
           ],
           status: { $ne: 'Closed' },
         };
     const visitFilterBase = isSubAgent
       ? { assignedAgentId: userId }
-      : { $or: [{ sellerId: userId }, { assignedAgentId: userId }] };
+      : {
+          $or: [
+            { sellerId: userId },
+            { assignedAgentId: userId },
+            { channelPartnerId: userId },
+          ],
+        };
 
     const [
       totalListings,

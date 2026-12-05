@@ -230,6 +230,25 @@ userSchema.statics.generateUniquePartnerCode = async function () {
   return `CP-PV-${Date.now().toString().slice(-4)}`;
 };
 
+userSchema.statics.resolveReferralPartner = async function (partnerCode, requesterId = null) {
+  if (!partnerCode || !String(partnerCode).trim()) return null;
+  const normalized = String(partnerCode).trim().toUpperCase();
+  const partner = await this.findOne({
+    partnerCode: normalized,
+    role: 'Channel Partner',
+    approvalStatus: 'Approved',
+    isBlocked: { $ne: true },
+  }).select('_id partnerCode name');
+
+  if (!partner) return null;
+  if (requesterId && partner._id.toString() === requesterId.toString()) return null;
+
+  return {
+    channelPartnerId: partner._id,
+    partnerCode: partner.partnerCode,
+  };
+};
+
 userSchema.pre('save', async function (next) {
   if (this.isNew || this.isModified('email') || this.isModified('phone')) {
     const dup = await this.constructor.findDuplicateContact({

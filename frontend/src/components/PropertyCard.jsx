@@ -1,25 +1,49 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, BedDouble, Bath, Maximize2, Star, ArrowRight, UserCheck } from 'lucide-react';
 import { formatPrice, getRoleBadgeClass } from '../utils/formatters';
 
+const FALLBACK_IMAGE =
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80';
+
 export default function PropertyCard({ property }) {
-  const coverImage =
-    property.images?.[0] ||
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80';
+  const images = property.images?.length ? property.images : [FALLBACK_IMAGE];
+  const hasMultiple = images.length > 1;
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (!hasMultiple || paused) return undefined;
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % images.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [hasMultiple, paused, images.length]);
 
   return (
     <Link
       to={`/properties/${property._id}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
       className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
     >
-      {/* 16:10 Image Container */}
+      {/* 16:10 Auto-Sliding Image Container */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-        <img
-          src={coverImage}
-          alt={property.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-900/10 to-transparent" />
+        <div
+          className="flex h-full w-full transition-transform duration-700 ease-in-out"
+          style={{ transform: `translateX(-${slideIndex * 100}%)` }}
+        >
+          {images.map((imgUrl, idx) => (
+            <img
+              key={idx}
+              src={imgUrl}
+              alt={`${property.title} photo ${idx + 1}`}
+              className="w-full h-full object-cover shrink-0 grow-0 basis-full group-hover:scale-105 transition-transform duration-500"
+            />
+          ))}
+        </div>
+
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-900/10 to-transparent pointer-events-none" />
 
         {/* Top-Left Listing Type Badge */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5">
@@ -48,8 +72,29 @@ export default function PropertyCard({ property }) {
           </span>
         </div>
 
+        {/* Slide Indicator Dots (only when >1 image) */}
+        {hasMultiple && (
+          <div className="absolute bottom-11 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 bg-slate-950/40 backdrop-blur-sm px-2 py-1 rounded-full">
+            {images.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`View slide ${idx + 1}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSlideIndex(idx);
+                }}
+                className={`h-1.5 rounded-full transition-all ${
+                  slideIndex === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
+        )}
+
         {/* Bottom Price + Star Rating */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 pointer-events-none">
           <p className="font-heading text-xl font-extrabold text-white tracking-tight drop-shadow">
             {formatPrice(property.price, property.listingType)}
           </p>

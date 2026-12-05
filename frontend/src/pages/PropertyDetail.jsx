@@ -200,8 +200,7 @@ export default function PropertyDetail() {
     ? property.images
     : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
 
-  // Pad 2x2 thumbnails cleanly if fewer than 5 images
-  const rightThumbnails = [1, 2, 3, 4].map((offset) => images[offset % images.length]);
+  const extraThumbnails = images.slice(1, 5);
   const contactPerson = property.assignedAgentId || property.sellerId;
 
   // Compute rating breakdown (5 down to 1)
@@ -241,14 +240,13 @@ export default function PropertyDetail() {
         </div>
       </div>
 
-      {/* Bento-Style Image Gallery */}
-      <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm bg-white">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 p-2">
-          {/* Large Main Photo */}
+      {/* Dynamic Image Gallery (Shows exact uploaded photos with zero duplication) */}
+      <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm bg-white p-2">
+        {images.length === 1 ? (
           <button
             type="button"
             onClick={() => setModalImageIdx(0)}
-            className="md:col-span-2 relative h-72 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden group text-left"
+            className="w-full relative h-72 sm:h-96 md:h-[440px] rounded-2xl overflow-hidden group text-left bg-slate-100"
           >
             <img
               src={images[0]}
@@ -269,29 +267,102 @@ export default function PropertyDetail() {
               </span>
             </div>
           </button>
-
-          {/* 2x2 Thumbnail Grid */}
-          <div className="md:col-span-2 grid grid-cols-2 gap-2">
-            {rightThumbnails.map((thumb, idx) => {
-              const targetIdx = (idx + 1) % images.length;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setModalImageIdx(targetIdx)}
-                  className="relative h-36 md:h-[206px] rounded-2xl overflow-hidden group"
-                >
-                  <img
-                    src={thumb}
-                    alt={`${property.title} ${idx + 2}`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/15 transition-colors" />
-                </button>
-              );
-            })}
+        ) : images.length === 2 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {images.map((imgUrl, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setModalImageIdx(idx)}
+                className="relative h-72 sm:h-80 md:h-[400px] rounded-2xl overflow-hidden group text-left bg-slate-100"
+              >
+                <img
+                  src={imgUrl}
+                  alt={`${property.title} ${idx + 1}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
+                {idx === 0 && (
+                  <div className="absolute top-4 left-4 flex gap-2">
+                    <span
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
+                        property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
+                      }`}
+                    >
+                      For {property.listingType}
+                    </span>
+                    <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
+                      {property.category} • {property.propertyType}
+                    </span>
+                  </div>
+                )}
+              </button>
+            ))}
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+            {/* Large Main Photo */}
+            <button
+              type="button"
+              onClick={() => setModalImageIdx(0)}
+              className="md:col-span-2 relative h-72 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden group text-left bg-slate-100"
+            >
+              <img
+                src={images[0]}
+                alt={property.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
+              <div className="absolute top-4 left-4 flex gap-2">
+                <span
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
+                    property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
+                  }`}
+                >
+                  For {property.listingType}
+                </span>
+                <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
+                  {property.category} • {property.propertyType}
+                </span>
+              </div>
+            </button>
+
+            {/* Exact Remaining Thumbnails (2, 3, or 4 without repetition) */}
+            <div
+              className={`md:col-span-2 grid gap-2 ${
+                extraThumbnails.length <= 2 ? 'grid-cols-1' : 'grid-cols-2'
+              }`}
+            >
+              {extraThumbnails.map((thumb, idx) => {
+                const targetIdx = idx + 1;
+                const isFirstOfThree = extraThumbnails.length === 3 && idx === 0;
+                const isLastWithMore = idx === extraThumbnails.length - 1 && images.length > 5;
+                return (
+                  <button
+                    key={targetIdx}
+                    type="button"
+                    onClick={() => setModalImageIdx(targetIdx)}
+                    className={`relative rounded-2xl overflow-hidden group bg-slate-100 ${
+                      isFirstOfThree ? 'col-span-2 h-44 md:h-[206px]' : 'h-40 md:h-[206px]'
+                    }`}
+                  >
+                    <img
+                      src={thumb}
+                      alt={`${property.title} ${targetIdx + 1}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/15 transition-colors" />
+                    {isLastWithMore && (
+                      <div className="absolute inset-0 bg-slate-950/55 flex items-center justify-center text-white font-bold text-sm">
+                        +{images.length - 5} more photos
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <button
           type="button"
@@ -299,7 +370,7 @@ export default function PropertyDetail() {
           className="absolute bottom-5 right-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-lg border border-slate-200 transition-all"
         >
           <Images className="w-4 h-4 text-indigo-600" />
-          Preview Gallery ({images.length})
+          View Photos ({images.length})
         </button>
       </div>
 
@@ -367,10 +438,31 @@ export default function PropertyDetail() {
               </p>
             </div>
 
+            {property.keyHighlights?.length > 0 && (
+              <div>
+                <h2 className="font-heading text-base font-bold text-slate-900 mb-3">
+                  Key Highlights
+                </h2>
+                <ul className="space-y-2.5">
+                  {property.keyHighlights.map((point, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-sm text-slate-800"
+                    >
+                      <span className="w-6 h-6 rounded-full bg-[#1E1B4B] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        {idx + 1}
+                      </span>
+                      <span className="font-medium leading-relaxed">{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {property.amenities?.length > 0 && (
               <div>
                 <h2 className="font-heading text-base font-bold text-slate-900 mb-3">
-                  Amenities &amp; Highlights
+                  Amenities
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   {property.amenities.map((amenity, idx) => (

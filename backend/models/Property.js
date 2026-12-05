@@ -75,6 +75,10 @@ const propertySchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    keyHighlights: {
+      type: [String],
+      default: [],
+    },
     images: {
       type: [String],
       validate: {

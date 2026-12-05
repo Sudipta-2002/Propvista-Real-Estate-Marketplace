@@ -88,6 +88,7 @@ export default function Dashboard() {
     amenities: '',
     assignedAgentId: '',
   });
+  const [keyHighlights, setKeyHighlights] = useState(['', '']);
 
   // Add Sub-Agent state
   const [agentForm, setAgentForm] = useState({
@@ -162,9 +163,51 @@ export default function Dashboard() {
   }, [user?._id, user?.approvalStatus]);
 
   const handleFileChange = (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 6);
-    setSelectedFiles(files);
-    setPreviewUrls(files.map((f) => URL.createObjectURL(f)));
+    const incoming = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (incoming.length === 0) return;
+
+    const existingKeys = new Set(
+      selectedFiles.map((f) => `${f.name}_${f.size}_${f.lastModified}`)
+    );
+    const uniqueNew = incoming.filter(
+      (f) => !existingKeys.has(`${f.name}_${f.size}_${f.lastModified}`)
+    );
+    const combined = [...selectedFiles, ...uniqueNew];
+
+    if (combined.length > 6) {
+      toast.error('Maximum 6 images allowed per property; extra files were skipped.');
+    }
+
+    const capped = combined.slice(0, 6);
+    setSelectedFiles(capped);
+    setPreviewUrls(capped.map((f) => URL.createObjectURL(f)));
+  };
+
+  const handleRemoveSelectedFile = (removeIdx) => {
+    const nextFiles = selectedFiles.filter((_, idx) => idx !== removeIdx);
+    setSelectedFiles(nextFiles);
+    setPreviewUrls(nextFiles.map((f) => URL.createObjectURL(f)));
+  };
+
+  const handleHighlightChange = (idx, value) => {
+    setKeyHighlights((prev) => prev.map((item, i) => (i === idx ? value : item)));
+  };
+
+  const handleAddHighlightPoint = () => {
+    if (keyHighlights.length >= 10) {
+      toast.error('Maximum 10 key highlight points allowed');
+      return;
+    }
+    setKeyHighlights((prev) => [...prev, '']);
+  };
+
+  const handleRemoveHighlightPoint = (idx) => {
+    if (keyHighlights.length <= 1) {
+      setKeyHighlights(['']);
+      return;
+    }
+    setKeyHighlights((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleCreateProperty = async (e) => {
@@ -180,6 +223,10 @@ export default function Dashboard() {
       Object.entries(propForm).forEach(([k, v]) => {
         if (v !== '') formData.append(k, v);
       });
+      const cleanHighlights = keyHighlights.map((h) => h.trim()).filter(Boolean);
+      if (cleanHighlights.length > 0) {
+        formData.append('keyHighlights', JSON.stringify(cleanHighlights));
+      }
       selectedFiles.forEach((file) => {
         formData.append('images', file);
       });
@@ -190,6 +237,7 @@ export default function Dashboard() {
       setShowAddProperty(false);
       setSelectedFiles([]);
       setPreviewUrls([]);
+      setKeyHighlights(['', '']);
       setPropForm({
         title: '',
         description: '',
@@ -934,6 +982,53 @@ export default function Dashboard() {
                       />
                     </div>
 
+                    {/* Key Highlights Builder (Point 1, Point 2, ...) */}
+                    <div className="sm:col-span-2 space-y-2.5 p-4 rounded-2xl border border-indigo-100 bg-indigo-50/30">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800">
+                            Key Highlights (Pinpoint Details)
+                          </label>
+                          <p className="text-[11px] text-slate-500">
+                            Add standout points (e.g. metro distance, corner facing, RERA status).
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAddHighlightPoint}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm shrink-0"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Add Point
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {keyHighlights.map((point, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <span className="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-indigo-700 shrink-0">
+                              Point {idx + 1}
+                            </span>
+                            <input
+                              type="text"
+                              value={point}
+                              onChange={(e) => handleHighlightChange(idx, e.target.value)}
+                              placeholder={`Enter highlight point ${idx + 1}...`}
+                              className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-indigo-600"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveHighlightPoint(idx)}
+                              className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 shrink-0"
+                              title="Remove point"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
                     {isAgency && subAgents.length > 0 && (
                       <div className="sm:col-span-2">
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -971,13 +1066,18 @@ export default function Dashboard() {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Property Photos * (Uploaded securely to Cloudinary)
-                      </label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-semibold text-slate-700">
+                          Property Photos * (Uploaded securely to Cloudinary)
+                        </label>
+                        <span className="text-[11px] font-bold text-indigo-600">
+                          {selectedFiles.length} / 6 selected
+                        </span>
+                      </div>
                       <label className="flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 cursor-pointer transition-colors">
                         <ImagePlus className="w-7 h-7 text-indigo-600 mb-1" />
-                        <span className="text-xs font-bold text-indigo-700">
-                          Click to select up to 6 images (JPG, PNG, WEBP)
+                        <span className="text-xs font-bold text-indigo-700 text-center">
+                          Click to add photos (select multiple at once or add one by one, up to 6)
                         </span>
                         <input
                           type="file"
@@ -989,14 +1089,23 @@ export default function Dashboard() {
                       </label>
 
                       {previewUrls.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-2">
+                        <div className="mt-3 flex flex-wrap gap-3">
                           {previewUrls.map((url, idx) => (
-                            <img
-                              key={idx}
-                              src={url}
-                              alt=""
-                              className="w-20 h-16 rounded-xl object-cover border border-slate-200"
-                            />
+                            <div key={idx} className="relative group">
+                              <img
+                                src={url}
+                                alt={`Preview ${idx + 1}`}
+                                className="w-24 h-18 rounded-xl object-cover border border-slate-200 shadow-sm"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveSelectedFile(idx)}
+                                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700"
+                                title="Remove photo"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
                           ))}
                         </div>
                       )}

@@ -242,6 +242,7 @@ const createProperty = async (req, res, next) => {
       bathrooms,
       areaSqFt,
       amenities,
+      keyHighlights,
       assignedAgentId,
     } = req.body;
 
@@ -312,6 +313,7 @@ const createProperty = async (req, res, next) => {
       bathrooms: Number(bathrooms) || 0,
       areaSqFt: Number(areaSqFt) || 0,
       amenities: parseAmenities(amenities),
+      keyHighlights: parseAmenities(keyHighlights),
       images,
       sellerId: req.user._id,
       sellerType: req.user.role,
@@ -366,6 +368,7 @@ const updateProperty = async (req, res, next) => {
       bathrooms,
       areaSqFt,
       amenities,
+      keyHighlights,
     } = req.body;
 
     if (title) property.title = title.trim();
@@ -387,6 +390,7 @@ const updateProperty = async (req, res, next) => {
     if (bathrooms !== undefined) property.bathrooms = Number(bathrooms) || 0;
     if (areaSqFt !== undefined) property.areaSqFt = Number(areaSqFt) || 0;
     if (amenities !== undefined) property.amenities = parseAmenities(amenities);
+    if (keyHighlights !== undefined) property.keyHighlights = parseAmenities(keyHighlights);
     property.images = updatedImages;
 
     // If a rejected property is edited by a seller, send it back to Pending for re-approval

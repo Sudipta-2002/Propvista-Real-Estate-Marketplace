@@ -77,16 +77,19 @@ export default function ContactUs() {
   };
 
   return (
-    <div className="bg-slate-50">
-      {/* Header Banner */}
-      <section className="hero-gradient text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 text-center space-y-3">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">
-            <MessageSquare className="w-3.5 h-3.5 text-amber-300" />
+    <div className="bg-slate-50/80">
+      {/* Midnight Slate Header Banner */}
+      <section className="bg-slate-950 text-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(15,118,110,0.25),transparent_55%)] pointer-events-none" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 text-center space-y-3 relative z-10 animate-fade-up">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold uppercase tracking-wider text-amber-400">
+            <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
             Contact Us
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold">Get In Touch With PropVista</h1>
-          <p className="text-sm sm:text-base text-indigo-100 max-w-2xl mx-auto">
+          <h1 className="font-heading text-3xl sm:text-5xl font-extrabold">
+            Get In Touch With PropVista
+          </h1>
+          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
             Have questions about seller onboarding, agency partnerships, or property listings? Send
             us a message and our Admin support team will respond promptly.
           </p>
@@ -96,20 +99,35 @@ export default function ContactUs() {
       {/* Content Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Office Details + Photo */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
-              <img
-                src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=80"
-                alt="PropVista headquarters building"
-                className="w-full h-56 object-cover"
-              />
+          {/* Left Office Details + Animated Building Photo */}
+          <div className="lg:col-span-5 space-y-5 animate-slide-left">
+            <div className="group rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
+              <div className="relative h-56 overflow-hidden bg-slate-950 animate-zoom-reveal">
+                <img
+                  src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85"
+                  alt="PropVista headquarters building"
+                  className="w-full h-full object-cover brightness-105 group-hover:scale-105 transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-900/20 to-transparent pointer-events-none" />
+                <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white animate-float-slow">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    Support Desk Online
+                  </span>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-400/90 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider">
+                    Kolkata HQ
+                  </span>
+                </div>
+              </div>
+
               <div className="p-6 space-y-4">
-                <h2 className="text-lg font-extrabold text-slate-900">Our Corporate Desk</h2>
+                <h2 className="font-heading text-lg font-extrabold text-slate-900">
+                  Our Corporate Desk
+                </h2>
 
                 <div className="space-y-3 text-sm text-slate-600">
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                       <MapPin className="w-4 h-4" />
                     </div>
                     <div>
@@ -121,7 +139,7 @@ export default function ContactUs() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
                       <Phone className="w-4 h-4" />
                     </div>
                     <div>
@@ -131,7 +149,7 @@ export default function ContactUs() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4" />
                     </div>
                     <div>
@@ -155,7 +173,7 @@ export default function ContactUs() {
           </div>
 
           {/* Right Get In Touch Form */}
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 animate-slide-right animate-delay-100">
             <div className="mb-6">
               <h2 className="text-2xl font-extrabold text-slate-900">Get In Touch</h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -191,7 +209,7 @@ export default function ContactUs() {
                     className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
                       errors.name
                         ? 'border-rose-400 focus:border-rose-500'
-                        : 'border-slate-200 focus:border-indigo-500'
+                        : 'border-slate-200 focus:border-teal-600'
                     }`}
                   />
                   {errors.name && (
@@ -217,7 +235,7 @@ export default function ContactUs() {
                     className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
                       errors.phone
                         ? 'border-rose-400 focus:border-rose-500'
-                        : 'border-slate-200 focus:border-indigo-500'
+                        : 'border-slate-200 focus:border-teal-600'
                     }`}
                   />
                   {errors.phone && (
@@ -240,7 +258,7 @@ export default function ContactUs() {
                     className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
                       errors.email
                         ? 'border-rose-400 focus:border-rose-500'
-                        : 'border-slate-200 focus:border-indigo-500'
+                        : 'border-slate-200 focus:border-teal-600'
                     }`}
                   />
                   {errors.email && (
@@ -261,7 +279,7 @@ export default function ContactUs() {
                     className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
                       errors.subject
                         ? 'border-rose-400 focus:border-rose-500'
-                        : 'border-slate-200 focus:border-indigo-500'
+                        : 'border-slate-200 focus:border-teal-600'
                     }`}
                   />
                   {errors.subject && (
@@ -283,7 +301,7 @@ export default function ContactUs() {
                   className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm focus:outline-none focus:bg-white ${
                     errors.message
                       ? 'border-rose-400 focus:border-rose-500'
-                      : 'border-slate-200 focus:border-indigo-500'
+                      : 'border-slate-200 focus:border-teal-600'
                   }`}
                 />
                 {errors.message && (
@@ -294,7 +312,7 @@ export default function ContactUs() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-60 transition-all inline-flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-60 transition-all inline-flex items-center justify-center gap-2"
               >
                 <Send className="w-4 h-4" />
                 {submitting ? 'Sending Message...' : 'Send Message'}

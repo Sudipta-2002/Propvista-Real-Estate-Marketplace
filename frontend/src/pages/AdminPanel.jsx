@@ -138,15 +138,15 @@ export default function AdminPanel() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Header */}
-      <div className="rounded-3xl hero-gradient p-6 sm:p-8 text-white shadow-lg">
+      {/* Royal Indigo Header */}
+      <div className="rounded-3xl royal-gradient p-6 sm:p-8 text-white shadow-lg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider mb-2">
-              <ShieldCheck className="w-4 h-4 text-amber-300" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-wider mb-2 text-amber-300">
+              <ShieldCheck className="w-4 h-4" />
               Admin Governance Center
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold">
               Seller Onboarding, Property Approvals &amp; Support Inbox
             </h1>
             <p className="text-sm text-indigo-100 mt-1">
@@ -156,44 +156,52 @@ export default function AdminPanel() {
           </div>
           <Link
             to="/dashboard"
-            className="px-4 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-xs shadow hover:bg-indigo-50 transition-colors self-start sm:self-auto"
+            className="px-4 py-2.5 rounded-xl bg-white text-[#1E1B4B] font-bold text-xs shadow hover:bg-indigo-50 transition-colors self-start sm:self-auto"
           >
-            View Platform Analytics
+            View Workspace Analytics
           </Link>
         </div>
 
         {/* Live Stats Bar */}
         {stats && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-            <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
+            <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
               <p className="text-xs font-semibold text-indigo-100">Pending Sellers</p>
-              <p className="text-2xl font-extrabold mt-1">{stats.pendingSellers}</p>
+              <p className="font-heading text-2xl font-extrabold text-amber-300 mt-1">
+                {stats.pendingSellers}
+              </p>
             </div>
-            <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
+            <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
               <p className="text-xs font-semibold text-indigo-100">Pending Properties</p>
-              <p className="text-2xl font-extrabold mt-1">{stats.pendingProperties}</p>
+              <p className="font-heading text-2xl font-extrabold text-rose-300 mt-1">
+                {stats.pendingProperties}
+              </p>
             </div>
-            <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
+            <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
               <p className="text-xs font-semibold text-indigo-100">Live Listings</p>
-              <p className="text-2xl font-extrabold mt-1">{stats.approvedProperties}</p>
+              <p className="font-heading text-2xl font-extrabold text-emerald-300 mt-1">
+                {stats.approvedProperties}
+              </p>
             </div>
-            <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
+            <div className="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-4">
               <p className="text-xs font-semibold text-indigo-100">Contact Messages</p>
-              <p className="text-2xl font-extrabold mt-1">{contactMessages.length}</p>
+              <p className="font-heading text-2xl font-extrabold text-white mt-1">
+                {contactMessages.length}
+              </p>
             </div>
           </div>
         )}
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('sellers')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
+            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
               activeTab === 'sellers'
-                ? 'bg-indigo-600 text-white shadow'
+                ? 'bg-[#1E1B4B] text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -203,9 +211,9 @@ export default function AdminPanel() {
           <button
             type="button"
             onClick={() => setActiveTab('properties')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
+            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
               activeTab === 'properties'
-                ? 'bg-indigo-600 text-white shadow'
+                ? 'bg-[#1E1B4B] text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -215,9 +223,9 @@ export default function AdminPanel() {
           <button
             type="button"
             onClick={() => setActiveTab('messages')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
+            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
               activeTab === 'messages'
-                ? 'bg-indigo-600 text-white shadow'
+                ? 'bg-[#1E1B4B] text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -232,9 +240,9 @@ export default function AdminPanel() {
               key={st}
               type="button"
               onClick={() => setFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 currentFilter === st
-                  ? 'bg-indigo-100 text-indigo-700'
+                  ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
                   : 'text-slate-500 hover:bg-slate-100'
               }`}
             >
@@ -246,11 +254,11 @@ export default function AdminPanel() {
 
       {/* Content */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 flex justify-center">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-12 flex justify-center">
           <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
         </div>
       ) : activeTab === 'sellers' ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           {sellers.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
               No seller accounts found in the <strong>{sellerFilter}</strong> queue.
@@ -311,7 +319,7 @@ export default function AdminPanel() {
                               type="button"
                               disabled={processingId === seller._id}
                               onClick={() => handleSellerDecision(seller._id, 'Approved')}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Approve
@@ -322,7 +330,7 @@ export default function AdminPanel() {
                               type="button"
                               disabled={processingId === seller._id}
                               onClick={() => handleSellerDecision(seller._id, 'Rejected')}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               Reject
@@ -340,14 +348,14 @@ export default function AdminPanel() {
       ) : activeTab === 'properties' ? (
         <div className="space-y-4">
           {properties.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm">
               No property listings found in the <strong>{propertyFilter}</strong> queue.
             </div>
           ) : (
             properties.map((prop) => (
               <div
                 key={prop._id}
-                className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-4">
                   <img
@@ -368,7 +376,7 @@ export default function AdminPanel() {
                     </div>
                     <p className="text-xs text-slate-500 mt-1">
                       {prop.location?.area}, {prop.location?.city} •{' '}
-                      <strong className="text-indigo-600">
+                      <strong className="text-[#1E1B4B]">
                         {formatPrice(prop.price, prop.listingType)}
                       </strong>{' '}
                       ({prop.category} / {prop.propertyType})
@@ -382,7 +390,7 @@ export default function AdminPanel() {
                 <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
                   <Link
                     to={`/properties/${prop._id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
                   >
                     Preview <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
@@ -391,7 +399,7 @@ export default function AdminPanel() {
                       type="button"
                       disabled={processingId === prop._id}
                       onClick={() => handlePropertyDecision(prop._id, 'Approved')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Approve
@@ -402,7 +410,7 @@ export default function AdminPanel() {
                       type="button"
                       disabled={processingId === prop._id}
                       onClick={() => handlePropertyDecision(prop._id, 'Rejected')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       Reject
@@ -414,21 +422,20 @@ export default function AdminPanel() {
           )}
         </div>
       ) : (
-        /* CONTACT MESSAGES TAB */
         <div className="space-y-4">
           {contactMessages.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm">
               No Contact Us submissions found in the <strong>{messageFilter}</strong> view.
             </div>
           ) : (
             contactMessages.map((msg) => (
               <div
                 key={msg._id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
               >
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-extrabold text-slate-900">{msg.subject}</h3>
+                    <h3 className="text-base font-bold text-slate-900">{msg.subject}</h3>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
                         msg.status
@@ -464,7 +471,7 @@ export default function AdminPanel() {
                       type="button"
                       disabled={processingId === msg._id}
                       onClick={() => handleMessageStatus(msg._id, 'In Progress')}
-                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold disabled:opacity-50"
                     >
                       Mark In Progress
                     </button>
@@ -474,7 +481,7 @@ export default function AdminPanel() {
                       type="button"
                       disabled={processingId === msg._id}
                       onClick={() => handleMessageStatus(msg._id, 'Resolved')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Mark Resolved

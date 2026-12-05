@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Building2, Eye, EyeOff } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  Star,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { SELLER_ROLES } from '../utils/formatters';
@@ -90,179 +99,250 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-sky-50 via-indigo-50/40 to-emerald-50 py-10 px-4 sm:px-6 flex items-center justify-center">
-      <div className="max-w-xl w-full p-[2.5px] rounded-3xl bg-gradient-to-br from-indigo-500 via-sky-500 to-emerald-500 shadow-2xl shadow-indigo-500/15">
-        <div className="bg-white rounded-[22px] p-6 sm:p-8">
-          {/* Website Logo & Name */}
-          <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl hero-gradient flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
-              <Building2 className="w-6 h-6" />
-            </div>
-            <span className="text-2xl font-extrabold bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 bg-clip-text text-transparent">
-              PropVista
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Real Estate Marketplace
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-4">
-              Create Your Account
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              All fields are mandatory. Select your marketplace role to get started.
+    <div className="min-h-[calc(100vh-72px)] bg-slate-50 grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Side: Visual Architectural Showcase (Hidden on mobile) */}
+      <div className="hidden lg:flex lg:col-span-5 relative overflow-hidden bg-[#1E1B4B] text-white p-10 xl:p-12 flex-col justify-between">
+        <img
+          src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1400&q=80"
+          alt="Contemporary luxury villa"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1E1B4B]/95 via-[#1E1B4B]/80 to-indigo-900/65" />
+
+        {/* Brand */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg relative">
+            <Building2 className="w-5 h-5 text-white" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#1E1B4B] absolute -top-1 -right-1" />
+          </div>
+          <div>
+            <p className="font-heading text-2xl font-extrabold tracking-tight">
+              Prop<span className="text-amber-400">Vista</span>
+            </p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-indigo-200">
+              Luxury &amp; Verified Realty
             </p>
           </div>
+        </div>
 
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="space-y-4 p-5 rounded-2xl border border-indigo-100 bg-slate-50/50"
-          >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Full Name <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={form.name}
-                onChange={(e) => handleFieldChange('name', e.target.value)}
-                placeholder="e.g. Aarav Sen"
-                className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
-                  errors.name ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-indigo-500'
-                }`}
-              />
-              {errors.name && <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.name}</p>}
-            </div>
+        {/* Highlights */}
+        <div className="relative z-10 space-y-5 my-8">
+          <h2 className="font-heading text-3xl font-extrabold leading-tight">
+            Join India&apos;s Multi-Role Real Estate Ecosystem
+          </h2>
+          <div className="space-y-3 text-sm text-indigo-100">
+            <p className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              500+ Verified Properties across top Indian cities
+            </p>
+            <p className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              Tailored dashboards for Owners, Agents, Agencies &amp; Builders
+            </p>
+            <p className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+              Zero Double-Booking guarantee on every site visit
+            </p>
+          </div>
+        </div>
 
+        {/* Glassmorphic Feature Card */}
+        <div className="relative z-10 p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 space-y-2">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
+            <ShieldCheck className="w-4 h-4" />
+            Admin-Verified Marketplace
+          </div>
+          <p className="text-xs text-indigo-50 leading-relaxed">
+            Buyers get instant access to verified listings, while Seller accounts are vetted by our
+            Admin desk to maintain 100% listing quality.
+          </p>
+        </div>
+      </div>
+
+      {/* Right Side: Clean Registration Form */}
+      <div className="lg:col-span-7 flex items-center justify-center p-5 sm:p-8 lg:p-10">
+        <div className="w-full max-w-xl bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-8 space-y-5">
+          {/* Header with Brand */}
+          <div className="flex items-center justify-between">
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700">
-                  Phone Number (10 Digits) <span className="text-rose-500">*</span>
-                </label>
-                <span className="text-[11px] font-semibold text-slate-400">
-                  {form.phone.length}/10
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-heading text-sm font-extrabold text-[#1E1B4B]">
+                  Prop<span className="text-indigo-600">Vista</span>
                 </span>
+                <span className="text-xs text-slate-300">•</span>
+                <span className="text-xs font-semibold text-indigo-600">Create Account</span>
               </div>
-              <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                required
-                value={form.phone}
-                onChange={(e) => handleFieldChange('phone', e.target.value)}
-                placeholder="9830012345"
-                className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
-                  errors.phone ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-indigo-500'
-                }`}
-              />
-              {errors.phone && (
-                <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.phone}</p>
-              )}
+              <h1 className="font-heading text-2xl font-extrabold text-slate-900">
+                Get Started Today
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                All fields are mandatory. Select your role to continue.
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#1E1B4B] flex items-center justify-center text-white shrink-0">
+              <Building2 className="w-5 h-5" />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Email Address <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="email"
-              required
-              value={form.email}
-              onChange={(e) => handleFieldChange('email', e.target.value)}
-              placeholder="aarav@example.com"
-              className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
-                errors.email ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-indigo-500'
-              }`}
-            />
-            {errors.email && (
-              <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.email}</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-700">
-                  Password <span className="text-rose-500">*</span>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Full Name <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-[11px] font-semibold text-slate-400">Min 6 chars</span>
-              </div>
-              <div className="relative">
                 <input
-                  type={showPassword ? 'text' : 'password'}
-                  minLength={6}
+                  type="text"
                   required
-                  value={form.password}
-                  onChange={(e) => handleFieldChange('password', e.target.value)}
-                  placeholder="Min 6 characters"
-                  className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white ${
-                    errors.password ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-indigo-500'
+                  value={form.name}
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
+                  placeholder="e.g. Aarav Sen"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50/70 text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 transition-all ${
+                    errors.name
+                      ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-slate-200 focus:border-indigo-600 focus:ring-indigo-500/20'
                   }`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                {errors.name && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.name}</p>
+                )}
               </div>
-              {errors.password && (
-                <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.password}</p>
-              )}
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Phone Number (10 Digits) <span className="text-rose-500">*</span>
+                  </label>
+                  <span className="text-[11px] font-medium text-slate-400">
+                    {form.phone.length}/10
+                  </span>
+                </div>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  required
+                  value={form.phone}
+                  onChange={(e) => handleFieldChange('phone', e.target.value)}
+                  placeholder="9830012345"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50/70 text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 transition-all ${
+                    errors.phone
+                      ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-slate-200 focus:border-indigo-600 focus:ring-indigo-500/20'
+                  }`}
+                />
+                {errors.phone && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.phone}</p>
+                )}
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Account Role <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Email Address <span className="text-rose-500">*</span>
               </label>
-              <select
+              <input
+                type="email"
                 required
-                value={form.role}
-                onChange={(e) => handleFieldChange('role', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:bg-white"
-              >
-                {REGISTER_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
+                value={form.email}
+                onChange={(e) => handleFieldChange('email', e.target.value)}
+                placeholder="aarav@example.com"
+                className={`w-full px-3.5 py-2.5 rounded-xl border bg-slate-50/70 text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 transition-all ${
+                  errors.email
+                    ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                    : 'border-slate-200 focus:border-indigo-600 focus:ring-indigo-500/20'
+                }`}
+              />
+              {errors.email && (
+                <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.email}</p>
+              )}
             </div>
-          </div>
 
-          {isSellerRole && (
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
-              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-900">
-                <p className="font-bold">Admin Approval Required for Sellers</p>
-                <p className="mt-0.5">
-                  As a <strong>{form.role}</strong>, your account starts with{' '}
-                  <strong>Pending</strong> status. An Admin or Super Admin will approve your
-                  onboarding before your property listings can go live.
-                </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Password <span className="text-rose-500">*</span>
+                  </label>
+                  <span className="text-[11px] font-medium text-slate-400">Min 6 chars</span>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    minLength={6}
+                    required
+                    value={form.password}
+                    onChange={(e) => handleFieldChange('password', e.target.value)}
+                    placeholder="Min 6 characters"
+                    className={`w-full pl-3.5 pr-10 py-2.5 rounded-xl border bg-slate-50/70 text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 transition-all ${
+                      errors.password
+                        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                        : 'border-slate-200 focus:border-indigo-600 focus:ring-indigo-500/20'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.password}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Account Role <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  required
+                  value={form.role}
+                  onChange={(e) => handleFieldChange('role', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                >
+                  {REGISTER_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 disabled:opacity-60 transition-all"
-          >
-            {loading ? 'Creating Account...' : 'Create Account'}
-          </button>
-        </form>
+            {isSellerRole && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-amber-900">
+                  <p className="font-bold">Admin Approval Required for Sellers</p>
+                  <p className="mt-0.5">
+                    As a <strong>{form.role}</strong>, your account starts with{' '}
+                    <strong>Pending</strong> status until approved by an Admin or Super Admin.
+                  </p>
+                </div>
+              </div>
+            )}
 
-          <p className="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
-            Already registered?{' '}
-            <Link to="/login" className="font-bold text-indigo-600 hover:text-indigo-700">
-              Sign in here
-            </Link>
-          </p>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-60 transition-all inline-flex items-center justify-center gap-2"
+            >
+              {loading ? 'Creating Account...' : 'Create Account'}
+              {!loading && <ArrowRight className="w-4 h-4" />}
+            </button>
+          </form>
+
+          <div className="pt-4 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-600">
+              Already registered?{' '}
+              <Link to="/login" className="font-bold text-indigo-600 hover:text-indigo-700">
+                Sign in here
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

@@ -294,7 +294,7 @@ export default function ContactUs() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 disabled:opacity-60 transition-all inline-flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm hover:shadow-md disabled:opacity-60 transition-all inline-flex items-center justify-center gap-2"
               >
                 <Send className="w-4 h-4" />
                 {submitting ? 'Sending Message...' : 'Send Message'}

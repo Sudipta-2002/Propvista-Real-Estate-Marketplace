@@ -7,15 +7,19 @@ import {
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
+  Columns3,
   Compass,
   ExternalLink,
   ImagePlus,
   LayoutDashboard,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Send,
   ShieldCheck,
   Star,
+  Table2,
   Trash2,
   TrendingUp,
   UserCircle,
@@ -48,6 +52,8 @@ export default function Dashboard() {
   const initialTab = searchParams.get('tab') || 'overview';
   const [activeTab, setActiveTab] = useState(initialTab);
   const [visitFilter, setVisitFilter] = useState('All');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [leadViewMode, setLeadViewMode] = useState('kanban'); // 'kanban' | 'table'
 
   const [stats, setStats] = useState({});
   const [properties, setProperties] = useState([]);
@@ -316,29 +322,37 @@ export default function Dashboard() {
       return [
         {
           label: 'Pending Sellers',
+          statusLabel: 'Awaiting review',
           value: stats.pendingSellers ?? 0,
-          color: 'from-amber-500 to-orange-500',
+          icon: Users,
+          iconBg: 'bg-amber-50 text-amber-600',
           tabKey: 'admin-sellers',
           onClick: () => navigate('/admin?tab=sellers'),
         },
         {
           label: 'Pending Properties',
+          statusLabel: 'Verification queue',
           value: stats.pendingProperties ?? 0,
-          color: 'from-rose-500 to-pink-500',
+          icon: Building2,
+          iconBg: 'bg-rose-50 text-rose-600',
           tabKey: 'admin-properties',
           onClick: () => navigate('/admin?tab=properties'),
         },
         {
           label: 'Active Leads',
+          statusLabel: 'Open inquiries',
           value: stats.activeLeads ?? 0,
-          color: 'from-indigo-500 to-sky-500',
+          icon: ClipboardList,
+          iconBg: 'bg-indigo-50 text-indigo-600',
           tabKey: 'leads',
           onClick: () => switchTab('leads'),
         },
         {
           label: 'Scheduled Visits',
+          statusLabel: 'Upcoming tours',
           value: stats.scheduledVisits ?? 0,
-          color: 'from-emerald-500 to-teal-500',
+          icon: CalendarCheck,
+          iconBg: 'bg-emerald-50 text-emerald-600',
           tabKey: 'visits',
           onClick: () => switchTab('visits', 'Active'),
         },
@@ -348,29 +362,37 @@ export default function Dashboard() {
       return [
         {
           label: 'Sent Inquiries',
+          statusLabel: 'Track replies',
           value: stats.totalInquiries ?? 0,
-          color: 'from-indigo-500 to-sky-500',
+          icon: MessageSquare,
+          iconBg: 'bg-indigo-50 text-indigo-600',
           tabKey: 'leads',
           onClick: () => switchTab('leads'),
         },
         {
           label: 'Scheduled Visits',
+          statusLabel: 'Requested & confirmed',
           value: stats.scheduledVisits ?? 0,
-          color: 'from-amber-500 to-orange-500',
+          icon: CalendarCheck,
+          iconBg: 'bg-amber-50 text-amber-600',
           tabKey: 'visits-active',
           onClick: () => switchTab('visits', 'Active'),
         },
         {
           label: 'Completed Visits',
+          statusLabel: 'Eligible for review',
           value: stats.completedVisits ?? 0,
-          color: 'from-emerald-500 to-teal-500',
+          icon: CheckCircle2,
+          iconBg: 'bg-emerald-50 text-emerald-600',
           tabKey: 'visits-completed',
           onClick: () => switchTab('visits', 'Completed'),
         },
         {
           label: 'Reviews Written',
+          statusLabel: 'Verified feedback',
           value: stats.reviewsSubmitted ?? 0,
-          color: 'from-purple-500 to-fuchsia-500',
+          icon: Star,
+          iconBg: 'bg-purple-50 text-purple-600',
           tabKey: 'reviews',
           onClick: () => switchTab('reviews'),
         },
@@ -379,29 +401,37 @@ export default function Dashboard() {
     return [
       {
         label: isSubAgent ? 'Assigned Listings' : 'Total Listings',
+        statusLabel: `${stats.pendingProperties ?? 0} pending`,
         value: (isSubAgent ? stats.assignedListings : stats.totalListings) ?? 0,
-        color: 'from-indigo-500 to-sky-500',
+        icon: Building2,
+        iconBg: 'bg-indigo-50 text-indigo-600',
         tabKey: 'properties',
         onClick: () => switchTab('properties'),
       },
       {
         label: isAgency ? 'Sub-Agents' : 'Approved Listings',
+        statusLabel: isAgency ? 'Active team' : 'Live on marketplace',
         value: (isAgency ? stats.subAgentsCount : stats.approvedProperties) ?? 0,
-        color: 'from-emerald-500 to-teal-500',
+        icon: isAgency ? Users : CheckCircle2,
+        iconBg: 'bg-emerald-50 text-emerald-600',
         tabKey: isAgency ? 'team' : 'properties',
         onClick: () => switchTab(isAgency ? 'team' : 'properties'),
       },
       {
         label: 'Active Leads',
+        statusLabel: 'Open pipeline',
         value: stats.activeLeads ?? 0,
-        color: 'from-amber-500 to-orange-500',
+        icon: ClipboardList,
+        iconBg: 'bg-amber-50 text-amber-600',
         tabKey: 'leads',
         onClick: () => switchTab('leads'),
       },
       {
         label: 'Scheduled Visits',
+        statusLabel: 'Upcoming tours',
         value: stats.scheduledVisits ?? 0,
-        color: 'from-purple-500 to-pink-500',
+        icon: CalendarCheck,
+        iconBg: 'bg-sky-50 text-sky-600',
         tabKey: 'visits',
         onClick: () => switchTab('visits', 'Active'),
       },
@@ -437,9 +467,7 @@ export default function Dashboard() {
         >
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
           <div>
-            <h3 className="text-sm font-extrabold">
-              Account Status: {user.approvalStatus}
-            </h3>
+            <h3 className="text-sm font-extrabold">Account Status: {user.approvalStatus}</h3>
             <p className="text-xs mt-0.5">
               {user.approvalStatus === 'Rejected'
                 ? `Your seller application was rejected${user.rejectionReason ? `: ${user.rejectionReason}` : '.'}`
@@ -449,44 +477,101 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Sidebar Navigation */}
-        <aside className="lg:col-span-3 space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <Link
-              to="/profile"
-              title="View & Edit Profile"
-              className="group flex items-center gap-3 pb-4 border-b border-slate-100 hover:bg-slate-50/70 -m-2 p-2 rounded-xl transition-colors"
-            >
-              {user?.profilePicture ? (
-                <img
-                  src={user.profilePicture}
-                  alt={user.name}
-                  className="w-11 h-11 rounded-2xl object-cover shadow border border-indigo-200 shrink-0"
-                />
-              ) : (
-                <div className="w-11 h-11 rounded-2xl hero-gradient text-white font-extrabold flex items-center justify-center shadow shrink-0">
-                  {user?.name?.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
-                  <p className="text-sm font-extrabold text-slate-900 truncate group-hover:text-indigo-700">
-                    {user?.name}
-                  </p>
-                  <UserCircle className="w-4 h-4 text-indigo-500 shrink-0" />
-                </div>
-                <span
-                  className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                    user?.role
-                  )}`}
-                >
-                  {isSubAgent ? 'Agency Sub-Agent' : user?.role}
-                </span>
-              </div>
-            </Link>
+      {/* Clean SaaS Top Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Workspace Dashboard
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Signed in as <strong className="text-slate-700">{user?.name}</strong> •{' '}
+            <span className="text-indigo-600 font-semibold">
+              {isSubAgent ? 'Agency Sub-Agent' : user?.role}
+            </span>
+          </p>
+        </div>
 
-            <nav className="mt-4 space-y-1.5">
+        <div className="flex items-center gap-2.5">
+          {isSeller && user.approvalStatus === 'Approved' && !isSubAgent && (
+            <button
+              type="button"
+              onClick={() => {
+                switchTab('properties');
+                setShowAddProperty(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              New Property
+            </button>
+          )}
+          <Link
+            to="/profile"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 shadow-sm transition-colors"
+          >
+            <UserCircle className="w-4 h-4 text-indigo-600" />
+            Profile
+          </Link>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        {/* Modern Collapsible SaaS Sidebar */}
+        <aside
+          className={`w-full shrink-0 transition-all duration-200 ${
+            sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+          }`}
+        >
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm space-y-4">
+            {/* Collapse Toggle & User Summary */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              {!sidebarCollapsed && (
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-2.5 min-w-0 group"
+                  title="View & Edit Profile"
+                >
+                  {user?.profilePicture ? (
+                    <img
+                      src={user.profilePicture}
+                      alt={user.name}
+                      className="w-9 h-9 rounded-xl object-cover border border-indigo-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-xl bg-[#1E1B4B] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {user?.name?.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate group-hover:text-indigo-700">
+                      {user?.name}
+                    </p>
+                    <span
+                      className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                        user?.role
+                      )}`}
+                    >
+                      {isSubAgent ? 'Sub-Agent' : user?.role}
+                    </span>
+                  </div>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors ml-auto"
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+
+            <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -495,14 +580,17 @@ export default function Dashboard() {
                     key={item.id}
                     type="button"
                     onClick={() => switchTab(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                    title={item.label}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${
+                      sidebarCollapsed ? 'lg:justify-center' : 'w-full'
+                    } ${
                       active
-                        ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-md shadow-indigo-500/20'
-                        : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200/80'
+                        : 'text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    {item.label}
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {!sidebarCollapsed && <span>{item.label}</span>}
                   </button>
                 );
               })}
@@ -510,10 +598,13 @@ export default function Dashboard() {
               {isAdmin && (
                 <Link
                   to="/admin"
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors"
+                  title="Open Admin Panel"
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition-colors whitespace-nowrap ${
+                    sidebarCollapsed ? 'lg:justify-center' : 'w-full'
+                  }`}
                 >
-                  <ShieldCheck className="w-4 h-4" />
-                  Open Admin Approvals
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  {!sidebarCollapsed && <span>Admin Approvals</span>}
                 </Link>
               )}
             </nav>
@@ -521,62 +612,73 @@ export default function Dashboard() {
         </aside>
 
         {/* Main Content Area */}
-        <section className="lg:col-span-9 space-y-6">
-          {/* Clickable Top KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <section className="flex-1 min-w-0 w-full space-y-6">
+          {/* Elevated Clickable KPI Stat Cards */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
             {kpiCards().map((card) => {
+              const Icon = card.icon;
               const isCardSelected =
                 (card.tabKey === 'leads' && activeTab === 'leads') ||
                 (card.tabKey === 'properties' && activeTab === 'properties') ||
                 (card.tabKey === 'team' && activeTab === 'team') ||
                 (card.tabKey === 'reviews' && activeTab === 'reviews') ||
                 (card.tabKey === 'visits' && activeTab === 'visits') ||
-                (card.tabKey === 'visits-active' && activeTab === 'visits' && visitFilter === 'Active') ||
-                (card.tabKey === 'visits-completed' && activeTab === 'visits' && visitFilter === 'Completed');
+                (card.tabKey === 'visits-active' &&
+                  activeTab === 'visits' &&
+                  visitFilter === 'Active') ||
+                (card.tabKey === 'visits-completed' &&
+                  activeTab === 'visits' &&
+                  visitFilter === 'Completed');
 
               return (
                 <button
                   key={card.label}
                   type="button"
                   onClick={card.onClick}
-                  className={`group text-left bg-white rounded-2xl border p-4 shadow-sm relative overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+                  className={`group text-left bg-white rounded-2xl border p-5 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer ${
                     isCardSelected
-                      ? 'border-indigo-500 ring-2 ring-indigo-200'
-                      : 'border-slate-200 hover:border-indigo-300'
+                      ? 'border-indigo-500 ring-2 ring-indigo-500/20'
+                      : 'border-slate-200/80 hover:border-indigo-300'
                   }`}
                 >
-                  <div className={`h-1.5 w-full absolute top-0 left-0 bg-gradient-to-r ${card.color}`} />
-                  <div className="flex items-center justify-between gap-1 mt-1">
-                    <p className="text-xs font-bold text-slate-500 group-hover:text-indigo-700 transition-colors">
-                      {card.label}
-                    </p>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
+                  <div className="flex items-start justify-between gap-2">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.iconBg}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
                   </div>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                  <p className="font-heading text-3xl font-extrabold text-slate-900 mt-4">
                     {loading ? '—' : card.value}
+                  </p>
+                  <p className="text-xs font-bold text-slate-700 mt-1 group-hover:text-indigo-700 transition-colors">
+                    {card.label}
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                    {card.statusLabel}
                   </p>
                 </button>
               );
             })}
           </div>
 
-          {/* OVERVIEW TAB (Clean, focused role summary & quick actions) */}
+          {/* OVERVIEW TAB */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              {/* Role Welcome & Quick Action Header */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                  <h2 className="font-heading text-lg font-extrabold text-slate-900 flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-indigo-600" />
-                    Welcome, {user?.name}
+                    Quick Workspace Actions
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
                     {isBuyer &&
-                      'Click any summary card above or choose a quick action below to manage your inquiries, visits, and reviews.'}
+                      'Click any KPI card above or jump straight into your inquiries, scheduled visits, or verified reviews.'}
                     {isSeller &&
-                      'Manage your property listings, respond to buyer inquiries, and confirm conflict-free site visits.'}
+                      'Monitor listing approvals, advance buyer leads across pipeline stages, and manage site tours.'}
                     {isAdmin &&
-                      'Monitor marketplace activity and jump into pending seller or property approval queues.'}
+                      'Jump directly into pending seller registrations, property approvals, or support messages.'}
                   </p>
                 </div>
 
@@ -584,50 +686,36 @@ export default function Dashboard() {
                   {isBuyer && (
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white text-xs font-bold shadow hover:opacity-95"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
                     >
                       <Compass className="w-4 h-4" />
-                      Explore Marketplace
+                      Explore Properties
                     </Link>
-                  )}
-                  {isSeller && user.approvalStatus === 'Approved' && !isSubAgent && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        switchTab('properties');
-                        setShowAddProperty(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white text-xs font-bold shadow"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add Property Listing
-                    </button>
                   )}
                   {isAdmin && (
                     <Link
                       to="/admin"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold shadow"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1E1B4B] hover:bg-indigo-900 text-white text-xs font-semibold shadow-sm transition-colors"
                     >
-                      <ShieldCheck className="w-4 h-4" />
-                      Review Approval Queues
+                      <ShieldCheck className="w-4 h-4 text-amber-400" />
+                      Open Admin Approvals
                     </Link>
                   )}
                 </div>
               </div>
 
-              {/* Clean Role-Specific Status Snapshot */}
               {isSeller && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-slate-900">
-                      Lead Pipeline Snapshot
+                    <h3 className="font-heading text-sm font-bold text-slate-900">
+                      Lead Pipeline Breakdown
                     </h3>
                     <button
                       type="button"
                       onClick={() => switchTab('leads')}
-                      className="text-xs font-bold text-indigo-600 hover:underline inline-flex items-center gap-1"
+                      className="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1"
                     >
-                      Open Lead Pipeline <ArrowRight className="w-3.5 h-3.5" />
+                      Open Kanban Board <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -638,7 +726,7 @@ export default function Dashboard() {
                           key={stage}
                           type="button"
                           onClick={() => switchTab('leads')}
-                          className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors"
+                          className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition-colors"
                         >
                           <span
                             className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
@@ -647,7 +735,9 @@ export default function Dashboard() {
                           >
                             {stage}
                           </span>
-                          <p className="text-xl font-extrabold text-slate-900 mt-2">{count}</p>
+                          <p className="font-heading text-2xl font-extrabold text-slate-900 mt-2">
+                            {count}
+                          </p>
                         </button>
                       );
                     })}
@@ -655,25 +745,24 @@ export default function Dashboard() {
                 </div>
               )}
 
-              {/* Quick Navigation Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
                   type="button"
                   onClick={() => switchTab('leads')}
-                  className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
+                  className="text-left p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-indigo-300 transition-all flex items-start justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                       <MessageSquare className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        {isBuyer ? 'My Inquiries & Replies' : 'Inquiries & Replies'}
+                      <h3 className="font-heading text-sm font-bold text-slate-900">
+                        {isBuyer ? 'My Inquiries & Replies' : 'Interactive Lead Pipeline'}
                       </h3>
                       <p className="text-xs text-slate-500 mt-1">
                         {isBuyer
-                          ? 'View seller responses to your property inquiries and send follow-up messages.'
-                          : 'Reply to buyer inquiries and update lead conversion stages.'}
+                          ? 'View replies from sellers/agents and send follow-up messages.'
+                          : 'Switch between Kanban Board and Table View, advance stages, and reply.'}
                       </p>
                     </div>
                   </div>
@@ -683,72 +772,25 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => switchTab('visits', 'All')}
-                  className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
+                  className="text-left p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-300 transition-all flex items-start justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                       <CalendarCheck className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">
+                      <h3 className="font-heading text-sm font-bold text-slate-900">
                         Site Visits Schedule
                       </h3>
                       <p className="text-xs text-slate-500 mt-1">
                         {isBuyer
-                          ? 'Track requested, confirmed, and completed visits or cancel active bookings.'
-                          : 'Confirm, complete, or cancel scheduled tours with automatic conflict guard.'}
+                          ? 'Track requested, confirmed, and completed property tours.'
+                          : 'Confirm or complete tours with automatic double-booking prevention.'}
                       </p>
                     </div>
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
                 </button>
-
-                {isBuyer && (
-                  <button
-                    type="button"
-                    onClick={() => switchTab('reviews')}
-                    className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-amber-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <Star className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-extrabold text-slate-900">
-                          Verified Property Reviews
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1">
-                          View your posted reviews or rate properties after completing a site visit.
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-                  </button>
-                )}
-
-                {isSeller && (
-                  <button
-                    type="button"
-                    onClick={() => switchTab('properties')}
-                    className="text-left p-5 rounded-2xl bg-white border border-slate-200 hover:border-sky-400 hover:shadow-md transition-all flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-extrabold text-slate-900">
-                          {isSubAgent ? 'Assigned Property Listings' : 'Manage Property Listings'}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1">
-                          Check approval badges ({stats.approvedProperties ?? 0} approved,{' '}
-                          {stats.pendingProperties ?? 0} pending) and manage photos.
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-                  </button>
-                )}
               </div>
             </div>
           )}
@@ -756,13 +798,13 @@ export default function Dashboard() {
           {/* PROPERTIES TAB (Sellers) */}
           {activeTab === 'properties' && isSeller && (
             <div className="space-y-4">
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">
+                  <h2 className="font-heading text-lg font-extrabold text-slate-900">
                     {isSubAgent ? 'Assigned Properties' : 'My Property Listings'}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Images are uploaded directly to Cloudinary; new listings require Admin approval.
+                    Images upload directly to Cloudinary; new listings require Admin approval.
                   </p>
                 </div>
 
@@ -771,7 +813,7 @@ export default function Dashboard() {
                     type="button"
                     disabled={user.approvalStatus !== 'Approved'}
                     onClick={() => setShowAddProperty(!showAddProperty)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white text-xs font-bold shadow disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
                   >
                     {showAddProperty ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                     {showAddProperty ? 'Close Form' : 'Add New Property'}
@@ -779,19 +821,18 @@ export default function Dashboard() {
                 )}
               </div>
 
-              {/* Add Property Form */}
               {showAddProperty && (
                 <form
                   onSubmit={handleCreateProperty}
                   className="bg-white rounded-2xl border-2 border-indigo-200 p-6 shadow-md space-y-4"
                 >
-                  <h3 className="text-base font-extrabold text-indigo-950">
+                  <h3 className="font-heading text-base font-extrabold text-slate-900">
                     Publish New Property Listing
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Property Title *
                       </label>
                       <input
@@ -800,12 +841,12 @@ export default function Dashboard() {
                         value={propForm.title}
                         onChange={(e) => setPropForm({ ...propForm, title: e.target.value })}
                         placeholder="e.g. Lakeview 3BHK Designer Flat"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:border-indigo-600"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Price (₹) *
                       </label>
                       <input
@@ -815,18 +856,18 @@ export default function Dashboard() {
                         value={propForm.price}
                         onChange={(e) => setPropForm({ ...propForm, price: e.target.value })}
                         placeholder="e.g. 9500000"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:border-indigo-600"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Listing Type *
                       </label>
                       <select
                         value={propForm.listingType}
                         onChange={(e) => setPropForm({ ...propForm, listingType: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:border-indigo-600"
                       >
                         <option value="Sale">Sale</option>
                         <option value="Rent">Rent</option>
@@ -834,13 +875,13 @@ export default function Dashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Category *
                       </label>
                       <select
                         value={propForm.category}
                         onChange={(e) => setPropForm({ ...propForm, category: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:border-indigo-600"
                       >
                         <option value="Residential">Residential</option>
                         <option value="Commercial">Commercial</option>
@@ -849,13 +890,13 @@ export default function Dashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Property Type *
                       </label>
                       <select
                         value={propForm.propertyType}
                         onChange={(e) => setPropForm({ ...propForm, propertyType: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:border-indigo-600"
                       >
                         <option value="Flat">Flat</option>
                         <option value="Villa">Villa</option>
@@ -866,19 +907,19 @@ export default function Dashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">City *</label>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">City *</label>
                       <input
                         type="text"
                         required
                         value={propForm.city}
                         onChange={(e) => setPropForm({ ...propForm, city: e.target.value })}
                         placeholder="e.g. Kolkata"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:border-indigo-600"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Area / Locality *
                       </label>
                       <input
@@ -887,12 +928,12 @@ export default function Dashboard() {
                         value={propForm.area}
                         onChange={(e) => setPropForm({ ...propForm, area: e.target.value })}
                         placeholder="e.g. New Town"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:border-indigo-600"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Street Address
                       </label>
                       <input
@@ -900,46 +941,46 @@ export default function Dashboard() {
                         value={propForm.address}
                         onChange={(e) => setPropForm({ ...propForm, address: e.target.value })}
                         placeholder="Building / Street details"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:border-indigo-600"
                       />
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 sm:col-span-2">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">Beds</label>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Beds</label>
                         <input
                           type="number"
                           min="0"
                           value={propForm.bedrooms}
                           onChange={(e) => setPropForm({ ...propForm, bedrooms: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">Baths</label>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Baths</label>
                         <input
                           type="number"
                           min="0"
                           value={propForm.bathrooms}
                           onChange={(e) => setPropForm({ ...propForm, bathrooms: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">Sq.Ft</label>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Sq.Ft</label>
                         <input
                           type="number"
                           min="0"
                           value={propForm.areaSqFt}
                           onChange={(e) => setPropForm({ ...propForm, areaSqFt: e.target.value })}
                           placeholder="1450"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                         />
                       </div>
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Amenities (comma separated)
                       </label>
                       <input
@@ -947,13 +988,13 @@ export default function Dashboard() {
                         value={propForm.amenities}
                         onChange={(e) => setPropForm({ ...propForm, amenities: e.target.value })}
                         placeholder="Parking, Lift, Swimming Pool, 24x7 Security"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                       />
                     </div>
 
                     {isAgency && subAgents.length > 0 && (
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Assign to Sub-Agent (Optional)
                         </label>
                         <select
@@ -961,7 +1002,7 @@ export default function Dashboard() {
                           onChange={(e) =>
                             setPropForm({ ...propForm, assignedAgentId: e.target.value })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                         >
                           <option value="">Unassigned (Agency Direct)</option>
                           {subAgents.map((a) => (
@@ -974,7 +1015,7 @@ export default function Dashboard() {
                     )}
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Description *
                       </label>
                       <textarea
@@ -983,13 +1024,12 @@ export default function Dashboard() {
                         value={propForm.description}
                         onChange={(e) => setPropForm({ ...propForm, description: e.target.value })}
                         placeholder="Describe property highlights, surroundings, and connectivity..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                       />
                     </div>
 
-                    {/* Cloudinary Image Upload */}
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Property Photos * (Uploaded securely to Cloudinary)
                       </label>
                       <label className="flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 cursor-pointer transition-colors">
@@ -1032,7 +1072,7 @@ export default function Dashboard() {
                     <button
                       type="submit"
                       disabled={creatingProperty}
-                      className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white text-xs font-bold shadow disabled:opacity-60"
+                      className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm disabled:opacity-60"
                     >
                       {creatingProperty ? 'Uploading to Cloudinary...' : 'Submit Property'}
                     </button>
@@ -1040,9 +1080,8 @@ export default function Dashboard() {
                 </form>
               )}
 
-              {/* Property List */}
               {properties.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center text-sm text-slate-500">
                   No properties listed yet.
                 </div>
               ) : (
@@ -1050,7 +1089,7 @@ export default function Dashboard() {
                   {properties.map((prop) => (
                     <div
                       key={prop._id}
-                      className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-4">
                         <img
@@ -1060,7 +1099,7 @@ export default function Dashboard() {
                         />
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-extrabold text-slate-900">{prop.title}</h3>
+                            <h3 className="text-sm font-bold text-slate-900">{prop.title}</h3>
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
                                 prop.approvalStatus
@@ -1071,12 +1110,12 @@ export default function Dashboard() {
                           </div>
                           <p className="text-xs text-slate-500 mt-1">
                             {prop.location?.area}, {prop.location?.city} •{' '}
-                            <strong className="text-indigo-600">
+                            <strong className="text-[#1E1B4B]">
                               {formatPrice(prop.price, prop.listingType)}
                             </strong>
                           </p>
                           {prop.assignedAgentId && (
-                            <p className="text-xs text-sky-700 font-semibold mt-1">
+                            <p className="text-xs text-indigo-700 font-semibold mt-1">
                               Assigned Agent: {prop.assignedAgentId.name}
                             </p>
                           )}
@@ -1122,18 +1161,49 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* LEADS & INQUIRIES TAB (With Two-Way Seller/Buyer Replies) */}
+          {/* LEADS & INQUIRIES TAB (Interactive Kanban + Table Toggle + Two-Way Replies) */}
           {activeTab === 'leads' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  {isBuyer ? 'My Property Inquiries & Seller Replies' : 'Lead Conversion Pipeline'}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {isBuyer
-                    ? 'View replies from property sellers/agents and send follow-up messages.'
-                    : 'Reply directly to buyer inquiries and move leads through New → Contacted → Visit Scheduled → Negotiation → Closed.'}
-                </p>
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-heading text-lg font-extrabold text-slate-900">
+                    {isBuyer ? 'My Property Inquiries & Seller Replies' : 'Interactive Lead Pipeline'}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {isBuyer
+                      ? 'View replies from property sellers/agents and send follow-up messages.'
+                      : 'Advance buyer leads across pipeline stages and reply directly.'}
+                  </p>
+                </div>
+
+                {!isBuyer && (
+                  <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                    <button
+                      type="button"
+                      onClick={() => setLeadViewMode('kanban')}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        leadViewMode === 'kanban'
+                          ? 'bg-white text-[#1E1B4B] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Columns3 className="w-3.5 h-3.5" />
+                      Kanban Board
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLeadViewMode('table')}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        leadViewMode === 'table'
+                          ? 'bg-white text-[#1E1B4B] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Table2 className="w-3.5 h-3.5" />
+                      Detailed List
+                    </button>
+                  </div>
+                )}
               </div>
 
               {leads.length === 0 ? (
@@ -1142,25 +1212,127 @@ export default function Dashboard() {
                   {isBuyer && (
                     <Link
                       to="/"
-                      className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                      className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
                     >
                       Browse Properties
                     </Link>
                   )}
                 </div>
+              ) : !isBuyer && leadViewMode === 'kanban' ? (
+                /* KANBAN BOARD VIEW FOR SELLERS/AGENTS/ADMINS */
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5">
+                  {LEAD_STAGES.map((stage, stageIdx) => {
+                    const stageLeads = leads.filter((l) => l.status === stage);
+                    const nextStage = LEAD_STAGES[stageIdx + 1];
+
+                    return (
+                      <div
+                        key={stage}
+                        className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex flex-col gap-3 min-h-[260px]"
+                      >
+                        <div className="flex items-center justify-between px-1">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                              stage
+                            )}`}
+                          >
+                            {stage}
+                          </span>
+                          <span className="text-xs font-bold text-slate-500">
+                            {stageLeads.length}
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {stageLeads.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-6">
+                              No leads in {stage}
+                            </p>
+                          ) : (
+                            stageLeads.map((lead) => (
+                              <div
+                                key={lead._id}
+                                className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-sm space-y-2"
+                              >
+                                <Link
+                                  to={`/properties/${lead.propertyId?._id}`}
+                                  className="text-xs font-bold text-[#1E1B4B] hover:text-indigo-600 line-clamp-1"
+                                >
+                                  {lead.propertyId?.title || 'Property'}
+                                </Link>
+                                <p className="text-[11px] font-semibold text-slate-700">
+                                  {lead.buyerId?.name}
+                                </p>
+                                <p className="text-[11px] font-bold text-emerald-700">
+                                  Budget: {formatPrice(lead.budget)}
+                                </p>
+                                <p className="text-[11px] text-slate-500 line-clamp-2">
+                                  &ldquo;{lead.message}&rdquo;
+                                </p>
+
+                                {lead.replies?.length > 0 && (
+                                  <p className="text-[10px] font-semibold text-indigo-600">
+                                    {lead.replies.length}{' '}
+                                    {lead.replies.length === 1 ? 'reply' : 'replies'}
+                                  </p>
+                                )}
+
+                                {isAgency && subAgents.length > 0 && (
+                                  <select
+                                    value={lead.assignedAgentId?._id || ''}
+                                    onChange={(e) => handleAssignLead(lead._id, e.target.value)}
+                                    className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[10px] font-semibold"
+                                  >
+                                    <option value="">Assign Agent...</option>
+                                    {subAgents.map((a) => (
+                                      <option key={a._id} value={a._id}>
+                                        {a.name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+
+                                <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100">
+                                  {nextStage && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleLeadStageChange(lead._id, nextStage)}
+                                      className="flex-1 py-1 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold transition-colors truncate"
+                                      title={`Move to ${nextStage}`}
+                                    >
+                                      → {nextStage}
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setLeadViewMode('table')}
+                                    className="py-1 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold"
+                                  >
+                                    Reply
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
+                /* DETAILED LIST / TABLE VIEW WITH FULL CONVERSATION THREAD */
                 <div className="space-y-4">
                   {leads.map((lead) => (
                     <div
                       key={lead._id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3"
+                      className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-3"
                     >
                       <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               to={`/properties/${lead.propertyId?._id}`}
-                              className="text-sm font-extrabold text-indigo-700 hover:underline"
+                              className="text-sm font-bold text-[#1E1B4B] hover:text-indigo-600 hover:underline"
                             >
                               {lead.propertyId?.title || 'Property'}
                             </Link>
@@ -1174,7 +1346,7 @@ export default function Dashboard() {
                           </div>
                           <p className="text-xs text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 inline-block">
                             <span className="font-bold text-slate-500 mr-1.5">Initial Inquiry:</span>
-                            "{lead.message}"
+                            &ldquo;{lead.message}&rdquo;
                           </p>
                           <div className="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-500 pt-1">
                             <span>Budget: {formatPrice(lead.budget)}</span>
@@ -1189,7 +1361,7 @@ export default function Dashboard() {
                               </span>
                             )}
                             {!isBuyer && lead.assignedAgentId && (
-                              <span className="text-sky-700">
+                              <span className="text-indigo-700">
                                 Agent: {lead.assignedAgentId.name}
                               </span>
                             )}
@@ -1228,7 +1400,6 @@ export default function Dashboard() {
                         )}
                       </div>
 
-                      {/* Conversation / Replies Thread */}
                       {lead.replies && lead.replies.length > 0 && (
                         <div className="pt-2 border-t border-slate-200/80 space-y-2">
                           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -1242,13 +1413,13 @@ export default function Dashboard() {
                                   key={rep._id || idx}
                                   className={`p-3 rounded-xl border text-xs ${
                                     isFromBuyer
-                                      ? 'bg-sky-50/70 border-sky-200'
-                                      : 'bg-emerald-50/70 border-emerald-200'
+                                      ? 'bg-indigo-50/60 border-indigo-200/80'
+                                      : 'bg-emerald-50/70 border-emerald-200/80'
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-2 mb-1">
                                     <div className="flex items-center gap-1.5">
-                                      <span className="font-extrabold text-slate-900">
+                                      <span className="font-bold text-slate-900">
                                         {rep.senderName}
                                       </span>
                                       <span
@@ -1273,7 +1444,6 @@ export default function Dashboard() {
                         </div>
                       )}
 
-                      {/* Reply Form */}
                       <form
                         onSubmit={(e) => handleSendLeadReply(e, lead._id)}
                         className="flex gap-2 pt-1"
@@ -1289,12 +1459,12 @@ export default function Dashboard() {
                               ? 'Write a follow-up message to the seller...'
                               : 'Write a reply to this buyer inquiry...'
                           }
-                          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-indigo-500"
+                          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:border-indigo-600"
                         />
                         <button
                           type="submit"
                           disabled={sendingReplyId === lead._id}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 disabled:opacity-50"
                         >
                           <Send className="w-3.5 h-3.5" />
                           {sendingReplyId === lead._id ? 'Sending...' : 'Reply'}
@@ -1309,27 +1479,26 @@ export default function Dashboard() {
 
           {/* SITE VISITS TAB */}
           {activeTab === 'visits' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">
-                    Site Visit Schedule & Conflict Guard
+                  <h2 className="font-heading text-lg font-extrabold text-slate-900">
+                    Site Visit Schedule &amp; Conflict Guard
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Confirming a visit automatically checks for overlapping property or agent slots.
+                    Confirming a visit automatically prevents overlapping property or agent slots.
                   </p>
                 </div>
 
-                {/* Visit Filter Pills */}
                 <div className="flex items-center gap-1.5">
                   {['All', 'Active', 'Completed', 'Cancelled'].map((vf) => (
                     <button
                       key={vf}
                       type="button"
                       onClick={() => setVisitFilter(vf)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                         visitFilter === vf
-                          ? 'bg-indigo-600 text-white shadow-sm'
+                          ? 'bg-[#1E1B4B] text-white shadow-sm'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
@@ -1358,13 +1527,13 @@ export default function Dashboard() {
                   {filteredVisits.map((visit) => (
                     <div
                       key={visit._id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 flex flex-col md:flex-row md:items-center justify-between gap-4"
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/properties/${visit.propertyId?._id}`}
-                            className="text-sm font-extrabold text-slate-900 hover:text-indigo-600"
+                            className="text-sm font-bold text-slate-900 hover:text-indigo-600"
                           >
                             {visit.propertyId?.title}
                           </Link>
@@ -1376,7 +1545,7 @@ export default function Dashboard() {
                             {visit.status}
                           </span>
                         </div>
-                        <p className="text-xs font-bold text-indigo-600">
+                        <p className="text-xs font-semibold text-indigo-600">
                           Date: {visit.visitDate} • Slot: {visit.timeSlot}
                         </p>
                         <p className="text-xs text-slate-600">
@@ -1396,7 +1565,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleVisitStatusChange(visit._id, 'Confirmed')}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 Confirm Slot
@@ -1406,7 +1575,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleVisitStatusChange(visit._id, 'Completed')}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 Mark Completed
@@ -1416,7 +1585,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleVisitStatusChange(visit._id, 'Cancelled')}
-                                className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold"
+                                className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold"
                               >
                                 Cancel
                               </button>
@@ -1428,7 +1597,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleVisitStatusChange(visit._id, 'Cancelled')}
-                                className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold"
+                                className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold"
                               >
                                 Cancel Visit
                               </button>
@@ -1436,7 +1605,7 @@ export default function Dashboard() {
                             {visit.status === 'Completed' && (
                               <Link
                                 to={`/properties/${visit.propertyId?._id}`}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold"
                               >
                                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                                 {reviewedPropertyIds.has(
@@ -1478,7 +1647,7 @@ export default function Dashboard() {
                         </div>
                         <Link
                           to={`/properties/${v.propertyId?._id}`}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm"
                         >
                           <Star className="w-3.5 h-3.5 fill-white" />
                           Write Verified Review
@@ -1489,9 +1658,9 @@ export default function Dashboard() {
                 </div>
               )}
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">
+                  <h2 className="font-heading text-lg font-extrabold text-slate-900">
                     My Submitted Reviews ({myReviews.length})
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -1508,12 +1677,12 @@ export default function Dashboard() {
                     {myReviews.map((rev) => (
                       <div
                         key={rev._id}
-                        className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2"
+                        className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Link
                             to={`/properties/${rev.propertyId?._id}`}
-                            className="text-sm font-extrabold text-indigo-700 hover:underline"
+                            className="text-sm font-bold text-[#1E1B4B] hover:text-indigo-600 hover:underline"
                           >
                             {rev.propertyId?.title}
                           </Link>
@@ -1545,13 +1714,14 @@ export default function Dashboard() {
           {/* AGENCY TEAM TAB */}
           {activeTab === 'team' && isAgency && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+                <h2 className="font-heading text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1">
                   <UserPlus className="w-5 h-5 text-indigo-600" />
                   Add Agency Sub-Agent
                 </h2>
                 <p className="text-xs text-slate-500 mb-4">
-                  Create sub-agents under your agency to assign properties and leads directly to them.
+                  Create sub-agents under your agency to assign properties and leads directly to
+                  them.
                 </p>
 
                 <form
@@ -1564,7 +1734,7 @@ export default function Dashboard() {
                     placeholder="Agent Name"
                     value={agentForm.name}
                     onChange={(e) => setAgentForm({ ...agentForm, name: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                   />
                   <input
                     type="email"
@@ -1572,30 +1742,37 @@ export default function Dashboard() {
                     placeholder="Email Address"
                     value={agentForm.email}
                     onChange={(e) => setAgentForm({ ...agentForm, email: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                   />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     required
-                    placeholder="Phone"
+                    placeholder="10-digit Phone"
                     value={agentForm.phone}
-                    onChange={(e) => setAgentForm({ ...agentForm, phone: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                    onChange={(e) =>
+                      setAgentForm({
+                        ...agentForm,
+                        phone: e.target.value.replace(/\D/g, '').slice(0, 10),
+                      })
+                    }
+                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                   />
                   <div className="flex gap-2">
                     <input
                       type="password"
                       minLength={6}
                       required
-                      placeholder="Password"
+                      placeholder="Password (min 6)"
                       value={agentForm.password}
                       onChange={(e) => setAgentForm({ ...agentForm, password: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
                     />
                     <button
                       type="submit"
                       disabled={creatingAgent || user.approvalStatus !== 'Approved'}
-                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 disabled:opacity-50"
+                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 disabled:opacity-50"
                     >
                       {creatingAgent ? '...' : 'Add'}
                     </button>
@@ -1603,8 +1780,8 @@ export default function Dashboard() {
                 </form>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <h3 className="text-base font-extrabold text-slate-900 mb-4">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+                <h3 className="font-heading text-base font-extrabold text-slate-900 mb-4">
                   Active Agency Sub-Agents ({subAgents.length})
                 </h3>
                 {subAgents.length === 0 ? (
@@ -1614,7 +1791,7 @@ export default function Dashboard() {
                     {subAgents.map((agent) => (
                       <div
                         key={agent._id}
-                        className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3"
+                        className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3"
                       >
                         <div>
                           <p className="text-sm font-bold text-slate-900">{agent.name}</p>

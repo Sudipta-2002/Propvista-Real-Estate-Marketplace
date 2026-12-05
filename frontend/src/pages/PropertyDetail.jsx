@@ -6,15 +6,20 @@ import {
   BedDouble,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Images,
   Mail,
   MapPin,
   Maximize2,
   MessageSquare,
   Phone,
   Send,
+  ShieldCheck,
   Star,
   UserCheck,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -38,8 +43,13 @@ export default function PropertyDetail() {
     alreadyReviewed: false,
     completedVisitId: null,
   });
-  const [activeImage, setActiveImage] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  // Lightbox Modal state
+  const [modalImageIdx, setModalImageIdx] = useState(null);
+
+  // Right Sticky Action Card Tab ('visit' | 'inquiry')
+  const [actionTab, setActionTab] = useState('visit');
 
   // Forms state
   const [inquiry, setInquiry] = useState({ message: '', budget: '' });
@@ -171,13 +181,13 @@ export default function PropertyDetail() {
   if (!property) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl font-bold text-slate-900">Property Not Available</h2>
+        <h2 className="font-heading text-2xl font-bold text-slate-900">Property Not Available</h2>
         <p className="text-slate-500 mt-2">
           This listing may have been removed or is awaiting admin approval.
         </p>
         <Link
           to="/"
-          className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm"
+          className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Marketplace
@@ -190,12 +200,21 @@ export default function PropertyDetail() {
     ? property.images
     : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
 
+  // Pad 2x2 thumbnails cleanly if fewer than 5 images
+  const rightThumbnails = [1, 2, 3, 4].map((offset) => images[offset % images.length]);
   const contactPerson = property.assignedAgentId || property.sellerId;
 
+  // Compute rating breakdown (5 down to 1)
+  const ratingCounts = [5, 4, 3, 2, 1].map((star) => {
+    const count = reviews.filter((r) => Math.round(r.rating) === star).length;
+    const pct = reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0;
+    return { star, count, pct };
+  });
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Top Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      {/* Top Breadcrumb & Badges */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
@@ -210,7 +229,7 @@ export default function PropertyDetail() {
               property.approvalStatus
             )}`}
           >
-            Listing Status: {property.approvalStatus}
+            {property.approvalStatus} Listing
           </span>
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold border ${getRoleBadgeClass(
@@ -222,110 +241,116 @@ export default function PropertyDetail() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left 2 Columns: Gallery, Details, Reviews */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Image Gallery */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="relative h-80 sm:h-[430px] bg-slate-100">
-              <img
-                src={images[activeImage]}
-                alt={property.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-4 left-4 flex gap-2">
-                <span
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold text-white shadow ${
-                    property.listingType === 'Sale' ? 'bg-indigo-600' : 'bg-emerald-600'
-                  }`}
+      {/* Bento-Style Image Gallery */}
+      <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm bg-white">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 p-2">
+          {/* Large Main Photo */}
+          <button
+            type="button"
+            onClick={() => setModalImageIdx(0)}
+            className="md:col-span-2 relative h-72 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden group text-left"
+          >
+            <img
+              src={images[0]}
+              alt={property.title}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
+            <div className="absolute top-4 left-4 flex gap-2">
+              <span
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
+                  property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
+                }`}
+              >
+                For {property.listingType}
+              </span>
+              <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
+                {property.category} • {property.propertyType}
+              </span>
+            </div>
+          </button>
+
+          {/* 2x2 Thumbnail Grid */}
+          <div className="md:col-span-2 grid grid-cols-2 gap-2">
+            {rightThumbnails.map((thumb, idx) => {
+              const targetIdx = (idx + 1) % images.length;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setModalImageIdx(targetIdx)}
+                  className="relative h-36 md:h-[206px] rounded-2xl overflow-hidden group"
                 >
-                  For {property.listingType}
-                </span>
-                <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/95 text-slate-800 shadow">
-                  {property.category} • {property.propertyType}
-                </span>
-              </div>
-            </div>
-
-            {images.length > 1 && (
-              <div className="p-3 bg-slate-50 border-t border-slate-100 flex gap-3 overflow-x-auto">
-                {images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveImage(idx)}
-                    className={`w-24 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
-                      activeImage === idx
-                        ? 'border-indigo-600 ring-2 ring-indigo-200'
-                        : 'border-transparent opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
+                  <img
+                    src={thumb}
+                    alt={`${property.title} ${idx + 2}`}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/15 transition-colors" />
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Core Specs & Description */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                  {property.title}
-                </h1>
-                <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-slate-600">
-                  <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-                  {property.location?.address ? `${property.location.address}, ` : ''}
-                  {property.location?.area}, {property.location?.city}
-                </p>
-              </div>
-              <div className="sm:text-right shrink-0">
-                <p className="text-2xl sm:text-3xl font-extrabold text-indigo-600">
-                  {formatPrice(property.price, property.listingType)}
-                </p>
-                {property.reviewCount > 0 && (
-                  <div className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-amber-600">
-                    <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                    {property.averageRating} ({property.reviewCount}{' '}
-                    {property.reviewCount === 1 ? 'review' : 'reviews'})
-                  </div>
-                )}
-              </div>
+        <button
+          type="button"
+          onClick={() => setModalImageIdx(0)}
+          className="absolute bottom-5 right-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-lg border border-slate-200 transition-all"
+        >
+          <Images className="w-4 h-4 text-indigo-600" />
+          Preview Gallery ({images.length})
+        </button>
+      </div>
+
+      {/* Main Details + Sticky Right Card */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left 7 Columns */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+            <div>
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900">
+                {property.title}
+              </h1>
+              <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-slate-600">
+                <MapPin className="w-4 h-4 text-amber-600 shrink-0" />
+                {property.location?.address ? `${property.location.address}, ` : ''}
+                {property.location?.area}, {property.location?.city}
+              </p>
             </div>
 
-            {/* Key Metrics */}
-            <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-sky-50/80 to-emerald-50/80 border border-indigo-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-white text-indigo-600 flex items-center justify-center shadow-sm">
+            {/* Key Specs */}
+            <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <BedDouble className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Bedrooms</p>
+                  <p className="text-[11px] font-semibold text-slate-500">Bedrooms</p>
                   <p className="text-sm font-extrabold text-slate-900">
                     {property.bedrooms || 'N/A'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-white text-sky-600 flex items-center justify-center shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <Bath className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Bathrooms</p>
+                  <p className="text-[11px] font-semibold text-slate-500">Bathrooms</p>
                   <p className="text-sm font-extrabold text-slate-900">
                     {property.bathrooms || 'N/A'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-white text-emerald-600 flex items-center justify-center shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Maximize2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Area</p>
+                  <p className="text-[11px] font-semibold text-slate-500">Area</p>
                   <p className="text-sm font-extrabold text-slate-900">
                     {property.areaSqFt ? `${property.areaSqFt} sq.ft` : 'N/A'}
                   </p>
@@ -334,7 +359,9 @@ export default function PropertyDetail() {
             </div>
 
             <div>
-              <h2 className="text-base font-bold text-slate-900 mb-2">About This Property</h2>
+              <h2 className="font-heading text-base font-bold text-slate-900 mb-2">
+                About This Property
+              </h2>
               <p className="text-sm leading-relaxed text-slate-600 whitespace-pre-line">
                 {property.description}
               </p>
@@ -342,12 +369,14 @@ export default function PropertyDetail() {
 
             {property.amenities?.length > 0 && (
               <div>
-                <h2 className="text-base font-bold text-slate-900 mb-3">Amenities & Highlights</h2>
+                <h2 className="font-heading text-base font-bold text-slate-900 mb-3">
+                  Amenities &amp; Highlights
+                </h2>
                 <div className="flex flex-wrap gap-2">
                   {property.amenities.map((amenity, idx) => (
                     <span
                       key={idx}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-semibold"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       {amenity}
@@ -358,30 +387,59 @@ export default function PropertyDetail() {
             )}
           </div>
 
-          {/* Verified Reviews Section */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
-            <div className="flex items-center justify-between">
+          {/* Verified Reviews Section with Rating Breakdown Bar */}
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Verified Buyer Reviews
+                <h2 className="font-heading text-xl font-extrabold text-slate-900">
+                  Verified Visitor Reviews
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Only buyers who have completed a site visit can submit a verified review.
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Submitted exclusively by buyers who completed an in-person site visit.
                 </p>
               </div>
-              {property.reviewCount > 0 && (
-                <div className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-1.5">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                  <span className="text-sm font-extrabold text-amber-800">
-                    {property.averageRating} / 5
-                  </span>
+              <div className="px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center gap-2">
+                <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
+                <div>
+                  <p className="text-base font-extrabold text-slate-900 leading-none">
+                    {property.reviewCount > 0 ? property.averageRating : 'New'}
+                    {property.reviewCount > 0 && (
+                      <span className="text-xs font-semibold text-slate-500"> / 5</span>
+                    )}
+                  </p>
+                  <p className="text-[11px] font-semibold text-amber-800">
+                    {property.reviewCount} {property.reviewCount === 1 ? 'review' : 'reviews'}
+                  </p>
                 </div>
-              )}
+              </div>
             </div>
 
-            {/* Write a Review Form (Unlocked for eligible Buyer) */}
+            {/* Rating Breakdown Bars */}
+            {reviews.length > 0 && (
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                {ratingCounts.map((row) => (
+                  <div key={row.star} className="flex items-center gap-3 text-xs">
+                    <span className="w-10 font-bold text-slate-700 flex items-center gap-1">
+                      {row.star}
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                    </span>
+                    <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                        style={{ width: `${row.pct}%` }}
+                      />
+                    </div>
+                    <span className="w-10 text-right font-semibold text-slate-500">
+                      {row.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Write a Review Form */}
             {user?.role === 'Buyer' && (
-              <div className="p-4 rounded-2xl border bg-slate-50 border-slate-200">
+              <div className="p-4 rounded-2xl border bg-slate-50/80 border-slate-200/80">
                 {eligibility.canReview ? (
                   <form onSubmit={handleSubmitReview} className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -413,13 +471,13 @@ export default function PropertyDetail() {
                       value={reviewForm.comment}
                       onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
                       placeholder="Share your experience from the site visit..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                       required
                     />
                     <button
                       type="submit"
                       disabled={submittingReview}
-                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-60 transition-colors"
+                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-60 transition-colors"
                     >
                       {submittingReview ? 'Submitting...' : 'Post Verified Review'}
                     </button>
@@ -447,19 +505,25 @@ export default function PropertyDetail() {
                 {reviews.map((rev) => (
                   <div
                     key={rev._id}
-                    className="p-4 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2"
+                    className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-2"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-full bg-[#1E1B4B] text-white font-bold text-xs flex items-center justify-center">
                           {rev.buyerId?.name?.charAt(0).toUpperCase() || 'B'}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-slate-900">
-                            {rev.buyerId?.name || 'Verified Buyer'}
-                          </p>
-                          <p className="text-[11px] text-emerald-700 font-semibold">
-                            Verified Visit: {rev.visitId?.visitDate || 'Completed'}
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-bold text-slate-900">
+                              {rev.buyerId?.name || 'Verified Buyer'}
+                            </p>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700">
+                              <ShieldCheck className="w-3 h-3" />
+                              Verified Visitor
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            Toured on {rev.visitId?.visitDate || 'Completed'}
                           </p>
                         </div>
                       </div>
@@ -474,7 +538,7 @@ export default function PropertyDetail() {
                         ))}
                       </div>
                     </div>
-                    <p className="text-sm text-slate-700">{rev.comment}</p>
+                    <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
                   </div>
                 ))}
               </div>
@@ -482,225 +546,258 @@ export default function PropertyDetail() {
           </div>
         </div>
 
-        {/* Right Column: Seller Card + Inquiry + Schedule Site Visit */}
-        <div className="space-y-6">
-          {/* Seller / Assigned Agent Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-              {property.assignedAgentId ? 'Assigned Agency Representative' : 'Listed By'}
-            </h3>
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl hero-gradient text-white font-extrabold text-lg flex items-center justify-center shadow">
-                {contactPerson?.name?.charAt(0).toUpperCase()}
-              </div>
+        {/* Right 5 Columns: Sticky Price + Seller + Tabbed Visit / Inquiry Card */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+          {/* Price Summary & Seller Card */}
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-5">
+            <div className="flex items-baseline justify-between gap-2 pb-4 border-b border-slate-100">
               <div>
-                <p className="text-base font-bold text-slate-900">{contactPerson?.name}</p>
-                {property.sellerId?.companyName && (
-                  <p className="text-xs font-semibold text-indigo-600">
-                    {property.sellerId.companyName}
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Asking Price
+                </p>
+                <p className="font-heading text-3xl font-extrabold text-[#1E1B4B] mt-0.5">
+                  {formatPrice(property.price, property.listingType)}
+                </p>
+              </div>
+              <span className="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">
+                For {property.listingType}
+              </span>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
+                {property.assignedAgentId ? 'Assigned Representative' : 'Verified Seller'}
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#1E1B4B] text-white font-extrabold text-lg flex items-center justify-center shadow-sm">
+                  {contactPerson?.name?.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="text-base font-bold text-slate-900">{contactPerson?.name}</p>
+                  {property.sellerId?.companyName && (
+                    <p className="text-xs font-semibold text-indigo-600">
+                      {property.sellerId.companyName}
+                    </p>
+                  )}
+                  <span
+                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                      property.sellerType
+                    )}`}
+                  >
+                    {property.sellerType}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs font-medium text-slate-600">
+                <p className="flex items-center gap-2">
+                  <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                  {contactPerson?.phone}
+                </p>
+                <p className="flex items-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-indigo-600" />
+                  {contactPerson?.email}
+                </p>
+                {property.assignedAgentId && (
+                  <p className="flex items-center gap-2 text-indigo-700 font-semibold">
+                    <UserCheck className="w-3.5 h-3.5" />
+                    Managed under {property.agencyId?.companyName || property.sellerId?.name}
                   </p>
                 )}
-                <span
-                  className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                    property.sellerType
-                  )}`}
-                >
-                  {property.sellerType}
-                </span>
               </div>
-            </div>
-            <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs font-medium text-slate-600">
-              <p className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                {contactPerson?.phone}
-              </p>
-              <p className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-indigo-600" />
-                {contactPerson?.email}
-              </p>
-              {property.assignedAgentId && (
-                <p className="flex items-center gap-2 text-sky-700 font-semibold">
-                  <UserCheck className="w-3.5 h-3.5" />
-                  Managed under {property.agencyId?.companyName || property.sellerId?.name}
-                </p>
-              )}
             </div>
           </div>
 
+          {/* Tabbed Action Card */}
           {user?.role === 'Buyer' ? (
-            <>
-              {/* Send Inquiry Form */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <MessageSquare className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-slate-900">Send Inquiry</h3>
-                    <p className="text-xs text-slate-500">Creates a direct lead with the seller</p>
-                  </div>
-                </div>
-
-                <form onSubmit={handleSendInquiry} className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Your Budget (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      required
-                      value={inquiry.budget}
-                      onChange={(e) => setInquiry({ ...inquiry, budget: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Message
-                    </label>
-                    <textarea
-                      rows="3"
-                      required
-                      value={inquiry.message}
-                      onChange={(e) => setInquiry({ ...inquiry, message: e.target.value })}
-                      placeholder="Ask about availability, floor plan, or pricing..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={submittingLead}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60 transition-all"
-                  >
-                    <Send className="w-4 h-4" />
-                    {submittingLead ? 'Sending Inquiry...' : 'Send Inquiry'}
-                  </button>
-                </form>
+            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg overflow-hidden">
+              <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActionTab('visit')}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    actionTab === 'visit'
+                      ? 'bg-white text-[#1E1B4B] shadow-sm border border-slate-200/80'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Calendar className="w-4 h-4 text-emerald-600" />
+                  Schedule Site Visit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActionTab('inquiry')}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    actionTab === 'inquiry'
+                      ? 'bg-white text-[#1E1B4B] shadow-sm border border-slate-200/80'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <MessageSquare className="w-4 h-4 text-indigo-600" />
+                  Send Inquiry
+                </button>
               </div>
 
-              {/* Schedule Site Visit Form */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-slate-900">Schedule Site Visit</h3>
-                    <p className="text-xs text-slate-500">
-                      Protected against slot double-booking
-                    </p>
-                  </div>
-                </div>
-
-                {activeVisit ? (
-                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-amber-900">
-                        Active Visit Scheduled
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-                          activeVisit.status
-                        )}`}
+              <div className="p-6">
+                {actionTab === 'visit' ? (
+                  activeVisit ? (
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-amber-900">
+                          Active Visit Scheduled
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                            activeVisit.status
+                          )}`}
+                        >
+                          {activeVisit.status}
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-slate-900">
+                        {activeVisit.visitDate} • {activeVisit.timeSlot}
+                      </p>
+                      <p className="text-xs text-amber-800">
+                        You already have an active visit for this property. You can book another
+                        slot once this visit is <strong>Completed</strong> or{' '}
+                        <strong>Cancelled</strong>.
+                      </p>
+                      <Link
+                        to="/dashboard?tab=visits"
+                        className="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors"
                       >
-                        {activeVisit.status}
-                      </span>
+                        Manage Visit in Dashboard
+                      </Link>
                     </div>
-                    <p className="text-xs font-bold text-slate-800">
-                      {activeVisit.visitDate} • {activeVisit.timeSlot}
-                    </p>
-                    <p className="text-xs text-amber-800">
-                      You already have an active visit for this property. You can book a new slot
-                      only after this visit is <strong>Completed</strong> or{' '}
-                      <strong>Cancelled</strong>.
-                    </p>
-                    <Link
-                      to="/dashboard?tab=visits"
-                      className="inline-flex items-center justify-center w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors"
-                    >
-                      Manage Visit in Dashboard
-                    </Link>
-                  </div>
+                  ) : (
+                    <form onSubmit={handleScheduleVisit} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                          Preferred Date
+                        </label>
+                        <input
+                          type="date"
+                          min={todayStr}
+                          required
+                          value={visitForm.visitDate}
+                          onChange={(e) =>
+                            setVisitForm({ ...visitForm, visitDate: e.target.value })
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-2">
+                          Select Time Slot
+                        </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {VISIT_TIME_SLOTS.map((slot) => {
+                            const selected = visitForm.timeSlot === slot;
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                onClick={() => setVisitForm({ ...visitForm, timeSlot: slot })}
+                                className={`px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 transition-all ${
+                                  selected
+                                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-sm'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                                }`}
+                              >
+                                <Clock className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{slot}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                          Notes (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={visitForm.buyerNotes}
+                          onChange={(e) =>
+                            setVisitForm({ ...visitForm, buyerNotes: e.target.value })
+                          }
+                          placeholder="e.g., Family tour, parking needed"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={submittingVisit}
+                        className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 transition-all"
+                      >
+                        <Calendar className="w-4 h-4" />
+                        {submittingVisit ? 'Requesting Slot...' : 'Request Site Visit'}
+                      </button>
+                    </form>
+                  )
                 ) : (
-                  <form onSubmit={handleScheduleVisit} className="space-y-3">
+                  <form onSubmit={handleSendInquiry} className="space-y-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Preferred Date
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Your Budget (₹)
                       </label>
                       <input
-                        type="date"
-                        min={todayStr}
+                        type="number"
+                        min="1"
                         required
-                        value={visitForm.visitDate}
-                        onChange={(e) => setVisitForm({ ...visitForm, visitDate: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+                        value={inquiry.budget}
+                        onChange={(e) => setInquiry({ ...inquiry, budget: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Time Slot
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Inquiry Message
                       </label>
-                      <div className="relative">
-                        <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                        <select
-                          value={visitForm.timeSlot}
-                          onChange={(e) => setVisitForm({ ...visitForm, timeSlot: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
-                        >
-                          {VISIT_TIME_SLOTS.map((slot) => (
-                            <option key={slot} value={slot}>
-                              {slot}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Notes (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        value={visitForm.buyerNotes}
-                        onChange={(e) => setVisitForm({ ...visitForm, buyerNotes: e.target.value })}
-                        placeholder="e.g., Family tour, parking needed"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-emerald-500"
+                      <textarea
+                        rows="3"
+                        required
+                        value={inquiry.message}
+                        onChange={(e) => setInquiry({ ...inquiry, message: e.target.value })}
+                        placeholder="Ask about availability, floor plan, or pricing..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                       />
                     </div>
                     <button
                       type="submit"
-                      disabled={submittingVisit}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md disabled:opacity-60 transition-all"
+                      disabled={submittingLead}
+                      className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 transition-all"
                     >
-                      <Calendar className="w-4 h-4" />
-                      {submittingVisit ? 'Requesting Slot...' : 'Request Site Visit'}
+                      <Send className="w-4 h-4" />
+                      {submittingLead ? 'Sending Inquiry...' : 'Send Inquiry'}
                     </button>
                   </form>
                 )}
               </div>
-            </>
+            </div>
           ) : (
-            <div className="bg-gradient-to-br from-indigo-50 to-sky-50 rounded-2xl border border-indigo-200 p-5 text-center space-y-3">
-              <h3 className="text-base font-extrabold text-indigo-950">
+            <div className="bg-indigo-50/70 rounded-3xl border border-indigo-200/80 p-6 text-center space-y-3">
+              <h3 className="font-heading text-base font-bold text-[#1E1B4B]">
                 Interested in this property?
               </h3>
-              <p className="text-xs text-indigo-800">
+              <p className="text-xs text-slate-600 leading-relaxed">
                 {user
                   ? `You are signed in as "${user.role}". Switch to a Buyer account to send inquiries and schedule site visits.`
-                  : 'Sign in or register as a Buyer to send inquiries, schedule site visits, and leave verified reviews.'}
+                  : 'Sign in or create a Buyer account to send inquiries, schedule site visits, and submit verified reviews.'}
               </p>
               {!user && (
-                <div className="flex gap-2 pt-1">
+                <div className="flex gap-2.5 pt-1">
                   <Link
                     to="/login"
-                    className="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700"
+                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
                   >
-                    Login
+                    Sign In
                   </Link>
                   <Link
                     to="/register"
-                    className="flex-1 py-2 rounded-xl bg-white text-indigo-700 border border-indigo-200 text-xs font-bold hover:bg-indigo-50"
+                    className="flex-1 py-2.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 text-xs font-semibold transition-colors"
                   >
                     Register
                   </Link>
@@ -710,6 +807,49 @@ export default function PropertyDetail() {
           )}
         </div>
       </div>
+
+      {/* Lightbox Gallery Modal */}
+      {modalImageIdx !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+          <button
+            type="button"
+            onClick={() => setModalImageIdx(null)}
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            aria-label="Close Gallery"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setModalImageIdx((modalImageIdx - 1 + images.length) % images.length)}
+            className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center mr-3 shrink-0"
+            aria-label="Previous Image"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+
+          <div className="max-w-4xl w-full text-center space-y-3">
+            <img
+              src={images[modalImageIdx]}
+              alt={`${property.title} preview`}
+              className="w-full max-h-[75vh] object-contain rounded-2xl mx-auto"
+            />
+            <p className="text-xs font-semibold text-slate-300">
+              Photo {modalImageIdx + 1} of {images.length}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setModalImageIdx((modalImageIdx + 1) % images.length)}
+            className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center ml-3 shrink-0"
+            aria-label="Next Image"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,7 +4,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        heading: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
         brand: {
@@ -13,6 +14,7 @@ export default {
           500: '#4f46e5',
           600: '#4338ca',
           700: '#3730a3',
+          950: '#1e1b4b',
         },
       },
     },

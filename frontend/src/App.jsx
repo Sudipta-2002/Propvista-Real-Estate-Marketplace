@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
+import toast, { ToastBar, Toaster } from 'react-hot-toast';
+import { X } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
 import { CompareProvider } from './context/CompareContext';
 import Navbar from './components/Navbar';
@@ -114,7 +115,28 @@ export default function App() {
       <CompareProvider>
         <BrowserRouter>
           <AppShell />
-          <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+          <Toaster position="top-right" toastOptions={{ duration: 4000 }}>
+            {(t) => (
+              <ToastBar toast={t}>
+                {({ icon, message }) => (
+                  <>
+                    {icon}
+                    {message}
+                    {t.type !== 'loading' && (
+                      <button
+                        type="button"
+                        onClick={() => toast.dismiss(t.id)}
+                        aria-label="Close notification"
+                        className="ml-1.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </>
+                )}
+              </ToastBar>
+            )}
+          </Toaster>
         </BrowserRouter>
       </CompareProvider>
     </AuthProvider>

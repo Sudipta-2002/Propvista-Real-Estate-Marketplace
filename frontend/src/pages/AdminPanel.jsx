@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Building2,
   CheckCircle2,
-  XCircle,
+  Clock,
+  ExternalLink,
+  Mail,
+  MessageSquare,
+  Phone,
   ShieldCheck,
   Users,
-  Building2,
-  ExternalLink,
-  Clock,
+  XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -15,12 +18,18 @@ import { formatPrice, getRoleBadgeClass, getStatusBadgeClass } from '../utils/fo
 
 export default function AdminPanel() {
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'properties' ? 'properties' : 'sellers';
+  const paramTab = searchParams.get('tab');
+  const initialTab =
+    paramTab === 'properties' ? 'properties' : paramTab === 'messages' ? 'messages' : 'sellers';
+
   const [activeTab, setActiveTab] = useState(initialTab);
   const [sellerFilter, setSellerFilter] = useState('Pending');
   const [propertyFilter, setPropertyFilter] = useState('Pending');
+  const [messageFilter, setMessageFilter] = useState('All');
+
   const [sellers, setSellers] = useState([]);
   const [properties, setProperties] = useState([]);
+  const [contactMessages, setContactMessages] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
@@ -28,7 +37,7 @@ export default function AdminPanel() {
   const fetchAdminData = async () => {
     setLoading(true);
     try {
-      const [statsRes, sellersRes, propsRes] = await Promise.all([
+      const [statsRes, sellersRes, propsRes, msgRes] = await Promise.all([
         api.get('/dashboard/stats'),
         api.get('/admin/sellers', {
           params: sellerFilter !== 'All' ? { status: sellerFilter } : {},
@@ -36,10 +45,14 @@ export default function AdminPanel() {
         api.get('/admin/properties', {
           params: propertyFilter !== 'All' ? { status: propertyFilter } : {},
         }),
+        api.get('/contact', {
+          params: messageFilter !== 'All' ? { status: messageFilter } : {},
+        }),
       ]);
       setStats(statsRes.data.stats);
       setSellers(sellersRes.data.sellers || []);
       setProperties(propsRes.data.properties || []);
+      setContactMessages(msgRes.data.messages || []);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to load admin queue');
     } finally {
@@ -49,7 +62,7 @@ export default function AdminPanel() {
 
   useEffect(() => {
     fetchAdminData();
-  }, [sellerFilter, propertyFilter]);
+  }, [sellerFilter, propertyFilter, messageFilter]);
 
   const handleSellerDecision = async (sellerId, decision) => {
     let rejectionReason = '';
@@ -91,6 +104,38 @@ export default function AdminPanel() {
     }
   };
 
+  const handleMessageStatus = async (msgId, status) => {
+    setProcessingId(msgId);
+    try {
+      const { data } = await api.patch(`/contact/${msgId}`, { status });
+      toast.success(data.message);
+      fetchAdminData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update message status');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const filterOptions =
+    activeTab === 'messages'
+      ? ['All', 'New', 'In Progress', 'Resolved']
+      : ['Pending', 'Approved', 'Rejected', 'All'];
+
+  const currentFilter =
+    activeTab === 'sellers'
+      ? sellerFilter
+      : activeTab === 'properties'
+      ? propertyFilter
+      : messageFilter;
+
+  const setFilter =
+    activeTab === 'sellers'
+      ? setSellerFilter
+      : activeTab === 'properties'
+      ? setPropertyFilter
+      : setMessageFilter;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header */}
@@ -102,10 +147,11 @@ export default function AdminPanel() {
               Admin Governance Center
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold">
-              Seller Onboarding & Property Approvals
+              Seller Onboarding, Property Approvals &amp; Support Inbox
             </h1>
             <p className="text-sm text-indigo-100 mt-1">
-              Review pending seller registrations and verify property listings before they go live.
+              Review pending seller registrations, verify listings, and respond to Contact Us
+              inquiries.
             </p>
           </div>
           <Link
@@ -128,12 +174,12 @@ export default function AdminPanel() {
               <p className="text-2xl font-extrabold mt-1">{stats.pendingProperties}</p>
             </div>
             <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
-              <p className="text-xs font-semibold text-indigo-100">Approved Sellers</p>
-              <p className="text-2xl font-extrabold mt-1">{stats.approvedSellers}</p>
-            </div>
-            <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
               <p className="text-xs font-semibold text-indigo-100">Live Listings</p>
               <p className="text-2xl font-extrabold mt-1">{stats.approvedProperties}</p>
+            </div>
+            <div className="bg-white/15 backdrop-blur rounded-2xl p-4">
+              <p className="text-xs font-semibold text-indigo-100">Contact Messages</p>
+              <p className="text-2xl font-extrabold mt-1">{contactMessages.length}</p>
             </div>
           </div>
         )}
@@ -141,7 +187,7 @@ export default function AdminPanel() {
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('sellers')}
@@ -166,27 +212,35 @@ export default function AdminPanel() {
             <Building2 className="w-4 h-4" />
             Property Listings ({properties.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('messages')}
+            className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
+              activeTab === 'messages'
+                ? 'bg-indigo-600 text-white shadow'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            Contact Messages ({contactMessages.length})
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {['Pending', 'Approved', 'Rejected', 'All'].map((st) => {
-            const current = activeTab === 'sellers' ? sellerFilter : propertyFilter;
-            const setter = activeTab === 'sellers' ? setSellerFilter : setPropertyFilter;
-            return (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setter(st)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  current === st
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'text-slate-500 hover:bg-slate-100'
-                }`}
-              >
-                {st}
-              </button>
-            );
-          })}
+          {filterOptions.map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setFilter(st)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                currentFilter === st
+                  ? 'bg-indigo-100 text-indigo-700'
+                  : 'text-slate-500 hover:bg-slate-100'
+              }`}
+            >
+              {st}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -207,7 +261,7 @@ export default function AdminPanel() {
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-4">Seller</th>
-                    <th className="py-3.5 px-4">Role & Company</th>
+                    <th className="py-3.5 px-4">Role &amp; Company</th>
                     <th className="py-3.5 px-4">Contact</th>
                     <th className="py-3.5 px-4">Status</th>
                     <th className="py-3.5 px-4 text-right">Actions</th>
@@ -283,7 +337,7 @@ export default function AdminPanel() {
             </div>
           )}
         </div>
-      ) : (
+      ) : activeTab === 'properties' ? (
         <div className="space-y-4">
           {properties.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
@@ -352,6 +406,78 @@ export default function AdminPanel() {
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       Reject
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        /* CONTACT MESSAGES TAB */
+        <div className="space-y-4">
+          {contactMessages.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
+              No Contact Us submissions found in the <strong>{messageFilter}</strong> view.
+            </div>
+          ) : (
+            contactMessages.map((msg) => (
+              <div
+                key={msg._id}
+                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
+              >
+                <div className="space-y-2 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-extrabold text-slate-900">{msg.subject}</h3>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                        msg.status
+                      )}`}
+                    >
+                      {msg.status}
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      {new Date(msg.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    {msg.message}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-600">
+                    <span className="text-slate-900 font-bold">{msg.name}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="w-3.5 h-3.5 text-indigo-500" />
+                      {msg.email}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                      {msg.phone}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {msg.status !== 'In Progress' && (
+                    <button
+                      type="button"
+                      disabled={processingId === msg._id}
+                      onClick={() => handleMessageStatus(msg._id, 'In Progress')}
+                      className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold disabled:opacity-50"
+                    >
+                      Mark In Progress
+                    </button>
+                  )}
+                  {msg.status !== 'Resolved' && (
+                    <button
+                      type="button"
+                      disabled={processingId === msg._id}
+                      onClick={() => handleMessageStatus(msg._id, 'Resolved')}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Mark Resolved
                     </button>
                   )}
                 </div>

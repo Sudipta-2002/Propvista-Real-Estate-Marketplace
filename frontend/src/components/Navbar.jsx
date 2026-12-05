@@ -54,9 +54,18 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-2">
-            <NavLink to="/" className={navLinkClass}>
-              Explore Listings
+          <nav className="hidden md:flex items-center gap-1.5">
+            <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
+            <NavLink to="/about" className={navLinkClass}>
+              About Us
+            </NavLink>
+            <NavLink to="/services" className={navLinkClass}>
+              Services
+            </NavLink>
+            <NavLink to="/contact" className={navLinkClass}>
+              Contact Us
             </NavLink>
             {user && (
               <NavLink to="/dashboard" className={navLinkClass}>
@@ -161,8 +170,17 @@ export default function Navbar() {
       {/* Mobile Dropdown */}
       {mobileOpen && (
         <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 space-y-2 shadow-lg">
-          <NavLink to="/" onClick={() => setMobileOpen(false)} className={navLinkClass}>
-            Explore Listings
+          <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/about" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            About Us
+          </NavLink>
+          <NavLink to="/services" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            Services
+          </NavLink>
+          <NavLink to="/contact" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            Contact Us
           </NavLink>
           {user && (
             <>

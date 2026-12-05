@@ -95,19 +95,19 @@ The React app runs on `http://localhost:5173` and proxies `/api` requests to `ht
 
 All seeded accounts share the common password: **`Password@123`**
 
-| Role | Email | Password | Status / Notes |
-| --- | --- | --- | --- |
-| **Super Admin** | `superadmin@marketplace.com` | `Password@123` | Auto-approved |
-| **Admin** | `admin@marketplace.com` | `Password@123` | Auto-approved |
-| **Individual Owner** | `owner@marketplace.com` | `Password@123` | Approved seller |
-| **Individual Agent** | `agent@marketplace.com` | `Password@123` | Approved independent agent |
-| **Agency** | `agency@marketplace.com` | `Password@123` | Approved (`Skyline Realty Group`) |
-| **Agency Sub-Agent 1** | `subagent1@marketplace.com` | `Password@123` | Linked to `Skyline Realty Group` |
-| **Agency Sub-Agent 2** | `subagent2@marketplace.com` | `Password@123` | Linked to `Skyline Realty Group` |
-| **Channel Partner** | `partner@marketplace.com` | `Password@123` | Approved seller |
-| **Builder** | `builder@marketplace.com` | `Password@123` | Approved seller |
-| **Buyer** | `buyer@marketplace.com` | `Password@123` | Auto-approved (has completed & pending visits) |
-| **Pending Builder** | `pending.builder@marketplace.com` | `Password@123` | Pending Admin approval (for testing approval queue) |
+| Role | Email | Phone (10-digit) | Password | Status / Notes |
+| --- | --- | --- | --- | --- |
+| **Super Admin** | `superadmin@marketplace.com` | `9830010001` | `Password@123` | Auto-approved |
+| **Admin** | `admin@marketplace.com` | `9830010002` | `Password@123` | Auto-approved |
+| **Individual Owner** | `owner@marketplace.com` | `9830010003` | `Password@123` | Approved seller |
+| **Individual Agent** | `agent@marketplace.com` | `9830010004` | `Password@123` | Approved independent agent |
+| **Agency** | `agency@marketplace.com` | `9830010005` | `Password@123` | Approved (`Skyline Realty Group`) |
+| **Agency Sub-Agent 1** | `subagent1@marketplace.com` | `9830010009` | `Password@123` | Linked to `Skyline Realty Group` |
+| **Agency Sub-Agent 2** | `subagent2@marketplace.com` | `9830010010` | `Password@123` | Linked to `Skyline Realty Group` |
+| **Channel Partner** | `partner@marketplace.com` | `9830010006` | `Password@123` | Approved seller |
+| **Builder** | `builder@marketplace.com` | `9830010007` | `Password@123` | Approved seller |
+| **Buyer** | `buyer@marketplace.com` | `9830010008` | `Password@123` | Auto-approved (has completed & pending visits) |
+| **Pending Builder** | `pending.builder@marketplace.com` | `9830010012` | `Password@123` | Pending Admin approval (for testing approval queue) |
 
 ---
 

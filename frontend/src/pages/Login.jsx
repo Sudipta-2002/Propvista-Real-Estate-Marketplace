@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, LogIn, Sparkles, UserCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { getRoleBadgeClass } from '../utils/formatters';
-
-const DEMO_ACCOUNTS = [
-  { role: 'Super Admin', email: 'superadmin@marketplace.com', phone: '9830010001' },
-  { role: 'Admin', email: 'admin@marketplace.com', phone: '9830010002' },
-  { role: 'Individual Owner', email: 'owner@marketplace.com', phone: '9830010003' },
-  { role: 'Individual Agent', email: 'agent@marketplace.com', phone: '9830010004' },
-  { role: 'Agency', email: 'agency@marketplace.com', phone: '9830010005' },
-  { role: 'Individual Agent', label: 'Agency Sub-Agent 1', email: 'subagent1@marketplace.com', phone: '9830010009' },
-  { role: 'Channel Partner', email: 'partner@marketplace.com', phone: '9830010006' },
-  { role: 'Builder', email: 'builder@marketplace.com', phone: '9830010007' },
-  { role: 'Buyer', email: 'buyer@marketplace.com', phone: '9830010008' },
-];
 
 export default function Login() {
   const { login } = useAuth();
@@ -24,12 +20,40 @@ export default function Login() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+
+  const validateForm = () => {
+    const nextErrors = {};
+    const trimmed = identifier.trim();
+
+    if (!trimmed) {
+      nextErrors.identifier = 'Please enter your email or phone number';
+    } else if (trimmed.includes('@')) {
+      if (!/^\S+@\S+\.\S+$/.test(trimmed)) {
+        nextErrors.identifier = 'Please enter a valid email address';
+      }
+    } else {
+      const digitsOnly = trimmed.replace(/\D/g, '');
+      if (digitsOnly.length !== 10) {
+        nextErrors.identifier = 'Please enter a valid email or 10-digit phone number';
+      }
+    }
+
+    if (!password) {
+      nextErrors.password = 'Password is required';
+    } else if (password.length < 6) {
+      nextErrors.password = 'Password must be at least 6 characters';
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!identifier.trim() || !password) {
-      toast.error('Please enter your email/phone and password');
+    if (!validateForm()) {
+      toast.error('Please fix the highlighted fields');
       return;
     }
 
@@ -43,148 +67,155 @@ export default function Login() {
         navigate('/dashboard');
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Login failed');
+      toast.error(error.response?.data?.message || 'Invalid credentials');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleQuickFill = (value) => {
-    setIdentifier(value);
-    setPassword('Password@123');
-    toast.success(`Filled credentials for ${value}`);
-  };
-
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-indigo-50 via-white to-emerald-50 py-12 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        {/* Login Form */}
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-indigo-500/5 p-6 sm:p-8">
-          <div className="mb-6">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-3">
-              <LogIn className="w-3.5 h-3.5" />
-              Secure JWT Sign In
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              Welcome Back to PropVista
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Sign in using your registered <strong>Email Address</strong> or{' '}
-              <strong>10-digit Phone Number</strong>.
+    <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-indigo-50 via-sky-50/50 to-emerald-50 py-12 px-4 sm:px-6 flex items-center">
+      <div className="max-w-5xl w-full mx-auto bg-white rounded-3xl border border-slate-200/90 shadow-2xl shadow-indigo-500/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Attractive Showcase Panel */}
+        <div className="lg:col-span-5 relative hero-gradient text-white p-8 flex flex-col justify-between overflow-hidden">
+          <img
+            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80"
+            alt="Modern architecture"
+            className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay"
+          />
+          <div className="relative z-10 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold">
+              <Building2 className="w-4 h-4 text-amber-300" />
+              PropVista Marketplace
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+              Your Trusted Hub for Verified Real Estate
+            </h2>
+            <p className="text-sm text-indigo-100 leading-relaxed">
+              Manage property listings, respond to buyer inquiries, coordinate site visits without
+              double-booking, and grow with confidence.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Email Address or 10-Digit Phone Number
-              </label>
-              <div className="relative">
-                <UserCheck className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type="text"
-                  required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="you@example.com or 9830010008"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white transition-colors"
-                />
-              </div>
+          <div className="relative z-10 mt-8 space-y-3 pt-6 border-t border-white/20">
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-white">
+              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+              Admin-Approved Sellers &amp; Listings
             </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-slate-700">Password</label>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline"
-                >
-                  Forgot Password?
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600"
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-white">
+              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+              Conflict-Free Site Visit Scheduling
             </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 disabled:opacity-60 transition-all"
-            >
-              {loading ? 'Signing in...' : 'Sign In'}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-slate-600">
-            New to PropVista?{' '}
-            <Link to="/register" className="font-bold text-indigo-600 hover:text-indigo-700">
-              Create an account
-            </Link>
-          </p>
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-white">
+              <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
+              Direct Buyer-to-Seller Lead Pipeline
+            </div>
+          </div>
         </div>
 
-        {/* Quick Demo Credentials Panel */}
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="w-5 h-5 text-amber-500" />
-            <h2 className="text-lg font-extrabold text-slate-900">
-              Quick Demo Credentials (All 8 Roles)
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500 mb-4">
-            Click any role&apos;s email or phone below to autofill with password{' '}
-            <code className="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-800">
-              Password@123
-            </code>
-            .
-          </p>
+        {/* Right Clean Sign-In Form */}
+        <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+          <div className="max-w-md w-full mx-auto">
+            <div className="mb-7">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Welcome Back
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Sign in to access your PropVista account and dashboard.
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <div
-                key={acc.email}
-                className="p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50/40 transition-all space-y-1.5"
-              >
-                <span
-                  className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                    acc.role
-                  )}`}
-                >
-                  {acc.label || acc.role}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleQuickFill(acc.email)}
-                  className="block w-full text-left text-xs font-semibold text-slate-700 truncate hover:text-indigo-700"
-                >
-                  {acc.email}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickFill(acc.phone)}
-                  className="block w-full text-left text-[11px] font-medium text-emerald-700 hover:underline"
-                >
-                  Ph: {acc.phone}
-                </button>
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Email or Phone <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-indigo-500 absolute left-3.5 top-3.5" />
+                  <input
+                    type="text"
+                    required
+                    value={identifier}
+                    onChange={(e) => {
+                      setIdentifier(e.target.value);
+                      if (errors.identifier) setErrors((prev) => ({ ...prev, identifier: '' }));
+                    }}
+                    placeholder="Enter your email or phone"
+                    className={`w-full pl-10 pr-4 py-3 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white transition-colors ${
+                      errors.identifier
+                        ? 'border-rose-400 focus:border-rose-500'
+                        : 'border-slate-200 focus:border-indigo-500'
+                    }`}
+                  />
+                </div>
+                {errors.identifier && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    {errors.identifier}
+                  </p>
+                )}
               </div>
-            ))}
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Password <span className="text-rose-500">*</span>
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-indigo-500 absolute left-3.5 top-3.5" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+                    }}
+                    placeholder="Enter your password"
+                    className={`w-full pl-10 pr-10 py-3 rounded-xl border bg-slate-50 text-sm font-medium focus:outline-none focus:bg-white transition-colors ${
+                      errors.password
+                        ? 'border-rose-400 focus:border-rose-500'
+                        : 'border-slate-200 focus:border-indigo-500'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">{errors.password}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 disabled:opacity-60 transition-all inline-flex items-center justify-center gap-2"
+              >
+                {loading ? 'Signing in...' : 'Sign In'}
+                {!loading && <ArrowRight className="w-4 h-4" />}
+              </button>
+            </form>
+
+            <div className="mt-7 pt-6 border-t border-slate-100 text-center">
+              <p className="text-sm text-slate-600">
+                Don&apos;t have an account yet?{' '}
+                <Link to="/register" className="font-bold text-indigo-600 hover:text-indigo-700">
+                  Create Account
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </div>

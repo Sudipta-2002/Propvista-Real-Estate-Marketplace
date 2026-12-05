@@ -16,7 +16,7 @@ const getSellers = async (req, res, next) => {
 
     const sellers = await User.find(filter)
       .select('-password')
-      .populate('agencyId', 'name companyName email')
+      .populate('agencyId', 'name companyName email agencyCode')
       .sort({ createdAt: -1 });
 
     res.json({

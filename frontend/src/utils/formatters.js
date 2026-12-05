@@ -38,6 +38,20 @@ export const formatPrice = (price, listingType = 'Sale') => {
   return `₹${num.toLocaleString('en-IN')}`;
 };
 
+export const getUserRoleLabel = (user) => {
+  if (!user) return '';
+  if (user.role === 'Individual Agent' && user.agencyId) return 'Sub-Agent';
+  return user.role;
+};
+
+export const getPropertySellerLabel = (property) => {
+  if (!property) return '';
+  if (property.sellerType === 'Individual Agent' && property.sellerId?.agencyId) {
+    return 'Sub-Agent';
+  }
+  return property.sellerType;
+};
+
 export const getRoleBadgeClass = (role) => {
   const map = {
     'Super Admin': 'bg-purple-100 text-purple-800 border-purple-200',
@@ -46,6 +60,7 @@ export const getRoleBadgeClass = (role) => {
     Agency: 'bg-sky-100 text-sky-800 border-sky-200',
     'Channel Partner': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
     'Individual Agent': 'bg-teal-100 text-teal-800 border-teal-200',
+    'Sub-Agent': 'bg-violet-100 text-violet-800 border-violet-200',
     'Individual Owner': 'bg-emerald-100 text-emerald-800 border-emerald-200',
     Buyer: 'bg-rose-100 text-rose-800 border-rose-200',
   };

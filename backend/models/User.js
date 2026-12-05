@@ -68,6 +68,12 @@ const userSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    agencyCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
     companyName: {
       type: String,
       trim: true,

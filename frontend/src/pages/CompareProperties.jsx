@@ -18,7 +18,12 @@ import {
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { MAX_COMPARE, useCompare } from '../context/CompareContext';
-import { formatPrice, getRoleBadgeClass, getStatusBadgeClass } from '../utils/formatters';
+import {
+  formatPrice,
+  getPropertySellerLabel,
+  getRoleBadgeClass,
+  getStatusBadgeClass,
+} from '../utils/formatters';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80';
@@ -452,10 +457,10 @@ export default function CompareProperties() {
                         <div className="flex flex-wrap gap-1.5">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getRoleBadgeClass(
-                              prop.sellerType
+                              getPropertySellerLabel(prop)
                             )}`}
                           >
-                            {prop.sellerType}
+                            {getPropertySellerLabel(prop)}
                           </span>
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(

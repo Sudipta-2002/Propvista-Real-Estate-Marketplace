@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
-import { formatPrice, getRoleBadgeClass, getStatusBadgeClass } from '../utils/formatters';
+import { formatPrice, getRoleBadgeClass, getStatusBadgeClass, getUserRoleLabel } from '../utils/formatters';
 
 export default function AdminPanel() {
   const [searchParams] = useSearchParams();
@@ -287,14 +287,19 @@ export default function AdminPanel() {
                       <td className="py-4 px-4">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-bold border ${getRoleBadgeClass(
-                            seller.role
+                            getUserRoleLabel(seller)
                           )}`}
                         >
-                          {seller.role}
+                          {getUserRoleLabel(seller)}
                         </span>
                         {seller.companyName && (
                           <p className="text-xs font-medium text-slate-600 mt-1">
                             {seller.companyName}
+                          </p>
+                        )}
+                        {seller.agencyCode && (
+                          <p className="text-[11px] font-mono font-semibold text-indigo-600 mt-0.5">
+                            Code: {seller.agencyCode}
                           </p>
                         )}
                       </td>

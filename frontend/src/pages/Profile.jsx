@@ -19,7 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { getRoleBadgeClass, getStatusBadgeClass } from '../utils/formatters';
+import { getRoleBadgeClass, getStatusBadgeClass, getUserRoleLabel } from '../utils/formatters';
 
 export default function Profile() {
   const { user, refreshUser, updateUserSession } = useAuth();
@@ -154,7 +154,7 @@ export default function Profile() {
                   {user?.name}
                 </h1>
                 <p className="text-xs font-semibold text-slate-500">
-                  {form.designation || user?.role}
+                  {form.designation || getUserRoleLabel(user)}
                   {form.companyName ? ` • ${form.companyName}` : ''}
                 </p>
               </div>
@@ -163,11 +163,16 @@ export default function Profile() {
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold border ${getRoleBadgeClass(
-                  user?.role
+                  getUserRoleLabel(user)
                 )}`}
               >
-                {user?.role}
+                {getUserRoleLabel(user)}
               </span>
+              {user?.agencyCode && (
+                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Agency Code: {user.agencyCode}
+                </span>
+              )}
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
                   user?.approvalStatus

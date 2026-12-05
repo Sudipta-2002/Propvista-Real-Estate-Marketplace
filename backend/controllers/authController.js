@@ -24,6 +24,7 @@ const sanitizeUser = (user) => ({
   approvalStatus: user.approvalStatus,
   rejectionReason: user.rejectionReason || '',
   agencyId: user.agencyId || null,
+  agencyCode: user.agencyCode || '',
   companyName: user.companyName || '',
   profilePicture: user.profilePicture || '',
   designation: user.designation || '',
@@ -36,6 +37,35 @@ const sanitizeUser = (user) => ({
   languages: user.languages || [],
   createdAt: user.createdAt,
 });
+
+const buildDefaultAgencyCode = (userDoc) => {
+  const source = (userDoc.companyName || userDoc.name || 'PV').replace(/[^a-zA-Z]/g, '').toUpperCase();
+  const prefix = (source.slice(0, 3) || 'AGY').padEnd(3, 'X');
+  const suffix = userDoc._id.toString().slice(-4).toUpperCase();
+  return `AG-${prefix}-${suffix}`;
+};
+
+const syncAgencyCodeIfNeeded = async (user) => {
+  if (!user) return;
+  if (user.role === 'Agency' && !user.agencyCode) {
+    user.agencyCode = buildDefaultAgencyCode(user);
+    await user.save();
+  } else if (user.role === 'Individual Agent' && user.agencyId && !user.agencyCode) {
+    const parentAgency =
+      typeof user.agencyId === 'object' && user.agencyId.agencyCode !== undefined
+        ? user.agencyId
+        : await User.findById(user.agencyId);
+    if (parentAgency) {
+      let baseCode = parentAgency.agencyCode;
+      if (!baseCode) {
+        baseCode = buildDefaultAgencyCode(parentAgency);
+        await User.findByIdAndUpdate(parentAgency._id, { agencyCode: baseCode });
+      }
+      user.agencyCode = baseCode;
+      await user.save();
+    }
+  }
+};
 
 const extractLast10Digits = (raw = '') => {
   const digits = String(raw).replace(/\D/g, '');
@@ -182,7 +212,7 @@ const login = async (req, res, next) => {
 
     const user = await User.findOne(query)
       .select('+password')
-      .populate('agencyId', 'name companyName email');
+      .populate('agencyId', 'name companyName email agencyCode');
 
     if (!user) {
       return res.status(401).json({
@@ -198,6 +228,8 @@ const login = async (req, res, next) => {
         message: 'Invalid password',
       });
     }
+
+    await syncAgencyCodeIfNeeded(user);
 
     const token = generateToken(user);
 
@@ -219,7 +251,11 @@ const login = async (req, res, next) => {
  */
 const getMe = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id).populate('agencyId', 'name companyName email');
+    const user = await User.findById(req.user._id).populate(
+      'agencyId',
+      'name companyName email agencyCode'
+    );
+    await syncAgencyCodeIfNeeded(user);
     res.json({
       success: true,
       user: sanitizeUser(user),
@@ -236,7 +272,10 @@ const getMe = async (req, res, next) => {
  */
 const updateProfile = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id).populate('agencyId', 'name companyName email');
+    const user = await User.findById(req.user._id).populate(
+      'agencyId',
+      'name companyName email agencyCode'
+    );
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }

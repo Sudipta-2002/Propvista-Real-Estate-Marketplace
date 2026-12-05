@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, BedDouble, Bath, Maximize2, Star, ArrowRight, UserCheck, ArrowLeftRight, Check } from 'lucide-react';
-import { formatPrice, getRoleBadgeClass } from '../utils/formatters';
+import { formatPrice, getPropertySellerLabel, getRoleBadgeClass } from '../utils/formatters';
 import { useCompare } from '../context/CompareContext';
 
 const FALLBACK_IMAGE =
@@ -76,10 +76,10 @@ export default function PropertyCard({ property }) {
         <div className="absolute top-3 right-3">
           <span
             className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm ${getRoleBadgeClass(
-              property.sellerType
+              getPropertySellerLabel(property)
             )}`}
           >
-            {property.sellerType}
+            {getPropertySellerLabel(property)}
           </span>
         </div>
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
+import { getUserRoleLabel } from '../utils/formatters';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -100,7 +101,7 @@ export default function Navbar() {
               <>
                 <Link
                   to="/profile"
-                  title={`${user.name} (${user.role}) — View Profile`}
+                  title={`${user.name} (${getUserRoleLabel(user)}) — View Profile`}
                   aria-label="View Profile"
                   className="relative w-10 h-10 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 transition-all hover:scale-105 shadow-sm"
                 >

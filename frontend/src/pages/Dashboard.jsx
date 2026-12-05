@@ -9,12 +9,17 @@ import {
   ClipboardList,
   Columns3,
   Compass,
+  Copy,
   ExternalLink,
   ImagePlus,
+  KeyRound,
   LayoutDashboard,
+  Mail,
   MessageSquare,
   MoreVertical,
+  Phone,
   Plus,
+  Search,
   Send,
   ShieldCheck,
   Star,
@@ -62,6 +67,9 @@ export default function Dashboard() {
   const [visits, setVisits] = useState([]);
   const [myReviews, setMyReviews] = useState([]);
   const [subAgents, setSubAgents] = useState([]);
+  const [agencyCode, setAgencyCode] = useState('');
+  const [agentSearch, setAgentSearch] = useState('');
+  const [agentViewMode, setAgentViewMode] = useState('cards'); // 'cards' | 'table'
   const [loading, setLoading] = useState(true);
   const [visitConflictAlert, setVisitConflictAlert] = useState('');
   const [enquiriesSeenAt, setEnquiriesSeenAt] = useState(0);
@@ -98,6 +106,7 @@ export default function Dashboard() {
     name: '',
     email: '',
     phone: '',
+    agencyCode: '',
     password: '',
   });
   const [creatingAgent, setCreatingAgent] = useState(false);
@@ -153,7 +162,13 @@ export default function Dashboard() {
         idx++;
       }
       if (isAgency && user?.approvalStatus === 'Approved' && results[idx]) {
+        const fetchedCode = results[idx].data.agencyCode || user?.agencyCode || '';
+        setAgencyCode(fetchedCode);
         setSubAgents(results[idx].data.agents || []);
+        setAgentForm((prev) => ({
+          ...prev,
+          agencyCode: prev.agencyCode || fetchedCode,
+        }));
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to load dashboard data');
@@ -342,13 +357,25 @@ export default function Dashboard() {
     try {
       const { data } = await api.post('/agency/agents', agentForm);
       toast.success(data.message);
-      setAgentForm({ name: '', email: '', phone: '', password: '' });
+      setAgentForm({
+        name: '',
+        email: '',
+        phone: '',
+        agencyCode: agencyCode || user?.agencyCode || '',
+        password: '',
+      });
       loadDashboardData();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to add sub-agent');
     } finally {
       setCreatingAgent(false);
     }
+  };
+
+  const handleCopyCode = (code) => {
+    if (!code) return;
+    navigator.clipboard?.writeText(code);
+    toast.success(`Copied Agency Code: ${code}`);
   };
 
   const handleAssignProperty = async (propertyId, agentId) => {
@@ -449,7 +476,7 @@ export default function Dashboard() {
       : []),
     { id: 'visits', label: 'Site Visits', icon: CalendarCheck },
     ...(isBuyer ? [{ id: 'reviews', label: 'My Reviews', icon: Star }] : []),
-    ...(isAgency ? [{ id: 'team', label: 'My Agents', icon: Users }] : []),
+    ...(isAgency ? [{ id: 'team', label: 'Sub-Agents', icon: Users }] : []),
   ];
 
   const kpiCards = () => {
@@ -678,11 +705,16 @@ export default function Dashboard() {
                   </p>
                   <span
                     className={`inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                      user?.role
+                      isSubAgent ? 'Sub-Agent' : user?.role
                     )}`}
                   >
                     {isSubAgent ? 'Sub-Agent' : user?.role}
                   </span>
+                  {isSubAgent && user?.agencyCode && (
+                    <span className="block text-[10px] font-mono font-semibold text-indigo-600 mt-0.5 truncate">
+                      Code: {user.agencyCode}
+                    </span>
+                  )}
                 </div>
               </Link>
 
@@ -2143,108 +2175,414 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* AGENCY TEAM TAB */}
-          {activeTab === 'team' && isAgency && (
-            <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
-                <h2 className="font-heading text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1">
-                  <UserPlus className="w-5 h-5 text-indigo-600" />
-                  Add Agency Sub-Agent
-                </h2>
-                <p className="text-xs text-slate-500 mb-4">
-                  Create sub-agents under your agency to assign properties and leads directly to
-                  them.
-                </p>
+          {/* AGENCY SUB-AGENTS TAB */}
+          {activeTab === 'team' && isAgency && (() => {
+            const effectiveAgencyCode = agencyCode || user?.agencyCode || '';
+            const totalAssignedProps = subAgents.reduce(
+              (sum, a) => sum + (a.assignedPropertiesCount || 0),
+              0
+            );
+            const totalAssignedLeads = subAgents.reduce(
+              (sum, a) => sum + (a.assignedLeadsCount || 0),
+              0
+            );
+            const q = agentSearch.trim().toLowerCase();
+            const filteredSubAgents = subAgents.filter((agent) => {
+              if (!q) return true;
+              return (
+                agent.name?.toLowerCase().includes(q) ||
+                agent.email?.toLowerCase().includes(q) ||
+                agent.phone?.toLowerCase().includes(q) ||
+                agent.agencyCode?.toLowerCase().includes(q)
+              );
+            });
 
-                <form
-                  onSubmit={handleCreateSubAgent}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-                >
-                  <input
-                    type="text"
-                    required
-                    placeholder="Agent Name"
-                    value={agentForm.name}
-                    onChange={(e) => setAgentForm({ ...agentForm, name: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
-                  />
-                  <input
-                    type="email"
-                    required
-                    placeholder="Email Address"
-                    value={agentForm.email}
-                    onChange={(e) => setAgentForm({ ...agentForm, email: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
-                  />
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    required
-                    placeholder="10-digit Phone"
-                    value={agentForm.phone}
-                    onChange={(e) =>
-                      setAgentForm({
-                        ...agentForm,
-                        phone: e.target.value.replace(/\D/g, '').slice(0, 10),
-                      })
-                    }
-                    className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
-                  />
-                  <div className="flex gap-2">
-                    <input
-                      type="password"
-                      minLength={6}
-                      required
-                      placeholder="Password (min 6)"
-                      value={agentForm.password}
-                      onChange={(e) => setAgentForm({ ...agentForm, password: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm"
-                    />
-                    <button
-                      type="submit"
-                      disabled={creatingAgent || user.approvalStatus !== 'Approved'}
-                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 disabled:opacity-50"
-                    >
-                      {creatingAgent ? '...' : 'Add'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
-                <h3 className="font-heading text-base font-extrabold text-slate-900 mb-4">
-                  Active Agency Sub-Agents ({subAgents.length})
-                </h3>
-                {subAgents.length === 0 ? (
-                  <p className="text-sm text-slate-500">No sub-agents added yet.</p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {subAgents.map((agent) => (
-                      <div
-                        key={agent._id}
-                        className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="text-sm font-bold text-slate-900">{agent.name}</p>
-                          <p className="text-xs text-slate-500">{agent.email}</p>
-                          <p className="text-xs text-slate-500">{agent.phone}</p>
-                        </div>
-                        <div className="text-right text-xs font-bold">
-                          <span className="block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 mb-1">
-                            {agent.assignedPropertiesCount} Properties
+            return (
+              <div className="space-y-6">
+                {/* Luxury Agency Code & Team Summary Hero */}
+                <div className="bg-gradient-to-br from-[#1E1B4B] via-indigo-950 to-indigo-900 text-white rounded-3xl p-6 shadow-md border border-indigo-800/60">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="space-y-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                        <Users className="w-3.5 h-3.5" />
+                        Sub-Agency Management
+                      </span>
+                      <h2 className="font-heading text-xl sm:text-2xl font-extrabold">
+                        {user?.companyName || user?.name} — Sub-Agent Team
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-xs text-indigo-200">Official Agency Code:</span>
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/15 border border-white/20">
+                          <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                          <span className="font-mono text-sm font-extrabold tracking-wider text-white">
+                            {effectiveAgencyCode || 'Generating...'}
                           </span>
-                          <span className="block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">
-                            {agent.assignedLeadsCount} Leads
-                          </span>
+                          {effectiveAgencyCode && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(effectiveAgencyCode)}
+                              className="p-1 rounded-lg hover:bg-white/20 text-indigo-100 hover:text-white transition-colors"
+                              title="Copy Agency Code"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
-                    ))}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3 shrink-0">
+                      <div className="px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-center">
+                        <p className="font-heading text-2xl font-extrabold text-white">
+                          {subAgents.length}
+                        </p>
+                        <p className="text-[11px] font-semibold text-indigo-200">Sub-Agents</p>
+                      </div>
+                      <div className="px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-center">
+                        <p className="font-heading text-2xl font-extrabold text-amber-300">
+                          {totalAssignedProps}
+                        </p>
+                        <p className="text-[11px] font-semibold text-indigo-200">Total Properties</p>
+                      </div>
+                      <div className="px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-center">
+                        <p className="font-heading text-2xl font-extrabold text-emerald-300">
+                          {totalAssignedLeads}
+                        </p>
+                        <p className="text-[11px] font-semibold text-indigo-200">Assigned Leads</p>
+                      </div>
+                    </div>
                   </div>
-                )}
+                </div>
+
+                {/* Add Sub-Agent Card */}
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                      <h3 className="font-heading text-lg font-extrabold text-[#1E1B4B] flex items-center gap-2">
+                        <UserPlus className="w-5 h-5 text-indigo-600" />
+                        Add Agency Sub-Agent
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Added members are onboarded under the{' '}
+                        <span className="font-bold text-violet-700">Sub-Agent</span> category with
+                        an assigned Agency Code.
+                      </p>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={handleCreateSubAgent}
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+                  >
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g., Rahul Sharma"
+                        value={agentForm.name}
+                        onChange={(e) => setAgentForm({ ...agentForm, name: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="agent@agency.com"
+                        value={agentForm.email}
+                        onChange={(e) => setAgentForm({ ...agentForm, email: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        10-Digit Phone *
+                      </label>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        required
+                        placeholder="9876543210"
+                        value={agentForm.phone}
+                        onChange={(e) =>
+                          setAgentForm({
+                            ...agentForm,
+                            phone: e.target.value.replace(/\D/g, '').slice(0, 10),
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Agency Code *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder={effectiveAgencyCode || 'AG-CODE-01'}
+                        value={agentForm.agencyCode}
+                        onChange={(e) =>
+                          setAgentForm({
+                            ...agentForm,
+                            agencyCode: e.target.value.toUpperCase(),
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-mono font-bold text-indigo-800 uppercase focus:outline-none focus:bg-white focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Password *
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="password"
+                          minLength={6}
+                          required
+                          placeholder="Min 6 chars"
+                          value={agentForm.password}
+                          onChange={(e) => setAgentForm({ ...agentForm, password: e.target.value })}
+                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:outline-none focus:bg-white focus:border-indigo-500"
+                        />
+                        <button
+                          type="submit"
+                          disabled={creatingAgent || user.approvalStatus !== 'Approved'}
+                          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 shadow-sm disabled:opacity-50 transition-colors"
+                        >
+                          {creatingAgent ? '...' : 'Add'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                {/* Sub-Agency Directory List */}
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-heading text-lg font-extrabold text-[#1E1B4B]">
+                        Sub-Agency Members ({filteredSubAgents.length})
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Complete directory of Sub-Agents with contact details, Agency Code, and property portfolio counts.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="relative flex-1 sm:w-64">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={agentSearch}
+                          onChange={(e) => setAgentSearch(e.target.value)}
+                          placeholder="Search name, phone, email, code..."
+                          className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:bg-white focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                        <button
+                          type="button"
+                          onClick={() => setAgentViewMode('cards')}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                            agentViewMode === 'cards'
+                              ? 'bg-white text-[#1E1B4B] shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Cards
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAgentViewMode('table')}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                            agentViewMode === 'table'
+                              ? 'bg-white text-[#1E1B4B] shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Table
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {filteredSubAgents.length === 0 ? (
+                    <div className="py-12 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                      <Users className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p className="text-sm font-semibold text-slate-600">
+                        {subAgents.length === 0
+                          ? 'No sub-agents added to your agency yet.'
+                          : 'No sub-agents match your search.'}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Use the form above to onboard sub-agents with an Agency Code.
+                      </p>
+                    </div>
+                  ) : agentViewMode === 'cards' ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                      {filteredSubAgents.map((agent) => (
+                        <div
+                          key={agent._id}
+                          className="group rounded-2xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/60 p-5 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all space-y-4"
+                        >
+                          {/* Top Profile Row */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              {agent.profilePicture ? (
+                                <img
+                                  src={agent.profilePicture}
+                                  alt={agent.name}
+                                  className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
+                                />
+                              ) : (
+                                <div className="w-11 h-11 rounded-2xl bg-[#1E1B4B] text-white font-heading font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">
+                                  {agent.name?.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <h4 className="font-heading text-sm font-extrabold text-[#1E1B4B] truncate">
+                                  {agent.name}
+                                </h4>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getRoleBadgeClass(
+                                      'Sub-Agent'
+                                    )}`}
+                                  >
+                                    Sub-Agent
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    {agent.approvalStatus}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Agency Code Pill */}
+                          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200/70">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                              <span className="text-[11px] font-semibold text-indigo-700">
+                                Agency Code:
+                              </span>
+                              <span className="font-mono text-xs font-extrabold text-[#1E1B4B] truncate">
+                                {agent.agencyCode || effectiveAgencyCode}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyCode(agent.agencyCode || effectiveAgencyCode)
+                              }
+                              className="p-1 rounded-lg hover:bg-indigo-100 text-indigo-600 transition-colors shrink-0"
+                              title="Copy Agency Code"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Contact Details */}
+                          <div className="space-y-1.5 text-xs text-slate-600">
+                            <p className="flex items-center gap-2">
+                              <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              <span className="font-semibold text-slate-800">{agent.phone}</span>
+                            </p>
+                            <p className="flex items-center gap-2 min-w-0">
+                              <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                              <span className="truncate">{agent.email}</span>
+                            </p>
+                          </div>
+
+                          {/* Bottom Metrics Row */}
+                          <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-200/80">
+                            <div className="px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100 text-center">
+                              <p className="font-heading text-lg font-extrabold text-[#1E1B4B]">
+                                {agent.assignedPropertiesCount || 0}
+                              </p>
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+                                Total Properties
+                              </p>
+                            </div>
+                            <div className="px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-100 text-center">
+                              <p className="font-heading text-lg font-extrabold text-emerald-800">
+                                {agent.assignedLeadsCount || 0}
+                              </p>
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                                Active Leads
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                      <table className="w-full text-left border-collapse min-w-[680px]">
+                        <thead>
+                          <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th className="py-3.5 px-4">Sub-Agent</th>
+                            <th className="py-3.5 px-4">Category</th>
+                            <th className="py-3.5 px-4">Agency Code</th>
+                            <th className="py-3.5 px-4">Phone</th>
+                            <th className="py-3.5 px-4">Email</th>
+                            <th className="py-3.5 px-4 text-right">Total Properties</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+                          {filteredSubAgents.map((agent) => (
+                            <tr key={agent._id} className="hover:bg-slate-50/80">
+                              <td className="py-3.5 px-4 font-bold text-[#1E1B4B]">
+                                {agent.name}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <span
+                                  className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getRoleBadgeClass(
+                                    'Sub-Agent'
+                                  )}`}
+                                >
+                                  Sub-Agent
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopyCode(agent.agencyCode || effectiveAgencyCode)
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold hover:bg-indigo-100 transition-colors"
+                                  title="Click to copy"
+                                >
+                                  {agent.agencyCode || effectiveAgencyCode}
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                              </td>
+                              <td className="py-3.5 px-4 font-medium text-slate-700">
+                                {agent.phone}
+                              </td>
+                              <td className="py-3.5 px-4 text-slate-600">{agent.email}</td>
+                              <td className="py-3.5 px-4 text-right font-extrabold text-indigo-700">
+                                {agent.assignedPropertiesCount || 0}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </section>
       </div>
     </div>

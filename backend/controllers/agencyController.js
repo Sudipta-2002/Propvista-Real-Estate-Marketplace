@@ -3,6 +3,23 @@ const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
 const { SiteVisit } = require('../models/SiteVisit');
 
+const buildDefaultAgencyCode = (agencyUser) => {
+  const source = (agencyUser.companyName || agencyUser.name || 'PV')
+    .replace(/[^a-zA-Z]/g, '')
+    .toUpperCase();
+  const prefix = (source.slice(0, 3) || 'AGY').padEnd(3, 'X');
+  const suffix = agencyUser._id.toString().slice(-4).toUpperCase();
+  return `AG-${prefix}-${suffix}`;
+};
+
+const ensureAgencyCode = async (agencyUser) => {
+  if (agencyUser.agencyCode) return agencyUser.agencyCode;
+  const generated = buildDefaultAgencyCode(agencyUser);
+  await User.findByIdAndUpdate(agencyUser._id, { agencyCode: generated });
+  agencyUser.agencyCode = generated;
+  return generated;
+};
+
 /**
  * @desc    List all sub-agents belonging to the authenticated Agency
  * @route   GET /api/agency/agents
@@ -10,6 +27,8 @@ const { SiteVisit } = require('../models/SiteVisit');
  */
 const getSubAgents = async (req, res, next) => {
   try {
+    const baseAgencyCode = await ensureAgencyCode(req.user);
+
     const agents = await User.find({
       agencyId: req.user._id,
       role: 'Individual Agent',
@@ -19,12 +38,23 @@ const getSubAgents = async (req, res, next) => {
 
     const enrichedAgents = await Promise.all(
       agents.map(async (agent) => {
+        let code = agent.agencyCode;
+        if (!code) {
+          code = baseAgencyCode;
+          await User.findByIdAndUpdate(agent._id, { agencyCode: code });
+        }
+
         const [assignedProperties, assignedLeads] = await Promise.all([
-          Property.countDocuments({ assignedAgentId: agent._id }),
+          Property.countDocuments({
+            $or: [{ assignedAgentId: agent._id }, { sellerId: agent._id }],
+          }),
           Lead.countDocuments({ assignedAgentId: agent._id }),
         ]);
+
         return {
           ...agent.toObject(),
+          category: 'Sub-Agent',
+          agencyCode: code,
           assignedPropertiesCount: assignedProperties,
           assignedLeadsCount: assignedLeads,
         };
@@ -33,6 +63,7 @@ const getSubAgents = async (req, res, next) => {
 
     res.json({
       success: true,
+      agencyCode: baseAgencyCode,
       count: enrichedAgents.length,
       agents: enrichedAgents,
     });
@@ -48,7 +79,7 @@ const getSubAgents = async (req, res, next) => {
  */
 const createSubAgent = async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone, agencyCode } = req.body;
 
     if (!name || !email || !password || !phone) {
       return res.status(400).json({
@@ -80,6 +111,10 @@ const createSubAgent = async (req, res, next) => {
       });
     }
 
+    const baseAgencyCode = await ensureAgencyCode(req.user);
+    const resolvedAgencyCode =
+      (agencyCode && String(agencyCode).trim().toUpperCase()) || baseAgencyCode;
+
     const agent = await User.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
@@ -88,20 +123,23 @@ const createSubAgent = async (req, res, next) => {
       role: 'Individual Agent',
       approvalStatus: 'Approved', // Approved under the verified Agency
       agencyId: req.user._id,
+      agencyCode: resolvedAgencyCode,
       companyName: req.user.companyName || req.user.name,
     });
 
     res.status(201).json({
       success: true,
-      message: `Sub-agent ${agent.name} added to your agency team`,
+      message: `Sub-agent ${agent.name} added under Sub-Agent category (${agent.agencyCode})`,
       agent: {
         _id: agent._id,
         name: agent.name,
         email: agent.email,
         phone: agent.phone,
         role: agent.role,
+        category: 'Sub-Agent',
         approvalStatus: agent.approvalStatus,
         agencyId: agent.agencyId,
+        agencyCode: agent.agencyCode,
         companyName: agent.companyName,
         assignedPropertiesCount: 0,
         assignedLeadsCount: 0,

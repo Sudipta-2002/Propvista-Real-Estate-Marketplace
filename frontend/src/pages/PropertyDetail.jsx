@@ -31,6 +31,7 @@ import { useCompare } from '../context/CompareContext';
 import {
   VISIT_TIME_SLOTS,
   formatPrice,
+  getPropertySellerLabel,
   getRoleBadgeClass,
   getStatusBadgeClass,
 } from '../utils/formatters';
@@ -319,10 +320,10 @@ export default function PropertyDetail() {
           </span>
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold border ${getRoleBadgeClass(
-              property.sellerType
+              getPropertySellerLabel(property)
             )}`}
           >
-            {property.sellerType}
+            {getPropertySellerLabel(property)}
           </span>
         </div>
       </div>

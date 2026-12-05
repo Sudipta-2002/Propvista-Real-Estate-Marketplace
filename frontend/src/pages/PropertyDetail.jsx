@@ -231,7 +231,7 @@ export default function PropertyDetail() {
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Listings
+          Back to Home
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">

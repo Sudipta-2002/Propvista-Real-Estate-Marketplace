@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
-import { getRoleBadgeClass, getStatusBadgeClass } from '../utils/formatters';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -96,46 +95,25 @@ export default function Navbar() {
               <>
                 <Link
                   to="/profile"
-                  title="View & Edit Profile"
-                  className="group flex items-center gap-2.5 bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 hover:border-indigo-300 px-3 py-1.5 rounded-xl transition-all"
+                  title={`${user.name} (${user.role}) — View Profile`}
+                  aria-label="View Profile"
+                  className="relative w-10 h-10 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 transition-all hover:scale-105 shadow-sm"
                 >
                   {user.profilePicture ? (
                     <img
                       src={user.profilePicture}
-                      alt={user.name}
-                      className="w-8 h-8 rounded-full object-cover border border-indigo-200"
+                      alt="Profile"
+                      className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-[#1E1B4B] text-white font-bold text-xs flex items-center justify-center">
-                      {user.name?.charAt(0).toUpperCase()}
-                    </div>
+                    <UserCircle className="w-6 h-6 text-indigo-600" />
                   )}
-                  <div className="leading-tight">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-slate-900 group-hover:text-indigo-700">
-                        {user.name}
-                      </p>
-                      <UserCircle className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform" />
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getRoleBadgeClass(
-                          user.role
-                        )}`}
-                      >
-                        {user.role}
-                      </span>
-                      {user.approvalStatus !== 'Approved' && (
-                        <span
-                          className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getStatusBadgeClass(
-                            user.approvalStatus
-                          )}`}
-                        >
-                          {user.approvalStatus}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  {user.approvalStatus !== 'Approved' && (
+                    <span
+                      title={`Status: ${user.approvalStatus}`}
+                      className="w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white absolute -top-0.5 -right-0.5"
+                    />
+                  )}
                 </Link>
                 <button
                   onClick={handleLogout}
@@ -210,17 +188,23 @@ export default function Navbar() {
                 <Link
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2"
+                  aria-label="View Profile"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold"
                 >
-                  <UserCircle className="w-5 h-5 text-indigo-600" />
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">{user.name}</p>
-                    <p className="text-xs text-slate-500">{user.role}</p>
-                  </div>
+                  {user.profilePicture ? (
+                    <img
+                      src={user.profilePicture}
+                      alt="Profile"
+                      className="w-6 h-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <UserCircle className="w-5 h-5 text-indigo-600" />
+                  )}
+                  Profile
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200"
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200"
                 >
                   Logout
                 </button>

@@ -2,6 +2,7 @@ const express = require('express');
 const {
   getPublicProperties,
   getPropertyById,
+  getRelatedProperties,
   getMyProperties,
   createProperty,
   updateProperty,
@@ -16,6 +17,7 @@ const router = express.Router();
 
 router.get('/', getPublicProperties);
 router.get('/my/listings', protect, authorizeRoles(...SELLER_ROLES), getMyProperties);
+router.get('/:id/related', getRelatedProperties);
 router.get('/:id', getPropertyById);
 
 router.post(

@@ -20,9 +20,17 @@ export default function PropertyCard({ property }) {
     return () => clearInterval(timer);
   }, [hasMultiple, paused, images.length]);
 
+  const handleCardClick = () => {
+    if (window.location.pathname === '/') {
+      sessionStorage.setItem('home_scroll_y', String(window.scrollY));
+      sessionStorage.setItem('home_should_restore', '1');
+    }
+  };
+
   return (
     <Link
       to={`/properties/${property._id}`}
+      onClick={handleCardClick}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"

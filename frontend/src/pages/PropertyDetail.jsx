@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import PropertyCard from '../components/PropertyCard';
 import { useAuth } from '../context/AuthContext';
 import {
   VISIT_TIME_SLOTS,
@@ -37,6 +38,7 @@ export default function PropertyDetail() {
 
   const [property, setProperty] = useState(null);
   const [reviews, setReviews] = useState([]);
+  const [relatedProperties, setRelatedProperties] = useState([]);
   const [eligibility, setEligibility] = useState({
     canReview: false,
     hasCompletedVisit: false,
@@ -71,12 +73,14 @@ export default function PropertyDetail() {
   const loadPropertyDetails = async () => {
     setLoading(true);
     try {
-      const [propRes, revRes] = await Promise.all([
+      const [propRes, revRes, relRes] = await Promise.all([
         api.get(`/properties/${id}`),
         api.get(`/reviews/property/${id}`),
+        api.get(`/properties/${id}/related`).catch(() => ({ data: { properties: [] } })),
       ]);
       setProperty(propRes.data.property);
       setReviews(revRes.data.reviews || []);
+      setRelatedProperties(relRes.data.properties || []);
       setInquiry((prev) => ({
         ...prev,
         budget: prev.budget || String(propRes.data.property.price || ''),
@@ -100,6 +104,8 @@ export default function PropertyDetail() {
   };
 
   useEffect(() => {
+    setActiveSlide(0);
+    setModalImageIdx(null);
     loadPropertyDetails();
   }, [id, user?._id]);
 
@@ -858,6 +864,31 @@ export default function PropertyDetail() {
           )}
         </div>
       </div>
+
+      {/* Related & Recommended Properties */}
+      {relatedProperties.length > 0 && (
+        <section className="pt-8 border-t border-slate-200 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-2">
+                Curated Suggestions
+              </span>
+              <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-[#1E1B4B]">
+                Similar &amp; Recommended Properties
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Verified listings matching your preferences or trending across PropVista.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {relatedProperties.map((item) => (
+              <PropertyCard key={item._id} property={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Full-Screen Lightbox Gallery Modal (!mt-0 avoids space-y-8 top gap) */}
       {modalImageIdx !== null && (

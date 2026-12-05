@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
@@ -21,10 +21,19 @@ const HIDE_FOOTER_PATHS = ['/login', '/register', '/forgot-password', '/dashboar
 
 function AppShell() {
   const { pathname } = useLocation();
+  const prevPathRef = useRef(pathname);
   const showFooter = !HIDE_FOOTER_PATHS.includes(pathname);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const returningFromProperty =
+      pathname === '/' &&
+      (prevPathRef.current.startsWith('/properties/') ||
+        sessionStorage.getItem('home_should_restore') === '1');
+
+    if (!returningFromProperty) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    prevPathRef.current = pathname;
   }, [pathname]);
 
   return (

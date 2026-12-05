@@ -31,7 +31,19 @@ const INITIAL_FILTERS = {
 };
 
 export default function Home() {
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const getInitialFilters = () => {
+    if (sessionStorage.getItem('home_should_restore') === '1') {
+      try {
+        const saved = sessionStorage.getItem('home_filters');
+        if (saved) return { ...INITIAL_FILTERS, ...JSON.parse(saved) };
+      } catch {
+        // Fallback to defaults if sessionStorage contains invalid JSON
+      }
+    }
+    return INITIAL_FILTERS;
+  };
+
+  const [filters, setFilters] = useState(getInitialFilters);
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -61,12 +73,27 @@ export default function Home() {
   };
 
   useEffect(() => {
-    fetchProperties(INITIAL_FILTERS, false);
+    fetchProperties(filters, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Restore exact scroll position after listings render when returning from a property view
+  useEffect(() => {
+    if (!loading && sessionStorage.getItem('home_should_restore') === '1') {
+      const savedY = Number(sessionStorage.getItem('home_scroll_y') || 0);
+      sessionStorage.removeItem('home_should_restore');
+      if (savedY > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, behavior: 'instant' });
+        });
+      }
+    }
+  }, [loading]);
 
   const handleFilterChange = (key, value, autoFetch = true) => {
     const updated = { ...filters, [key]: value };
     setFilters(updated);
+    sessionStorage.setItem('home_filters', JSON.stringify(updated));
     if (autoFetch) {
       fetchProperties(updated, true);
     }
@@ -74,11 +101,13 @@ export default function Home() {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    sessionStorage.setItem('home_filters', JSON.stringify(filters));
     fetchProperties(filters, true);
   };
 
   const handleReset = () => {
     setFilters(INITIAL_FILTERS);
+    sessionStorage.removeItem('home_filters');
     fetchProperties(INITIAL_FILTERS, false);
   };
 

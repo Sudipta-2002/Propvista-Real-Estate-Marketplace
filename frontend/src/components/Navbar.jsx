@@ -27,6 +27,11 @@ export default function Navbar() {
     navigate('/');
   };
 
+  const clearHomeScroll = () => {
+    sessionStorage.removeItem('home_scroll_y');
+    sessionStorage.removeItem('home_should_restore');
+  };
+
   const isAdmin = user && ['Admin', 'Super Admin'].includes(user.role);
 
   const navLinkClass = ({ isActive }) =>
@@ -41,7 +46,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-[72px]">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to="/" onClick={clearHomeScroll} className="flex items-center gap-3 group">
             <img
               src={logo}
               alt="PropVista Logo"
@@ -59,7 +64,7 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
-            <NavLink to="/" end className={navLinkClass}>
+            <NavLink to="/" end onClick={clearHomeScroll} className={navLinkClass}>
               <HomeIcon className="w-4 h-4" />
               Home
             </NavLink>
@@ -148,7 +153,15 @@ export default function Navbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-1.5 shadow-xl">
-          <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navLinkClass}>
+          <NavLink
+            to="/"
+            end
+            onClick={() => {
+              clearHomeScroll();
+              setMobileOpen(false);
+            }}
+            className={navLinkClass}
+          >
             <HomeIcon className="w-4 h-4" />
             Home
           </NavLink>

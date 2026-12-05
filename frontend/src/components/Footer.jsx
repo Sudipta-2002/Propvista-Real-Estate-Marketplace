@@ -3,13 +3,18 @@ import { Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import logo from '../assets/logo.png';
 
 export default function Footer() {
+  const clearHomeScroll = () => {
+    sessionStorage.removeItem('home_scroll_y');
+    sessionStorage.removeItem('home_should_restore');
+  };
+
   return (
     <footer className="bg-[#1E1B4B] text-white mt-16 border-t border-indigo-900/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand Summary */}
           <div className="space-y-4">
-            <Link to="/" className="inline-flex items-center gap-3">
+            <Link to="/" onClick={clearHomeScroll} className="inline-flex items-center gap-3">
               <img
                 src={logo}
                 alt="PropVista Logo"
@@ -41,7 +46,7 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm font-medium text-indigo-100">
               <li>
-                <Link to="/" className="hover:text-amber-300 transition-colors">
+                <Link to="/" onClick={clearHomeScroll} className="hover:text-amber-300 transition-colors">
                   Home
                 </Link>
               </li>
@@ -70,12 +75,12 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm font-medium text-indigo-100">
               <li>
-                <Link to="/" className="hover:text-amber-300 transition-colors">
+                <Link to="/" onClick={clearHomeScroll} className="hover:text-amber-300 transition-colors">
                   Residential Flats &amp; Villas
                 </Link>
               </li>
               <li>
-                <Link to="/" className="hover:text-amber-300 transition-colors">
+                <Link to="/" onClick={clearHomeScroll} className="hover:text-amber-300 transition-colors">
                   Commercial Offices &amp; Shops
                 </Link>
               </li>

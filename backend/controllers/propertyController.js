@@ -441,9 +441,76 @@ const deleteProperty = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Get randomized related/recommended approved properties (never blank if others exist)
+ * @route   GET /api/properties/:id/related
+ * @access  Public
+ */
+const getRelatedProperties = async (req, res, next) => {
+  try {
+    const current = await Property.findById(req.params.id).select(
+      'category propertyType listingType location'
+    );
+
+    const candidates = await Property.find({
+      _id: { $ne: req.params.id },
+      approvalStatus: 'Approved',
+    })
+      .populate('sellerId', 'name email phone role companyName')
+      .populate('agencyId', 'name companyName')
+      .populate('assignedAgentId', 'name email phone');
+
+    const shuffle = (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    if (!current) {
+      const randomFallback = shuffle(candidates).slice(0, 3);
+      return res.json({
+        success: true,
+        count: randomFallback.length,
+        properties: randomFallback,
+      });
+    }
+
+    const currentCity = (current.location?.city || '').toLowerCase();
+
+    // Separate matching/similar vs other approved properties, shuffle both for random variety
+    const scored = shuffle(candidates).sort((a, b) => {
+      const score = (p) => {
+        let s = 0;
+        if (p.category === current.category) s += 3;
+        if (p.propertyType === current.propertyType) s += 2;
+        if ((p.location?.city || '').toLowerCase() === currentCity && currentCity) s += 2;
+        if (p.listingType === current.listingType) s += 1;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+
+    // Pick randomly among top pool so repeated visits show fresh suggestions while prioritizing relevance
+    const topPool = scored.slice(0, Math.min(scored.length, 6));
+    const selected = shuffle(topPool).slice(0, 3);
+
+    res.json({
+      success: true,
+      count: selected.length,
+      properties: selected,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getPublicProperties,
   getPropertyById,
+  getRelatedProperties,
   getMyProperties,
   createProperty,
   updateProperty,

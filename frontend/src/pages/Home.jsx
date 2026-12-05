@@ -117,7 +117,7 @@ export default function Home() {
     if (heroPaused) return undefined;
     const timer = setInterval(() => {
       setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4000);
+    }, 2000);
     return () => clearInterval(timer);
   }, [heroPaused]);
 
@@ -292,7 +292,7 @@ export default function Home() {
       >
         {/* Auto-Scrolling Bright Colorful Building Carousel */}
         <div
-          className="absolute inset-0 flex h-full w-full transition-transform duration-700 ease-in-out"
+          className="absolute inset-0 flex h-full w-full transition-transform duration-500 ease-out"
           style={{ transform: `translateX(-${heroSlide * 100}%)` }}
         >
           {HERO_SLIDES.map((slide, idx) => (

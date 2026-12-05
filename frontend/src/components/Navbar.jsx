@@ -44,12 +44,12 @@ export default function Navbar() {
   const navLinkClass = ({ isActive }) =>
     `px-3.5 py-2 rounded-xl text-sm transition-all flex items-center gap-1.5 ${
       isActive
-        ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200/80'
-        : 'font-medium text-slate-600 hover:text-indigo-950 hover:bg-slate-100/80'
+        ? 'bg-white/15 text-amber-300 font-semibold ring-1 ring-white/25 shadow-sm'
+        : 'font-medium text-indigo-100/90 hover:text-white hover:bg-white/10'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+    <header className="sticky top-0 z-50 bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-indigo-800 border-b border-indigo-900/60 shadow-lg text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-[72px]">
           {/* Logo */}
@@ -57,13 +57,13 @@ export default function Navbar() {
             <img
               src={logo}
               alt="PropVista Logo"
-              className="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200 bg-white group-hover:scale-105 transition-transform"
+              className="w-10 h-10 rounded-xl object-cover shadow-md border border-white/25 bg-white group-hover:scale-105 transition-transform"
             />
             <div>
-              <span className="font-heading text-xl font-extrabold tracking-tight text-[#1E1B4B]">
-                Prop<span className="text-indigo-600">Vista</span>
+              <span className="font-heading text-xl font-extrabold tracking-tight text-white">
+                Prop<span className="text-amber-400">Vista</span>
               </span>
-              <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-widest text-slate-400 -mt-1">
+              <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-widest text-indigo-200 -mt-1">
                 Luxury &amp; Verified Realty
               </span>
             </div>
@@ -109,7 +109,7 @@ export default function Navbar() {
                 onMouseEnter={() => prefetchAdminBundle(api, user)}
                 className={navLinkClass}
               >
-                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                <ShieldCheck className="w-4 h-4 text-amber-300" />
                 Admin Panel
               </NavLink>
             )}
@@ -123,7 +123,7 @@ export default function Navbar() {
                   to="/profile"
                   title={`${user.name} (${getUserRoleLabel(user)}) — View Profile`}
                   aria-label="View Profile"
-                  className="relative w-10 h-10 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 transition-all hover:scale-105 shadow-sm"
+                  className="relative w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white transition-all hover:scale-105 shadow-sm"
                 >
                   {user.profilePicture ? (
                     <img
@@ -132,18 +132,18 @@ export default function Navbar() {
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
-                    <UserCircle className="w-6 h-6 text-indigo-600" />
+                    <UserCircle className="w-6 h-6 text-amber-300" />
                   )}
                   {user.approvalStatus !== 'Approved' && (
                     <span
                       title={`Status: ${user.approvalStatus}`}
-                      className="w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white absolute -top-0.5 -right-0.5"
+                      className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#1E1B4B] absolute -top-0.5 -right-0.5"
                     />
                   )}
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-100 bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/35 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Logout
@@ -152,7 +152,7 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm hover:shadow-md transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#1E1B4B] bg-amber-400 hover:bg-amber-300 shadow-md hover:shadow-lg transition-all"
               >
                 <LogIn className="w-4 h-4" />
                 Login
@@ -163,7 +163,7 @@ export default function Navbar() {
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+            className="lg:hidden p-2 rounded-xl text-white hover:bg-white/10 transition-colors"
             aria-label="Toggle Menu"
           >
             {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -173,7 +173,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-1.5 shadow-xl">
+        <div className="lg:hidden bg-[#1E1B4B] border-t border-indigo-800/80 px-4 py-4 space-y-1.5 shadow-xl">
           <NavLink
             to="/"
             end
@@ -205,25 +205,25 @@ export default function Navbar() {
                 Dashboard
               </NavLink>
               <NavLink to="/profile" onClick={() => setMobileOpen(false)} className={navLinkClass}>
-                <UserCircle className="w-4 h-4 text-indigo-600" />
+                <UserCircle className="w-4 h-4 text-amber-300" />
                 My Profile
               </NavLink>
             </>
           )}
           {isAdmin && (
             <NavLink to="/admin" onClick={() => setMobileOpen(false)} className={navLinkClass}>
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4 text-amber-300" />
               Admin Panel
             </NavLink>
           )}
-          <div className="pt-3 mt-2 border-t border-slate-100">
+          <div className="pt-3 mt-2 border-t border-indigo-800/80">
             {user ? (
               <div className="flex items-center justify-between">
                 <Link
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
                   aria-label="View Profile"
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-semibold border border-white/20"
                 >
                   {user.profilePicture ? (
                     <img
@@ -232,13 +232,13 @@ export default function Navbar() {
                       className="w-6 h-6 rounded-full object-cover"
                     />
                   ) : (
-                    <UserCircle className="w-5 h-5 text-indigo-600" />
+                    <UserCircle className="w-5 h-5 text-amber-300" />
                   )}
                   Profile
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200"
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-100 bg-rose-500/25 border border-rose-300/35"
                 >
                   Logout
                 </button>
@@ -247,7 +247,7 @@ export default function Navbar() {
               <Link
                 to="/login"
                 onClick={() => setMobileOpen(false)}
-                className="block w-full text-center py-2.5 rounded-xl bg-indigo-600 text-sm font-semibold text-white shadow-sm"
+                className="block w-full text-center py-2.5 rounded-xl bg-amber-400 text-sm font-bold text-[#1E1B4B] shadow-sm"
               >
                 Login
               </Link>

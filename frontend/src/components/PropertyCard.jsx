@@ -49,8 +49,8 @@ export default function PropertyCard({ property }) {
       onMouseLeave={() => setPaused(false)}
       className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
     >
-      {/* 16:10 Auto-Sliding Image Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+      {/* Auto-Sliding Image Container (Compact height on mobile, 16:10 on sm+) */}
+      <div className="relative h-40 sm:h-auto sm:aspect-[16/10] w-full overflow-hidden bg-slate-100">
         <div
           className="flex h-full w-full transition-transform duration-700 ease-in-out"
           style={{ transform: `translateX(-${slideIndex * 100}%)` }}
@@ -67,12 +67,12 @@ export default function PropertyCard({ property }) {
           ))}
         </div>
 
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-900/10 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-900/10 to-transparent pointer-events-none" />
 
         {/* Top-Left Listing Type Badge */}
-        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+        <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 flex items-center gap-1.5">
           <span
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shadow-sm ${
+            className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold tracking-wide shadow-sm ${
               property.listingType === 'Sale'
                 ? 'bg-slate-950 text-amber-300 border border-slate-700/70'
                 : 'bg-teal-700 text-white'
@@ -80,22 +80,22 @@ export default function PropertyCard({ property }) {
           >
             For {property.listingType}
           </span>
-          <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/95 text-slate-800 shadow-sm">
+          <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-semibold bg-white/95 text-slate-800 shadow-sm">
             {property.propertyType}
           </span>
         </div>
 
         {/* Top-Right Seller Role Badge */}
-        <div className="absolute top-3 right-3">
+        <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3">
           {property.sellerId?.role === 'Channel Partner' ||
           property.sellerType === 'Channel Partner' ? (
-            <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm bg-amber-50 text-amber-800 border-amber-200">
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm bg-amber-50 text-amber-800 border-amber-200">
               Channel Partner
               {property.sellerId?.partnerCode ? ` • ${property.sellerId.partnerCode}` : ''}
             </span>
           ) : (
             <span
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm ${getRoleBadgeClass(
+              className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm ${getRoleBadgeClass(
                 getPropertySellerLabel(property)
               )}`}
             >
@@ -106,7 +106,7 @@ export default function PropertyCard({ property }) {
 
         {/* Slide Indicator Dots (only when >1 image) */}
         {hasMultiple && (
-          <div className="absolute bottom-11 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 bg-slate-950/40 backdrop-blur-sm px-2 py-1 rounded-full">
+          <div className="absolute bottom-9 sm:bottom-11 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 bg-slate-950/40 backdrop-blur-sm px-2 py-1 rounded-full">
             {images.map((_, idx) => (
               <button
                 key={idx}
@@ -126,13 +126,13 @@ export default function PropertyCard({ property }) {
         )}
 
         {/* Bottom Price + Star Rating */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 pointer-events-none">
-          <div className="flex items-baseline gap-2">
-            <p className="font-heading text-xl font-extrabold text-white tracking-tight drop-shadow">
+        <div className="absolute bottom-2.5 sm:bottom-3 left-2.5 sm:left-3 right-2.5 sm:right-3 flex items-end justify-between gap-2 pointer-events-none">
+          <div className="flex items-baseline gap-1.5 sm:gap-2">
+            <p className="font-heading text-lg sm:text-xl font-extrabold text-white tracking-tight drop-shadow">
               {formatPrice(property.price, property.listingType)}
             </p>
             {pricePerSqFt && (
-              <span className="text-[11px] font-semibold text-slate-200 bg-slate-950/55 backdrop-blur-sm px-2 py-0.5 rounded-md">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-200 bg-slate-950/55 backdrop-blur-sm px-1.5 sm:px-2 py-0.5 rounded-md">
                 ₹{pricePerSqFt.toLocaleString('en-IN')}/sq.ft
               </span>
             )}
@@ -148,10 +148,10 @@ export default function PropertyCard({ property }) {
       </div>
 
       {/* Card Body */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
+      <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between space-y-2 sm:space-y-3.5">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">
+            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-teal-700">
               {property.category}
             </span>
             <button
@@ -162,7 +162,7 @@ export default function PropertyCard({ property }) {
                 toggleCompare(property);
               }}
               aria-label={selected ? 'Remove from compare' : 'Select for compare'}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold border transition-all ${
                 selected
                   ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
                   : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700 hover:bg-teal-50/70'
@@ -172,10 +172,10 @@ export default function PropertyCard({ property }) {
               {selected ? 'Selected' : 'Compare'}
             </button>
           </div>
-          <h3 className="font-heading text-base font-bold text-slate-900 line-clamp-1 mt-1 group-hover:text-teal-700 transition-colors">
+          <h3 className="font-heading text-sm sm:text-base font-bold text-slate-900 line-clamp-1 mt-1 group-hover:text-teal-700 transition-colors">
             {property.title}
           </h3>
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+          <p className="mt-1 sm:mt-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-500">
             <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span className="truncate">
               {property.location?.area}, {property.location?.city}
@@ -184,25 +184,25 @@ export default function PropertyCard({ property }) {
         </div>
 
         {/* Key Specs */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 pt-2 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs font-semibold text-slate-600">
           {property.bedrooms > 0 && (
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1">
               <BedDouble className="w-3.5 h-3.5 text-teal-700" />
               {property.bedrooms} Beds
             </span>
           )}
           {property.bathrooms > 0 && (
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1">
               <Bath className="w-3.5 h-3.5 text-teal-600" />
               {property.bathrooms} Baths
             </span>
           )}
           {property.areaSqFt > 0 && (
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1">
               <Maximize2 className="w-3.5 h-3.5 text-amber-600" />
               <span>{property.areaSqFt} sq.ft</span>
               {pricePerSqFt && (
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400">
                   (₹{pricePerSqFt.toLocaleString('en-IN')}/sq.ft)
                 </span>
               )}
@@ -211,7 +211,7 @@ export default function PropertyCard({ property }) {
         </div>
 
         {/* Footer CTA Row */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+        <div className="flex items-center justify-between pt-2 sm:pt-3 border-t border-slate-100">
           <div className="flex items-center gap-1.5 min-w-0">
             <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <span className="text-xs font-medium text-slate-600 truncate">

@@ -110,7 +110,7 @@ export default function Profile() {
       <div className="flex items-center justify-between">
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-teal-700 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Dashboard
@@ -120,13 +120,24 @@ export default function Profile() {
         </span>
       </div>
 
-      {/* Vibrant Profile Header Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="h-28 hero-gradient relative" />
+      {/* Luxury Architectural Profile Header Card */}
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div className="h-36 sm:h-44 relative overflow-hidden bg-slate-950">
+          <img
+            src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85"
+            alt="Luxury modern residential skyline"
+            className="w-full h-full object-cover brightness-105 saturate-115"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/35 to-slate-950/20" />
+          <div className="absolute top-3.5 right-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/55 backdrop-blur-md border border-white/20 text-[11px] font-bold text-amber-300 shadow-sm">
+            <Building2 className="w-3.5 h-3.5 text-teal-300" />
+            PropVista Verified Account
+          </div>
+        </div>
         <div className="px-5 sm:px-6 pb-6 pt-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start sm:items-end gap-4 min-w-0">
-              <div className="relative shrink-0 -mt-14 sm:-mt-16">
+              <div className="relative shrink-0 -mt-14 sm:-mt-16 z-10">
                 {photoPreview ? (
                   <img
                     src={photoPreview}
@@ -134,13 +145,13 @@ export default function Profile() {
                     className="w-24 h-24 rounded-2xl object-cover border-4 border-white shadow-lg bg-white"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-2xl border-4 border-white shadow-lg bg-gradient-to-br from-indigo-600 to-emerald-500 text-white text-3xl font-extrabold flex items-center justify-center">
+                  <div className="w-24 h-24 rounded-2xl border-4 border-white shadow-lg bg-gradient-to-br from-slate-900 via-teal-800 to-teal-600 text-white text-3xl font-extrabold flex items-center justify-center">
                     {user?.name?.charAt(0).toUpperCase() || <UserCircle className="w-10 h-10" />}
                   </div>
                 )}
 
                 <label
-                  className="absolute -bottom-2 -right-2 w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                  className="absolute -bottom-2 -right-2 w-9 h-9 rounded-xl bg-teal-700 hover:bg-teal-800 text-white flex items-center justify-center shadow-md cursor-pointer transition-colors"
                   title="Upload profile picture"
                 >
                   <Camera className="w-4 h-4" />
@@ -172,13 +183,18 @@ export default function Profile() {
               >
                 {getUserRoleLabel(user)}
               </span>
+              {user?.partnerCode && (
+                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                  Partner Code: {user.partnerCode}
+                </span>
+              )}
               {user?.agencyCode && (
-                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-teal-50 text-teal-800 border border-teal-200">
                   Agency Code: {user.agencyCode}
                 </span>
               )}
               {user?.agentId && (
-                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200">
                   Agent ID: {user.agentId}
                 </span>
               )}
@@ -198,7 +214,7 @@ export default function Profile() {
       {/* Profile Form */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6"
+        className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6"
       >
         <div>
           <h2 className="text-lg font-extrabold text-slate-900">
@@ -216,7 +232,7 @@ export default function Profile() {
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-indigo-600" />
+                <Mail className="w-3.5 h-3.5 text-teal-700" />
                 Email Address
               </label>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-full">
@@ -235,7 +251,7 @@ export default function Profile() {
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                <Phone className="w-3.5 h-3.5 text-teal-700" />
                 Phone Number
               </label>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-full">
@@ -264,7 +280,7 @@ export default function Profile() {
               minLength={2}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
             />
           </div>
 
@@ -272,7 +288,7 @@ export default function Profile() {
             <>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  <Briefcase className="w-3.5 h-3.5 inline mr-1 text-indigo-500" />
+                  <Briefcase className="w-3.5 h-3.5 inline mr-1 text-teal-700" />
                   Designation / Professional Title
                 </label>
                 <input
@@ -280,13 +296,13 @@ export default function Profile() {
                   value={form.designation}
                   onChange={(e) => setForm({ ...form, designation: e.target.value })}
                   placeholder="e.g. Senior Property Advisor"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  <Building2 className="w-3.5 h-3.5 inline mr-1 text-sky-500" />
+                  <Building2 className="w-3.5 h-3.5 inline mr-1 text-teal-700" />
                   Company / Agency / Organization
                 </label>
                 <input
@@ -294,13 +310,13 @@ export default function Profile() {
                   value={form.companyName}
                   onChange={(e) => setForm({ ...form, companyName: e.target.value })}
                   placeholder="e.g. Skyline Realty Group"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  <Award className="w-3.5 h-3.5 inline mr-1 text-amber-500" />
+                  <Award className="w-3.5 h-3.5 inline mr-1 text-amber-600" />
                   RERA / License ID (Optional)
                 </label>
                 <input
@@ -308,7 +324,7 @@ export default function Profile() {
                   value={form.reraNumber}
                   onChange={(e) => setForm({ ...form, reraNumber: e.target.value })}
                   placeholder="e.g. WBRERA/A/KOL/2025/00123"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
             </>
@@ -316,7 +332,7 @@ export default function Profile() {
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              <MapPin className="w-3.5 h-3.5 inline mr-1 text-rose-500" />
+              <MapPin className="w-3.5 h-3.5 inline mr-1 text-amber-600" />
               City
             </label>
             <input
@@ -324,7 +340,7 @@ export default function Profile() {
               value={form.city}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
               placeholder="e.g. Kolkata"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
             />
           </div>
 
@@ -339,14 +355,14 @@ export default function Profile() {
                 max="60"
                 value={form.experienceYears}
                 onChange={(e) => setForm({ ...form, experienceYears: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
               />
             </div>
           )}
 
           <div className={isBuyer ? 'sm:col-span-2' : ''}>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              <Languages className="w-3.5 h-3.5 inline mr-1 text-emerald-500" />
+              <Languages className="w-3.5 h-3.5 inline mr-1 text-teal-700" />
               Languages Spoken (comma separated)
             </label>
             <input
@@ -354,7 +370,7 @@ export default function Profile() {
               value={form.languages}
               onChange={(e) => setForm({ ...form, languages: e.target.value })}
               placeholder="e.g. English, Bengali, Hindi"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
             />
           </div>
 
@@ -362,7 +378,7 @@ export default function Profile() {
             <>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  <Globe className="w-3.5 h-3.5 inline mr-1 text-indigo-500" />
+                  <Globe className="w-3.5 h-3.5 inline mr-1 text-teal-700" />
                   Website / LinkedIn URL
                 </label>
                 <input
@@ -370,7 +386,7 @@ export default function Profile() {
                   value={form.website}
                   onChange={(e) => setForm({ ...form, website: e.target.value })}
                   placeholder="https://yourportfolio.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
 
@@ -383,7 +399,7 @@ export default function Profile() {
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   placeholder="Street, Area, PIN"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
             </>
@@ -406,7 +422,7 @@ export default function Profile() {
                   ? 'Write a short bio about yourself or the kind of property you are looking for...'
                   : 'Tell buyers or sellers about your expertise, property focus, or requirements...'
               }
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-teal-600 focus:bg-white"
             />
           </div>
         </div>
@@ -415,7 +431,7 @@ export default function Profile() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-700 hover:to-emerald-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 disabled:opacity-60 transition-all"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-slate-900 via-teal-800 to-teal-700 hover:from-slate-950 hover:to-teal-800 text-white font-bold text-sm shadow-lg shadow-teal-900/15 disabled:opacity-60 transition-all"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Saving Profile...' : 'Save Profile Changes'}

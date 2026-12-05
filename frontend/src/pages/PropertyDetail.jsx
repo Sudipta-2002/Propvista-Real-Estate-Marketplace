@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -47,6 +47,7 @@ import {
 export default function PropertyDetail() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isSelected, toggleCompare, ensureIncludedForCompare } = useCompare();
@@ -1386,13 +1387,15 @@ export default function PropertyDetail() {
               </p>
               <div className="flex gap-2.5 pt-1">
                 <Link
-                  to="/login"
+                  to={`/login?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+                  state={{ from: `${location.pathname}${location.search}` }}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
-                  to="/register"
+                  to={`/register?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`}
+                  state={{ from: `${location.pathname}${location.search}` }}
                   className="flex-1 py-2.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 text-xs font-semibold transition-colors"
                 >
                   Register

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import logo from '../assets/logo.png';
+import { getPostAuthRedirect } from '../components/PublicOnlyRoute';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -64,11 +66,7 @@ export default function Login() {
     try {
       const res = await login(identifier.trim(), password);
       toast.success(`Welcome back, ${res.user.name}!`);
-      if (['Admin', 'Super Admin'].includes(res.user.role)) {
-        navigate('/admin', { replace: true });
-      } else {
-        navigate('/dashboard', { replace: true });
-      }
+      navigate(getPostAuthRedirect(location), { replace: true });
     } catch (error) {
       const msg = error.response?.data?.message || 'Invalid credentials';
       setAuthError(msg);
@@ -264,7 +262,11 @@ export default function Login() {
           <div className="pt-4 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-600">
               New to PropVista?{' '}
-              <Link to="/register" className="font-bold text-indigo-600 hover:text-indigo-700">
+              <Link
+                to={`/register${location.search || ''}`}
+                state={location.state}
+                className="font-bold text-indigo-600 hover:text-indigo-700"
+              >
                 Create Account
               </Link>
             </p>

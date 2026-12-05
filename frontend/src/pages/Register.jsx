@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import logo from '../assets/logo.png';
+import { getPostAuthRedirect } from '../components/PublicOnlyRoute';
 import { useAuth } from '../context/AuthContext';
 import { SELLER_ROLES } from '../utils/formatters';
 
@@ -19,6 +20,7 @@ const REGISTER_ROLES = ['Buyer', ...SELLER_ROLES];
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({
     name: '',
@@ -106,7 +108,7 @@ export default function Register() {
       } else {
         toast.success(res.message);
       }
-      navigate('/dashboard', { replace: true });
+      navigate(getPostAuthRedirect(location), { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Registration failed');
     } finally {
@@ -422,7 +424,11 @@ export default function Register() {
           <div className="pt-4 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-600">
               Already registered?{' '}
-              <Link to="/login" className="font-bold text-indigo-600 hover:text-indigo-700">
+              <Link
+                to={`/login${location.search || ''}`}
+                state={location.state}
+                className="font-bold text-indigo-600 hover:text-indigo-700"
+              >
                 Sign in here
               </Link>
             </p>

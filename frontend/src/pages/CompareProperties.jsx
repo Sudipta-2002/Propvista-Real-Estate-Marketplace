@@ -19,6 +19,7 @@ import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { MAX_COMPARE, useCompare } from '../context/CompareContext';
 import { fetchHomeProperties, getCached } from '../utils/dataCache';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 import {
   formatPrice,
   getPropertySellerLabel,
@@ -55,23 +56,34 @@ export default function CompareProperties() {
   const [pickerSlotIndex, setPickerSlotIndex] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    const fetchCatalog = async () => {
-      if (!cachedCatalog) setLoadingCatalog(true);
-      try {
-        const list = await fetchHomeProperties(api, {});
-        setCatalog(list);
-      } catch (error) {
-        if (!cachedCatalog) {
-          toast.error(error.response?.data?.message || 'Unable to load properties for comparison');
-        }
-      } finally {
-        setLoadingCatalog(false);
+  const refreshCatalog = async () => {
+    try {
+      const list = await fetchHomeProperties(api, {});
+      setCatalog(list);
+    } catch (error) {
+      if (!cachedCatalog) {
+        toast.error(error.response?.data?.message || 'Unable to load properties for comparison');
       }
-    };
-    fetchCatalog();
+    } finally {
+      setLoadingCatalog(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!cachedCatalog) setLoadingCatalog(true);
+    refreshCatalog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useRealtimeEvent(({ type }) => {
+    if (
+      ['property:approval_updated', 'property:updated', 'property:deleted', 'review:created'].includes(
+        type
+      )
+    ) {
+      refreshCatalog();
+    }
+  });
 
   // Hydrate selected items from latest catalog data when available
   const comparedProperties = useMemo(() => {

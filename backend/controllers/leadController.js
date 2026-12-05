@@ -2,6 +2,7 @@ const { Lead, LEAD_STATUSES } = require('../models/Lead');
 const { Property } = require('../models/Property');
 const { User, SELLER_ROLES } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
+const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
 
 const populateLeadQuery = (query) =>
   query
@@ -77,6 +78,26 @@ const createLead = async (req, res, next) => {
     });
 
     const populated = await populateLeadQuery(Lead.findById(lead._id));
+
+    emitRealtimeEvent({
+      type: 'lead:updated',
+      payload: {
+        action: 'created',
+        leadId: lead._id,
+        propertyId,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([
+          req.user._id,
+          property.sellerId,
+          property.agencyId,
+          lead.assignedAgentId,
+          lead.channelPartnerId,
+        ]),
+      ],
+    });
 
     res.status(201).json({
       success: true,
@@ -209,6 +230,27 @@ const updateLeadStatus = async (req, res, next) => {
 
     const updated = await populateLeadQuery(Lead.findById(lead._id));
 
+    emitRealtimeEvent({
+      type: 'lead:updated',
+      payload: {
+        action: 'status',
+        leadId: lead._id,
+        propertyId: lead.propertyId?._id || lead.propertyId,
+        status,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([
+          lead.buyerId,
+          lead.sellerId,
+          lead.propertyId?.agencyId,
+          lead.assignedAgentId,
+          lead.channelPartnerId,
+        ]),
+      ],
+    });
+
     res.json({
       success: true,
       message: `Lead stage updated to "${status}"`,
@@ -277,6 +319,27 @@ const addLeadReply = async (req, res, next) => {
     await lead.save();
 
     const updated = await populateLeadQuery(Lead.findById(lead._id));
+
+    emitRealtimeEvent({
+      type: 'lead:updated',
+      payload: {
+        action: 'reply',
+        leadId: lead._id,
+        propertyId: lead.propertyId?._id || lead.propertyId,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([
+          lead.buyerId,
+          lead.sellerId,
+          lead.propertyId?.sellerId,
+          lead.propertyId?.agencyId,
+          lead.assignedAgentId,
+          lead.channelPartnerId,
+        ]),
+      ],
+    });
 
     res.status(201).json({
       success: true,

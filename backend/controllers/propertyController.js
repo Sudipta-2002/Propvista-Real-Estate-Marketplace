@@ -3,6 +3,7 @@ const { Property } = require('../models/Property');
 const { User } = require('../models/User');
 const { uploadBufferToCloudinary } = require('../config/cloudinary');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
+const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
 
 /**
  * Collect image URLs from uploaded Cloudinary files and optional explicit HTTP/HTTPS URLs.
@@ -331,6 +332,21 @@ const createProperty = async (req, res, next) => {
       approvalStatus: 'Pending',
     });
 
+    emitRealtimeEvent({
+      type: 'property:created',
+      payload: {
+        propertyId: property._id,
+        title: property.title,
+        approvalStatus: property.approvalStatus,
+        sellerId: req.user._id,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([req.user._id, finalAgencyId, finalAssignedAgentId]),
+      ],
+    });
+
     res.status(201).json({
       success: true,
       message: 'Property submitted successfully and is awaiting Admin approval.',
@@ -410,6 +426,24 @@ const updateProperty = async (req, res, next) => {
 
     await property.save();
 
+    emitRealtimeEvent({
+      type: 'property:updated',
+      payload: {
+        propertyId: property._id,
+        approvalStatus: property.approvalStatus,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'public',
+        'admins',
+        ...buildUserAudiences([
+          property.sellerId,
+          property.agencyId,
+          property.assignedAgentId,
+        ]),
+      ],
+    });
+
     res.json({
       success: true,
       message: 'Property updated successfully',
@@ -440,6 +474,23 @@ const deleteProperty = async (req, res, next) => {
     }
 
     await property.deleteOne();
+
+    emitRealtimeEvent({
+      type: 'property:deleted',
+      payload: {
+        propertyId: req.params.id,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'public',
+        'admins',
+        ...buildUserAudiences([
+          property.sellerId,
+          property.agencyId,
+          property.assignedAgentId,
+        ]),
+      ],
+    });
 
     res.json({
       success: true,

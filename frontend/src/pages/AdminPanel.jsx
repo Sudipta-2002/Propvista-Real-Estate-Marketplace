@@ -39,6 +39,7 @@ import {
   invalidateCachePrefix,
   setCached,
 } from '../utils/dataCache';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 
 export default function AdminPanel() {
   const { user } = useAuth();
@@ -126,11 +127,41 @@ export default function AdminPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?._id, isSuperAdmin]);
 
+  useRealtimeEvent(({ type }) => {
+    if (
+      [
+        'property:created',
+        'property:updated',
+        'property:deleted',
+        'property:approval_updated',
+        'seller:approval_updated',
+        'user:registered',
+        'user:suspension_updated',
+        'user:deleted',
+        'admin:users_updated',
+        'contact:updated',
+        'agency:updated',
+        'profile:updated',
+        'lead:updated',
+        'visit:updated',
+      ].includes(type)
+    ) {
+      fetchAdminData({ silent: true });
+    }
+  });
+
   const handleSellerDecision = async (sellerId, decision) => {
     let rejectionReason = '';
     if (decision === 'Rejected') {
       rejectionReason = window.prompt('Optional rejection reason:') || '';
     }
+    const prevSellers = sellers;
+    const prevStats = stats;
+    setSellers((curr) =>
+      curr.map((s) =>
+        s._id === sellerId ? { ...s, approvalStatus: decision, rejectionReason } : s
+      )
+    );
     setProcessingId(sellerId);
     try {
       const { data } = await api.patch(`/admin/sellers/${sellerId}/approval`, {
@@ -142,6 +173,8 @@ export default function AdminPanel() {
       invalidateCachePrefix('property:detail:');
       fetchAdminData({ silent: true });
     } catch (error) {
+      setSellers(prevSellers);
+      setStats(prevStats);
       toast.error(error.response?.data?.message || 'Action failed');
     } finally {
       setProcessingId(null);
@@ -153,6 +186,12 @@ export default function AdminPanel() {
     if (decision === 'Rejected') {
       rejectionReason = window.prompt('Optional rejection reason:') || '';
     }
+    const prevProps = properties;
+    setProperties((curr) =>
+      curr.map((p) =>
+        p._id === propertyId ? { ...p, approvalStatus: decision, rejectionReason } : p
+      )
+    );
     setProcessingId(propertyId);
     try {
       const { data } = await api.patch(`/admin/properties/${propertyId}/approval`, {
@@ -164,6 +203,7 @@ export default function AdminPanel() {
       invalidateCachePrefix('property:detail:');
       fetchAdminData({ silent: true });
     } catch (error) {
+      setProperties(prevProps);
       toast.error(error.response?.data?.message || 'Action failed');
     } finally {
       setProcessingId(null);
@@ -171,14 +211,17 @@ export default function AdminPanel() {
   };
 
   const handleMessageStatus = async (msgId, status) => {
+    const prevMessages = contactMessages;
+    setContactMessages((curr) =>
+      curr.map((m) => (m._id === msgId ? { ...m, status } : m))
+    );
     setProcessingId(msgId);
     try {
       const { data } = await api.patch(`/contact/${msgId}`, { status });
       toast.success(data.message);
-      invalidateCachePrefix('properties:list:');
-      invalidateCachePrefix('property:detail:');
       fetchAdminData({ silent: true });
     } catch (error) {
+      setContactMessages(prevMessages);
       toast.error(error.response?.data?.message || 'Failed to update message status');
     } finally {
       setProcessingId(null);
@@ -195,9 +238,10 @@ export default function AdminPanel() {
     try {
       const { data } = await api.post('/admin/create-admin', adminForm);
       toast.success(data.message);
+      if (data.user) {
+        setAllUsers((curr) => [data.user, ...curr]);
+      }
       setAdminForm({ name: '', email: '', phone: '', password: '' });
-      invalidateCachePrefix('properties:list:');
-      invalidateCachePrefix('property:detail:');
       fetchAdminData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to create Admin account');
@@ -208,22 +252,24 @@ export default function AdminPanel() {
 
   const handleToggleSuspendUser = async (targetUser) => {
     const nextSuspended = !targetUser.isSuspended;
+    const prevUsers = allUsers;
+    const nextUsers = allUsers.map((u) =>
+      u._id === targetUser._id ? { ...u, isSuspended: nextSuspended } : u
+    );
+    setAllUsers(nextUsers);
     setProcessingId(targetUser._id);
     try {
       const { data } = await api.patch(`/admin/users/${targetUser._id}/suspend`, {
         isSuspended: nextSuspended,
       });
       toast.success(data.message);
-      const nextUsers = allUsers.map((u) =>
-        u._id === targetUser._id ? { ...u, isSuspended: nextSuspended } : u
-      );
-      setAllUsers(nextUsers);
       const cacheKey = getAdminCacheKey(user);
       if (cacheKey) {
         const prev = getCached(cacheKey);
         if (prev) setCached(cacheKey, { ...prev, allUsers: nextUsers });
       }
     } catch (error) {
+      setAllUsers(prevUsers);
       toast.error(error.response?.data?.message || 'Failed to update user status');
     } finally {
       setProcessingId(null);
@@ -235,6 +281,10 @@ export default function AdminPanel() {
       `Permanently delete user "${targetUser.name}" (${targetUser.email})? This cannot be undone.`
     );
     if (!ok) return;
+    const prevUsers = allUsers;
+    const prevSellers = sellers;
+    setAllUsers((curr) => curr.filter((u) => u._id !== targetUser._id));
+    setSellers((curr) => curr.filter((s) => s._id !== targetUser._id));
     setProcessingId(targetUser._id);
     try {
       const { data } = await api.delete(`/admin/users/${targetUser._id}`);
@@ -243,6 +293,8 @@ export default function AdminPanel() {
       invalidateCachePrefix('property:detail:');
       fetchAdminData({ silent: true });
     } catch (error) {
+      setAllUsers(prevUsers);
+      setSellers(prevSellers);
       toast.error(error.response?.data?.message || 'Failed to delete account');
     } finally {
       setProcessingId(null);

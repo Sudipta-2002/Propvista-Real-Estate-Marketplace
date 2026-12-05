@@ -1,6 +1,7 @@
 const { Review } = require('../models/Review');
 const { SiteVisit } = require('../models/SiteVisit');
 const { Property } = require('../models/Property');
+const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
 
 /**
  * @desc    Submit a review for a property (requires a Completed site visit by the buyer)
@@ -88,6 +89,20 @@ const createReview = async (req, res, next) => {
     const populated = await Review.findById(review._id)
       .populate('buyerId', 'name')
       .populate('visitId', 'visitDate timeSlot');
+
+    emitRealtimeEvent({
+      type: 'review:created',
+      payload: {
+        propertyId,
+        reviewId: review._id,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'public',
+        'admins',
+        ...buildUserAudiences([req.user._id, property.sellerId, property.agencyId]),
+      ],
+    });
 
     res.status(201).json({
       success: true,

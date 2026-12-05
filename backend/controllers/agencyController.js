@@ -2,6 +2,7 @@ const { User } = require('../models/User');
 const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
 const { SiteVisit } = require('../models/SiteVisit');
+const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
 
 const buildDefaultAgencyCode = (agencyUser) => {
   const source = (agencyUser.companyName || agencyUser.name || 'PV')
@@ -191,6 +192,12 @@ const createSubAgent = async (req, res, next) => {
       companyName: req.user.companyName || req.user.name,
     });
 
+    emitRealtimeEvent({
+      type: 'agency:updated',
+      payload: { action: 'subagent_created', agencyId: req.user._id, subAgentId: agent._id, actorId: req.user._id },
+      audiences: ['admins', ...buildUserAudiences([req.user._id, agent._id])],
+    });
+
     res.status(201).json({
       success: true,
       message: `Sub-agent ${agent.name} (${agent.agentId}) added under agency ${agent.agencyCode}`,
@@ -242,6 +249,12 @@ const toggleBlockSubAgent = async (req, res, next) => {
     agent.blockedAt = nextBlocked ? new Date() : null;
     await agent.save();
 
+    emitRealtimeEvent({
+      type: 'agency:updated',
+      payload: { action: 'subagent_block', agencyId: req.user._id, subAgentId: agent._id, isBlocked: nextBlocked, actorId: req.user._id },
+      audiences: ['admins', ...buildUserAudiences([req.user._id, agent._id])],
+    });
+
     res.json({
       success: true,
       message: nextBlocked
@@ -284,7 +297,14 @@ const removeSubAgent = async (req, res, next) => {
     ]);
 
     const removedName = agent.name;
+    const removedId = agent._id;
     await agent.deleteOne();
+
+    emitRealtimeEvent({
+      type: 'agency:updated',
+      payload: { action: 'subagent_removed', agencyId: req.user._id, subAgentId: removedId, actorId: req.user._id },
+      audiences: ['admins', ...buildUserAudiences([req.user._id, removedId])],
+    });
 
     res.json({
       success: true,
@@ -361,6 +381,16 @@ const assignPropertyToAgent = async (req, res, next) => {
       'name email phone'
     );
 
+    emitRealtimeEvent({
+      type: 'property:updated',
+      payload: { propertyId: property._id, actorId: req.user._id },
+      audiences: [
+        'public',
+        'admins',
+        ...buildUserAudiences([req.user._id, property.sellerId, property.assignedAgentId, agentId]),
+      ],
+    });
+
     res.json({
       success: true,
       message: agentId
@@ -432,6 +462,15 @@ const assignLeadToAgent = async (req, res, next) => {
       .populate('assignedAgentId', 'name email phone')
       .populate('buyerId', 'name email phone')
       .populate('propertyId', 'title location price');
+
+    emitRealtimeEvent({
+      type: 'lead:updated',
+      payload: { action: 'assigned', leadId: lead._id, actorId: req.user._id },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([req.user._id, lead.sellerId, lead.buyerId, lead.assignedAgentId, agentId]),
+      ],
+    });
 
     res.json({
       success: true,

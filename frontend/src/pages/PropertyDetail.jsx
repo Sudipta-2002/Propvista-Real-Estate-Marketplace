@@ -50,6 +50,7 @@ import {
   invalidateCachePrefix,
   setCached,
 } from '../utils/dataCache';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 
 export default function PropertyDetail() {
   const { id } = useParams();
@@ -266,6 +267,27 @@ export default function PropertyDetail() {
     loadPropertyDetails({ silent: Boolean(cachedProp) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user?._id]);
+
+  useRealtimeEvent(({ type, payload = {} }) => {
+    const sameProperty = !payload.propertyId || String(payload.propertyId) === String(id);
+    if (type === 'property:deleted' && sameProperty) {
+      setProperty(null);
+      return;
+    }
+    if (
+      (sameProperty &&
+        [
+          'property:updated',
+          'property:approval_updated',
+          'review:created',
+          'lead:updated',
+          'visit:updated',
+        ].includes(type)) ||
+      type === 'profile:updated'
+    ) {
+      loadPropertyDetails({ silent: true });
+    }
+  });
 
   const handleSendInquiry = async (e) => {
     e.preventDefault();

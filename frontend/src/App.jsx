@@ -4,6 +4,7 @@ import toast, { ToastBar, Toaster } from 'react-hot-toast';
 import { X } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
 import { CompareProvider } from './context/CompareContext';
+import { RealtimeProvider } from './context/RealtimeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CompareBar from './components/CompareBar';
@@ -114,33 +115,35 @@ function AppShell() {
 export default function App() {
   return (
     <AuthProvider>
-      <CompareProvider>
-        <BrowserRouter>
-          <AppShell />
-          <Toaster position="top-right" toastOptions={{ duration: 4000 }}>
-            {(t) => (
-              <ToastBar toast={t}>
-                {({ icon, message }) => (
-                  <>
-                    {icon}
-                    {message}
-                    {t.type !== 'loading' && (
-                      <button
-                        type="button"
-                        onClick={() => toast.dismiss(t.id)}
-                        aria-label="Close notification"
-                        className="ml-1.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </>
-                )}
-              </ToastBar>
-            )}
-          </Toaster>
-        </BrowserRouter>
-      </CompareProvider>
+      <RealtimeProvider>
+        <CompareProvider>
+          <BrowserRouter>
+            <AppShell />
+            <Toaster position="top-right" toastOptions={{ duration: 4000 }}>
+              {(t) => (
+                <ToastBar toast={t}>
+                  {({ icon, message }) => (
+                    <>
+                      {icon}
+                      {message}
+                      {t.type !== 'loading' && (
+                        <button
+                          type="button"
+                          onClick={() => toast.dismiss(t.id)}
+                          aria-label="Close notification"
+                          className="ml-1.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </ToastBar>
+              )}
+            </Toaster>
+          </BrowserRouter>
+        </CompareProvider>
+      </RealtimeProvider>
     </AuthProvider>
   );
 }

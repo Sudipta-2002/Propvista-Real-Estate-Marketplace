@@ -4,6 +4,7 @@ const {
   CLOUDINARY_PROFILES_FOLDER,
   uploadBufferToCloudinary,
 } = require('../config/cloudinary');
+const { emitRealtimeEvent } = require('../utils/realtimeHub');
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -190,6 +191,17 @@ const register = async (req, res, next) => {
     });
 
     const token = generateToken(user);
+
+    emitRealtimeEvent({
+      type: 'user:registered',
+      payload: {
+        userId: user._id,
+        role: user.role,
+        approvalStatus: user.approvalStatus,
+        isSeller,
+      },
+      audiences: ['admins', 'superadmin'],
+    });
 
     res.status(201).json({
       success: true,
@@ -443,6 +455,12 @@ const updateProfile = async (req, res, next) => {
 
     // Notice: email, phone, role, and approvalStatus are intentionally immutable here
     await user.save();
+
+    emitRealtimeEvent({
+      type: 'profile:updated',
+      payload: { userId: user._id, actorId: user._id },
+      audiences: ['public', 'admins', `user:${user._id}`],
+    });
 
     res.json({
       success: true,

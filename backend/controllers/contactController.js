@@ -1,4 +1,5 @@
 const { ContactMessage } = require('../models/ContactMessage');
+const { emitRealtimeEvent } = require('../utils/realtimeHub');
 
 /**
  * @desc    Public Contact Us "Get In Touch" submission
@@ -31,6 +32,12 @@ const submitContactMessage = async (req, res, next) => {
       subject: String(subject).trim(),
       message: String(message).trim(),
       status: 'New',
+    });
+
+    emitRealtimeEvent({
+      type: 'contact:updated',
+      payload: { messageId: contactMsg._id, status: contactMsg.status },
+      audiences: ['admins'],
     });
 
     res.status(201).json({
@@ -91,6 +98,12 @@ const updateContactMessageStatus = async (req, res, next) => {
     if (status) msg.status = status;
     if (adminNote !== undefined) msg.adminNote = String(adminNote).trim();
     await msg.save();
+
+    emitRealtimeEvent({
+      type: 'contact:updated',
+      payload: { messageId: msg._id, status: msg.status, actorId: req.user._id },
+      audiences: ['admins'],
+    });
 
     res.json({
       success: true,

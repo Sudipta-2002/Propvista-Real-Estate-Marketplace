@@ -13,6 +13,7 @@ const agencyRoutes = require('./routes/agencyRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const eventRoutes = require('./routes/eventRoutes');
 
 const app = express();
 
@@ -55,6 +56,7 @@ app.use('/api/agency', agencyRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/events', eventRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

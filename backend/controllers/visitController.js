@@ -3,6 +3,7 @@ const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
 const { User } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
+const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
 
 const populateVisitQuery = (query) =>
   query
@@ -96,6 +97,26 @@ const createVisit = async (req, res, next) => {
     );
 
     const populated = await populateVisitQuery(SiteVisit.findById(visit._id));
+
+    emitRealtimeEvent({
+      type: 'visit:updated',
+      payload: {
+        action: 'created',
+        visitId: visit._id,
+        propertyId,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([
+          req.user._id,
+          property.sellerId,
+          property.agencyId,
+          visit.assignedAgentId,
+          visit.channelPartnerId,
+        ]),
+      ],
+    });
 
     res.status(201).json({
       success: true,
@@ -265,6 +286,27 @@ const updateVisitStatus = async (req, res, next) => {
     }
 
     const updated = await populateVisitQuery(SiteVisit.findById(visit._id));
+
+    emitRealtimeEvent({
+      type: 'visit:updated',
+      payload: {
+        action: 'status',
+        visitId: visit._id,
+        propertyId: visit.propertyId?._id || visit.propertyId,
+        status,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'admins',
+        ...buildUserAudiences([
+          visit.buyerId,
+          visit.sellerId,
+          visit.propertyId?.agencyId,
+          visit.assignedAgentId,
+          visit.channelPartnerId,
+        ]),
+      ],
+    });
 
     res.json({
       success: true,

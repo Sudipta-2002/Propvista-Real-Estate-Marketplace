@@ -51,6 +51,7 @@ import {
   invalidateCachePrefix,
   setCached,
 } from '../utils/dataCache';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 
 export default function Dashboard() {
   const { user, refreshUser } = useAuth();
@@ -224,6 +225,27 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?._id, user?.approvalStatus]);
 
+  useRealtimeEvent(({ type }) => {
+    if (!user?._id) return;
+    if (
+      [
+        'property:created',
+        'property:updated',
+        'property:deleted',
+        'property:approval_updated',
+        'seller:approval_updated',
+        'lead:updated',
+        'visit:updated',
+        'review:created',
+        'agency:updated',
+        'profile:updated',
+        'user:registered',
+      ].includes(type)
+    ) {
+      loadDashboardData({ silent: true });
+    }
+  });
+
   const handleFileChange = (e) => {
     const incoming = Array.from(e.target.files || []);
     e.target.value = '';
@@ -296,6 +318,9 @@ export default function Dashboard() {
       const { data } = await api.post('/properties', formData);
 
       toast.success(data.message);
+      if (data.property) {
+        setProperties((curr) => [data.property, ...curr]);
+      }
       setShowAddProperty(false);
       setSelectedFiles([]);
       setPreviewUrls([]);
@@ -327,27 +352,37 @@ export default function Dashboard() {
 
   const handleDeleteProperty = async (propertyId) => {
     if (!window.confirm('Delete this property listing?')) return;
+    const prevProps = properties;
+    const nextProps = properties.filter((p) => p._id !== propertyId);
+    setProperties(nextProps);
+    syncDashboardCache({ properties: nextProps });
     try {
       const { data } = await api.delete(`/properties/${propertyId}`);
       toast.success(data.message);
       invalidateCachePrefix('properties:list:');
       loadDashboardData({ silent: true });
     } catch (error) {
+      setProperties(prevProps);
+      syncDashboardCache({ properties: prevProps });
       toast.error(error.response?.data?.message || 'Failed to delete property');
     }
   };
 
   const handleLeadStageChange = async (leadId, status) => {
+    const prevLeads = leads;
+    const optimisticLeads = leads.map((l) => (l._id === leadId ? { ...l, status } : l));
+    setLeads(optimisticLeads);
     try {
       const { data } = await api.patch(`/leads/${leadId}/status`, { status });
       toast.success(data.message);
-      const nextLeads = leads.map((l) => (l._id === leadId ? data.lead : l));
+      const nextLeads = optimisticLeads.map((l) => (l._id === leadId ? data.lead : l));
       setLeads(nextLeads);
       const statsRes = await api.get('/dashboard/stats');
       const nextStats = statsRes.data.stats || {};
       setStats(nextStats);
       syncDashboardCache({ leads: nextLeads, stats: nextStats });
     } catch (error) {
+      setLeads(prevLeads);
       toast.error(error.response?.data?.message || 'Failed to update lead stage');
     }
   };
@@ -376,16 +411,20 @@ export default function Dashboard() {
 
   const handleVisitStatusChange = async (visitId, status) => {
     setVisitConflictAlert('');
+    const prevVisits = visits;
+    const optimisticVisits = visits.map((v) => (v._id === visitId ? { ...v, status } : v));
+    setVisits(optimisticVisits);
     try {
       const { data } = await api.patch(`/visits/${visitId}/status`, { status });
       toast.success(data.message);
-      const nextVisits = visits.map((v) => (v._id === visitId ? data.visit : v));
+      const nextVisits = optimisticVisits.map((v) => (v._id === visitId ? data.visit : v));
       setVisits(nextVisits);
       const statsRes = await api.get('/dashboard/stats');
       const nextStats = statsRes.data.stats || {};
       setStats(nextStats);
       syncDashboardCache({ visits: nextVisits, stats: nextStats });
     } catch (error) {
+      setVisits(prevVisits);
       const msg = error.response?.data?.message || 'Failed to update visit status';
       if (error.response?.status === 409) {
         setVisitConflictAlert(msg);
@@ -400,6 +439,11 @@ export default function Dashboard() {
     try {
       const { data } = await api.post('/agency/agents', agentForm);
       toast.success(data.message);
+      if (data.agent) {
+        const nextAgents = [data.agent, ...subAgents];
+        setSubAgents(nextAgents);
+        syncDashboardCache({ subAgents: nextAgents });
+      }
       setAgentForm({
         name: '',
         email: '',
@@ -434,18 +478,20 @@ export default function Dashboard() {
 
   const handleToggleBlockSubAgent = async (agent) => {
     const nextBlocked = !agent.isBlocked;
+    const prevAgents = subAgents;
+    const optimisticAgents = subAgents.map((a) =>
+      a._id === agent._id ? { ...a, isBlocked: nextBlocked } : a
+    );
+    setSubAgents(optimisticAgents);
     setManagingAgentId(agent._id);
     try {
       const { data } = await api.patch(`/agency/agents/${agent._id}/block`, {
         isBlocked: nextBlocked,
       });
       toast.success(data.message);
-      const nextAgents = subAgents.map((a) =>
-        a._id === agent._id ? { ...a, isBlocked: nextBlocked } : a
-      );
-      setSubAgents(nextAgents);
-      syncDashboardCache({ subAgents: nextAgents });
+      syncDashboardCache({ subAgents: optimisticAgents });
     } catch (error) {
+      setSubAgents(prevAgents);
       toast.error(error.response?.data?.message || 'Failed to update sub-agent access');
     } finally {
       setManagingAgentId(null);
@@ -458,13 +504,18 @@ export default function Dashboard() {
     );
     if (!ok) return;
 
+    const prevAgents = subAgents;
+    const nextAgents = subAgents.filter((a) => a._id !== agent._id);
+    setSubAgents(nextAgents);
     setManagingAgentId(agent._id);
     try {
       const { data } = await api.delete(`/agency/agents/${agent._id}`);
       toast.success(data.message);
+      syncDashboardCache({ subAgents: nextAgents });
       invalidateCachePrefix('properties:list:');
       loadDashboardData({ silent: true });
     } catch (error) {
+      setSubAgents(prevAgents);
       toast.error(error.response?.data?.message || 'Failed to remove sub-agent');
     } finally {
       setManagingAgentId(null);

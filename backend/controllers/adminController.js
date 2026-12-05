@@ -2,6 +2,7 @@ const { User, ALL_ROLES, SELLER_ROLES } = require('../models/User');
 const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
 const { SiteVisit } = require('../models/SiteVisit');
+const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
 
 /**
  * @desc    List sellers filtered by approvalStatus (defaults to all sellers, or Pending)
@@ -132,6 +133,17 @@ const updateSellerApproval = async (req, res, next) => {
 
     await seller.save();
 
+    emitRealtimeEvent({
+      type: 'seller:approval_updated',
+      payload: {
+        sellerId: seller._id,
+        approvalStatus,
+        partnerCode: seller.partnerCode || '',
+        actorId: req.user._id,
+      },
+      audiences: ['public', 'admins', `user:${seller._id}`],
+    });
+
     res.json({
       success: true,
       message:
@@ -202,6 +214,25 @@ const updatePropertyApproval = async (req, res, next) => {
     property.approvalStatus = approvalStatus;
     property.rejectionReason = approvalStatus === 'Rejected' ? (rejectionReason || '') : '';
     await property.save();
+
+    emitRealtimeEvent({
+      type: 'property:approval_updated',
+      payload: {
+        propertyId: property._id,
+        approvalStatus,
+        sellerType: property.sellerType,
+        actorId: req.user._id,
+      },
+      audiences: [
+        'public',
+        'admins',
+        ...buildUserAudiences([
+          property.sellerId,
+          property.agencyId,
+          property.assignedAgentId,
+        ]),
+      ],
+    });
 
     res.json({
       success: true,
@@ -324,6 +355,12 @@ const createAdminUser = async (req, res, next) => {
       companyName: 'PropVista Admin Desk',
     });
 
+    emitRealtimeEvent({
+      type: 'admin:users_updated',
+      payload: { userId: adminUser._id, actorId: req.user._id },
+      audiences: ['superadmin'],
+    });
+
     res.status(201).json({
       success: true,
       message: `Admin account "${adminUser.name}" created successfully`,
@@ -371,6 +408,16 @@ const toggleSuspendUser = async (req, res, next) => {
     targetUser.isSuspended = nextSuspended;
     targetUser.suspendedAt = nextSuspended ? new Date() : null;
     await targetUser.save();
+
+    emitRealtimeEvent({
+      type: 'user:suspension_updated',
+      payload: {
+        userId: targetUser._id,
+        isSuspended: nextSuspended,
+        actorId: req.user._id,
+      },
+      audiences: ['superadmin', 'admins', `user:${targetUser._id}`],
+    });
 
     res.json({
       success: true,
@@ -421,7 +468,14 @@ const deleteUserAccount = async (req, res, next) => {
     ]);
 
     const deletedName = targetUser.name;
+    const deletedId = targetUser._id;
     await targetUser.deleteOne();
+
+    emitRealtimeEvent({
+      type: 'user:deleted',
+      payload: { userId: deletedId, actorId: req.user._id },
+      audiences: ['superadmin', 'admins', 'public', `user:${deletedId}`],
+    });
 
     res.json({
       success: true,

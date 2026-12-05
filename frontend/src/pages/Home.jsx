@@ -18,6 +18,7 @@ import {
   fetchHomeProperties,
   getCached,
 } from '../utils/dataCache';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 
 const CATEGORIES = ['All', 'Residential', 'Commercial', 'Plot'];
 const PROPERTY_TYPES = ['All', 'Flat', 'Villa', 'Office', 'Shop', 'Land'];
@@ -91,6 +92,22 @@ export default function Home() {
     fetchProperties(filters, false, { silent: Boolean(initialCachedProperties) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useRealtimeEvent(({ type }) => {
+    if (
+      [
+        'property:approval_updated',
+        'property:updated',
+        'property:deleted',
+        'review:created',
+        'profile:updated',
+        'seller:approval_updated',
+        'user:deleted',
+      ].includes(type)
+    ) {
+      fetchProperties(filters, false, { silent: true });
+    }
+  });
 
   // Restore exact scroll position after listings render when returning from a property view
   useEffect(() => {

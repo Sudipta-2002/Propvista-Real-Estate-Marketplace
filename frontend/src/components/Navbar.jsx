@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
+  ChevronDown,
   Home as HomeIcon,
   Info,
   LayoutDashboard,
@@ -27,9 +28,29 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
+    setProfileMenuOpen(false);
     setMobileOpen(false);
     navigate('/');
   };
@@ -93,16 +114,6 @@ export default function Navbar() {
               <PhoneCall className="w-4 h-4" />
               Contact Us
             </NavLink>
-            {user && (
-              <NavLink
-                to="/dashboard"
-                onMouseEnter={() => prefetchDashboardBundle(api, user)}
-                className={navLinkClass}
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                Dashboard
-              </NavLink>
-            )}
             {isAdmin && (
               <NavLink
                 to="/admin"
@@ -115,59 +126,118 @@ export default function Navbar() {
             )}
           </nav>
 
-          {/* User Actions */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* User Actions & Mobile Toggle */}
+          <div className="flex items-center gap-2.5">
             {user ? (
-              <>
-                <Link
-                  to="/profile"
-                  title={`${user.name} (${getUserRoleLabel(user)}) — View Profile`}
-                  aria-label="View Profile"
-                  className="relative w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-white transition-all hover:scale-105 shadow-sm"
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  onMouseEnter={() => {
+                    prefetchDashboardBundle(api, user);
+                    if (isAdmin) prefetchAdminBundle(api, user);
+                  }}
+                  aria-expanded={profileMenuOpen}
+                  aria-label="Account menu"
+                  title={`${user.name} (${getUserRoleLabel(user)})`}
+                  className="relative inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-400/50 text-white transition-all shadow-sm"
                 >
-                  {user.profilePicture ? (
-                    <img
-                      src={user.profilePicture}
-                      alt="Profile"
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <UserCircle className="w-6 h-6 text-amber-400" />
-                  )}
+                  <span className="relative w-8 h-8 rounded-full bg-slate-800 overflow-hidden flex items-center justify-center shrink-0 border border-slate-700">
+                    {user.profilePicture ? (
+                      <img
+                        src={user.profilePicture}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <UserCircle className="w-5 h-5 text-amber-400" />
+                    )}
+                  </span>
                   {user.approvalStatus !== 'Approved' && (
                     <span
                       title={`Status: ${user.approvalStatus}`}
-                      className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-slate-950 absolute -top-0.5 -right-0.5"
+                      className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-slate-950 absolute top-0.5 left-7"
                     />
                   )}
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-200 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 transition-colors"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Logout
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-300 transition-transform duration-200 ${
+                      profileMenuOpen ? 'rotate-180 text-amber-400' : ''
+                    }`}
+                  />
                 </button>
-              </>
+
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2.5 w-60 rounded-2xl bg-slate-950 border border-slate-800 shadow-2xl p-2 z-50 text-white">
+                    <div className="px-3 py-2.5 border-b border-slate-800 mb-1.5">
+                      <p className="text-xs font-bold text-white truncate">{user.name}</p>
+                      <p className="text-[11px] font-medium text-amber-400 truncate mt-0.5">
+                        {getUserRoleLabel(user)}
+                      </p>
+                    </div>
+
+                    <Link
+                      to="/dashboard"
+                      onMouseEnter={() => prefetchDashboardBundle(api, user)}
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-900 hover:text-amber-300 transition-colors"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-teal-400" />
+                      Dashboard
+                    </Link>
+
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-900 hover:text-amber-300 transition-colors"
+                    >
+                      <UserCircle className="w-4 h-4 text-amber-400" />
+                      My Profile
+                    </Link>
+
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        onMouseEnter={() => prefetchAdminBundle(api, user)}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-900 hover:text-amber-300 transition-colors"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-amber-400" />
+                        Admin Panel
+                      </Link>
+                    )}
+
+                    <div className="mt-1.5 pt-1.5 border-t border-slate-800">
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition-colors text-left"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        Logout
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-md hover:shadow-lg transition-all"
+                className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-md hover:shadow-lg transition-all"
               >
                 <LogIn className="w-4 h-4" />
                 Login
               </Link>
             )}
-          </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-2 rounded-xl text-slate-200 hover:bg-slate-800 transition-colors"
-            aria-label="Toggle Menu"
-          >
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="lg:hidden p-2 rounded-xl text-slate-200 hover:bg-slate-800 transition-colors"
+              aria-label="Toggle Menu"
+            >
+              {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
       </div>
 

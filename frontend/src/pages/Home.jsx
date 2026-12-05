@@ -13,6 +13,11 @@ import toast from 'react-hot-toast';
 import api from '../api/axios';
 import PropertyCard from '../components/PropertyCard';
 import { SELLER_ROLES } from '../utils/formatters';
+import {
+  buildHomePropertiesKey,
+  fetchHomeProperties,
+  getCached,
+} from '../utils/dataCache';
 
 const CATEGORIES = ['All', 'Residential', 'Commercial', 'Plot'];
 const PROPERTY_TYPES = ['All', 'Flat', 'Villa', 'Office', 'Shop', 'Land'];
@@ -44,8 +49,9 @@ export default function Home() {
   };
 
   const [filters, setFilters] = useState(getInitialFilters);
-  const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialCachedProperties = getCached(buildHomePropertiesKey(filters));
+  const [properties, setProperties] = useState(() => initialCachedProperties || []);
+  const [loading, setLoading] = useState(() => !initialCachedProperties);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const listingsRef = useRef(null);
 
@@ -55,25 +61,34 @@ export default function Home() {
     }, 80);
   };
 
-  const fetchProperties = async (activeFilters = filters, shouldScroll = false) => {
-    setLoading(true);
+  const fetchProperties = async (
+    activeFilters = filters,
+    shouldScroll = false,
+    { silent = false } = {}
+  ) => {
+    const cachedForKey = getCached(buildHomePropertiesKey(activeFilters));
+    if (cachedForKey) {
+      setProperties(cachedForKey);
+      setLoading(false);
+    } else if (!silent && properties.length === 0) {
+      setLoading(true);
+    }
+
     try {
-      const params = {};
-      Object.entries(activeFilters).forEach(([key, value]) => {
-        if (value && value !== 'All') params[key] = value;
-      });
-      const { data } = await api.get('/properties', { params });
-      setProperties(data.properties || []);
+      const freshProperties = await fetchHomeProperties(api, activeFilters);
+      setProperties(freshProperties);
       if (shouldScroll) scrollToListings();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to load properties');
+      if (!cachedForKey && properties.length === 0) {
+        toast.error(error.response?.data?.message || 'Failed to load properties');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchProperties(filters, false);
+    fetchProperties(filters, false, { silent: Boolean(initialCachedProperties) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

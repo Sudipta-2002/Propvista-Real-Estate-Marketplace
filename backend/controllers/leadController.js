@@ -114,7 +114,9 @@ const getLeads = async (req, res, next) => {
           { agencyId: req.user._id },
           { assignedAgentId: req.user._id },
         ],
-      }).select('_id');
+      })
+        .select('_id')
+        .lean();
       const propIds = ownedProps.map((p) => p._id);
 
       filter = {
@@ -128,7 +130,7 @@ const getLeads = async (req, res, next) => {
       };
     }
 
-    const leads = await populateLeadQuery(Lead.find(filter)).sort({ createdAt: -1 });
+    const leads = await populateLeadQuery(Lead.find(filter)).sort({ createdAt: -1 }).lean();
 
     res.json({
       success: true,
@@ -152,7 +154,9 @@ const getMyPropertyInquiries = async (req, res, next) => {
         propertyId: req.params.propertyId,
         buyerId: req.user._id,
       })
-    ).sort({ createdAt: -1 });
+    )
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,

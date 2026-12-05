@@ -93,7 +93,9 @@ const leadSchema = new mongoose.Schema(
 leadSchema.index({ sellerId: 1, status: 1 });
 leadSchema.index({ assignedAgentId: 1, status: 1 });
 leadSchema.index({ channelPartnerId: 1, status: 1 });
-leadSchema.index({ buyerId: 1 });
+leadSchema.index({ buyerId: 1, createdAt: -1 });
+leadSchema.index({ propertyId: 1, createdAt: -1 });
+leadSchema.index({ createdAt: -1 });
 
 module.exports = {
   Lead: mongoose.model('Lead', leadSchema),

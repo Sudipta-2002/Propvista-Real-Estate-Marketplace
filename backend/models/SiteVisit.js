@@ -79,6 +79,8 @@ const siteVisitSchema = new mongoose.Schema(
 siteVisitSchema.index({ propertyId: 1, visitDate: 1, timeSlot: 1, status: 1 });
 siteVisitSchema.index({ assignedAgentId: 1, visitDate: 1, timeSlot: 1, status: 1 });
 siteVisitSchema.index({ channelPartnerId: 1, visitDate: 1, timeSlot: 1, status: 1 });
+siteVisitSchema.index({ buyerId: 1, visitDate: 1, createdAt: -1 });
+siteVisitSchema.index({ sellerId: 1, visitDate: 1, createdAt: -1 });
 
 module.exports = {
   SiteVisit: mongoose.model('SiteVisit', siteVisitSchema),

@@ -44,6 +44,13 @@ import {
   getRoleBadgeClass,
   getStatusBadgeClass,
 } from '../utils/formatters';
+import {
+  fetchDashboardBundle,
+  getCached,
+  getDashboardCacheKey,
+  invalidateCachePrefix,
+  setCached,
+} from '../utils/dataCache';
 
 export default function Dashboard() {
   const { user, refreshUser } = useAuth();
@@ -65,18 +72,21 @@ export default function Dashboard() {
   const [leadViewMode, setLeadViewMode] = useState('kanban'); // 'kanban' | 'table'
   const [enquiryScope, setEnquiryScope] = useState('received'); // 'received' | 'sent'
 
-  const [stats, setStats] = useState({});
-  const [properties, setProperties] = useState([]);
-  const [leads, setLeads] = useState([]);
-  const [visits, setVisits] = useState([]);
-  const [myReviews, setMyReviews] = useState([]);
-  const [subAgents, setSubAgents] = useState([]);
-  const [builderProjects, setBuilderProjects] = useState([]);
+  const dashboardCacheKey = getDashboardCacheKey(user);
+  const initialBundle = getCached(dashboardCacheKey);
+
+  const [stats, setStats] = useState(() => initialBundle?.stats || {});
+  const [properties, setProperties] = useState(() => initialBundle?.properties || []);
+  const [leads, setLeads] = useState(() => initialBundle?.leads || []);
+  const [visits, setVisits] = useState(() => initialBundle?.visits || []);
+  const [myReviews, setMyReviews] = useState(() => initialBundle?.myReviews || []);
+  const [subAgents, setSubAgents] = useState(() => initialBundle?.subAgents || []);
+  const [builderProjects, setBuilderProjects] = useState(() => initialBundle?.builderProjects || []);
   const [projectSearch, setProjectSearch] = useState('');
-  const [agencyCode, setAgencyCode] = useState('');
+  const [agencyCode, setAgencyCode] = useState(() => initialBundle?.agencyCode || '');
   const [agentSearch, setAgentSearch] = useState('');
   const [agentViewMode, setAgentViewMode] = useState('cards'); // 'cards' | 'table'
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialBundle);
   const [visitConflictAlert, setVisitConflictAlert] = useState('');
   const [enquiriesSeenAt, setEnquiriesSeenAt] = useState(0);
 
@@ -139,49 +149,60 @@ export default function Dashboard() {
     }
   }, [searchParams, isBuyer]);
 
-  const loadDashboardData = async () => {
-    setLoading(true);
+  const syncDashboardCache = (patch) => {
+    const cacheKey = getDashboardCacheKey(user);
+    if (!cacheKey) return;
+    const prev = getCached(cacheKey) || {
+      stats,
+      properties,
+      leads,
+      visits,
+      myReviews,
+      subAgents,
+      agencyCode,
+      builderProjects,
+    };
+    setCached(cacheKey, { ...prev, ...patch });
+  };
+
+  const applyBundleState = (bundle) => {
+    if (!bundle) return;
+    setStats(bundle.stats || {});
+    setLeads(bundle.leads || []);
+    setVisits(bundle.visits || []);
+    if (isSeller) setProperties(bundle.properties || []);
+    if (isBuyer) setMyReviews(bundle.myReviews || []);
+    if (isAgency && user?.approvalStatus === 'Approved') {
+      setAgencyCode(bundle.agencyCode || user?.agencyCode || '');
+      setSubAgents(bundle.subAgents || []);
+    }
+    if (isChannelPartner) {
+      setBuilderProjects(bundle.builderProjects || []);
+    }
+  };
+
+  const loadDashboardData = async ({ silent = false } = {}) => {
+    if (!user?._id) return;
+    const cacheKey = getDashboardCacheKey(user);
+    const cached = getCached(cacheKey);
+    if (cached) {
+      applyBundleState(cached);
+      setLoading(false);
+    } else if (!silent) {
+      setLoading(true);
+    }
+
     try {
-      await refreshUser();
-      const requests = [
-        api.get('/dashboard/stats'),
-        api.get('/leads'),
-        api.get('/visits'),
-      ];
-      if (isSeller) requests.push(api.get('/properties/my/listings'));
-      if (isBuyer) requests.push(api.get('/reviews/my'));
-      if (isAgency && user?.approvalStatus === 'Approved') {
-        requests.push(api.get('/agency/agents'));
-      }
-      if (isChannelPartner) {
-        requests.push(api.get('/properties', { params: { sellerType: 'Builder' } }));
-      }
-
-      const results = await Promise.all(requests);
-      setStats(results[0].data.stats || {});
-      setLeads(results[1].data.leads || []);
-      setVisits(results[2].data.visits || []);
-
-      let idx = 3;
-      if (isSeller && results[idx]) {
-        setProperties(results[idx].data.properties || []);
-        idx++;
-      }
-      if (isBuyer && results[idx]) {
-        setMyReviews(results[idx].data.reviews || []);
-        idx++;
-      }
-      if (isAgency && user?.approvalStatus === 'Approved' && results[idx]) {
-        const fetchedCode = results[idx].data.agencyCode || user?.agencyCode || '';
-        setAgencyCode(fetchedCode);
-        setSubAgents(results[idx].data.agents || []);
-        idx++;
-      }
-      if (isChannelPartner && results[idx]) {
-        setBuilderProjects(results[idx].data.properties || []);
-      }
+      // Run user refresh and dashboard data fetch in parallel instead of sequentially
+      const [, bundle] = await Promise.all([
+        refreshUser().catch(() => null),
+        fetchDashboardBundle(api, user),
+      ]);
+      applyBundleState(bundle);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to load dashboard data');
+      if (!cached) {
+        toast.error(error.response?.data?.message || 'Failed to load dashboard data');
+      }
     } finally {
       setLoading(false);
     }
@@ -197,8 +218,10 @@ export default function Dashboard() {
       } catch {
         setEnquiriesSeenAt(0);
       }
-      loadDashboardData();
+      const cached = getCached(getDashboardCacheKey(user));
+      loadDashboardData({ silent: Boolean(cached) });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?._id, user?.approvalStatus]);
 
   const handleFileChange = (e) => {
@@ -293,7 +316,8 @@ export default function Dashboard() {
         amenities: '',
         assignedAgentId: '',
       });
-      loadDashboardData();
+      invalidateCachePrefix('properties:list:');
+      loadDashboardData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to publish property');
     } finally {
@@ -306,7 +330,8 @@ export default function Dashboard() {
     try {
       const { data } = await api.delete(`/properties/${propertyId}`);
       toast.success(data.message);
-      loadDashboardData();
+      invalidateCachePrefix('properties:list:');
+      loadDashboardData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to delete property');
     }
@@ -316,9 +341,12 @@ export default function Dashboard() {
     try {
       const { data } = await api.patch(`/leads/${leadId}/status`, { status });
       toast.success(data.message);
-      setLeads((prev) => prev.map((l) => (l._id === leadId ? data.lead : l)));
+      const nextLeads = leads.map((l) => (l._id === leadId ? data.lead : l));
+      setLeads(nextLeads);
       const statsRes = await api.get('/dashboard/stats');
-      setStats(statsRes.data.stats || {});
+      const nextStats = statsRes.data.stats || {};
+      setStats(nextStats);
+      syncDashboardCache({ leads: nextLeads, stats: nextStats });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update lead stage');
     }
@@ -335,7 +363,9 @@ export default function Dashboard() {
     try {
       const { data } = await api.post(`/leads/${leadId}/reply`, { text });
       toast.success(data.message);
-      setLeads((prev) => prev.map((l) => (l._id === leadId ? data.lead : l)));
+      const nextLeads = leads.map((l) => (l._id === leadId ? data.lead : l));
+      setLeads(nextLeads);
+      syncDashboardCache({ leads: nextLeads });
       setReplyTexts((prev) => ({ ...prev, [leadId]: '' }));
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to send reply');
@@ -349,9 +379,12 @@ export default function Dashboard() {
     try {
       const { data } = await api.patch(`/visits/${visitId}/status`, { status });
       toast.success(data.message);
-      setVisits((prev) => prev.map((v) => (v._id === visitId ? data.visit : v)));
+      const nextVisits = visits.map((v) => (v._id === visitId ? data.visit : v));
+      setVisits(nextVisits);
       const statsRes = await api.get('/dashboard/stats');
-      setStats(statsRes.data.stats || {});
+      const nextStats = statsRes.data.stats || {};
+      setStats(nextStats);
+      syncDashboardCache({ visits: nextVisits, stats: nextStats });
     } catch (error) {
       const msg = error.response?.data?.message || 'Failed to update visit status';
       if (error.response?.status === 409) {
@@ -374,7 +407,8 @@ export default function Dashboard() {
         agentId: '',
         password: '',
       });
-      loadDashboardData();
+      invalidateCachePrefix('properties:list:');
+      loadDashboardData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to add sub-agent');
     } finally {
@@ -406,11 +440,11 @@ export default function Dashboard() {
         isBlocked: nextBlocked,
       });
       toast.success(data.message);
-      setSubAgents((prev) =>
-        prev.map((a) =>
-          a._id === agent._id ? { ...a, isBlocked: nextBlocked } : a
-        )
+      const nextAgents = subAgents.map((a) =>
+        a._id === agent._id ? { ...a, isBlocked: nextBlocked } : a
       );
+      setSubAgents(nextAgents);
+      syncDashboardCache({ subAgents: nextAgents });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update sub-agent access');
     } finally {
@@ -428,7 +462,8 @@ export default function Dashboard() {
     try {
       const { data } = await api.delete(`/agency/agents/${agent._id}`);
       toast.success(data.message);
-      loadDashboardData();
+      invalidateCachePrefix('properties:list:');
+      loadDashboardData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to remove sub-agent');
     } finally {
@@ -440,7 +475,8 @@ export default function Dashboard() {
     try {
       const { data } = await api.patch('/agency/assign-property', { propertyId, agentId });
       toast.success(data.message);
-      loadDashboardData();
+      invalidateCachePrefix('properties:list:');
+      loadDashboardData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to assign property');
     }
@@ -450,7 +486,8 @@ export default function Dashboard() {
     try {
       const { data } = await api.patch('/agency/assign-lead', { leadId, agentId });
       toast.success(data.message);
-      loadDashboardData();
+      invalidateCachePrefix('properties:list:');
+      loadDashboardData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to assign lead');
     }

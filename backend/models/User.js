@@ -281,6 +281,9 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 
+userSchema.index({ role: 1, approvalStatus: 1, createdAt: -1 });
+userSchema.index({ agencyId: 1, role: 1, createdAt: -1 });
+
 module.exports = {
   User: mongoose.model('User', userSchema),
   ALL_ROLES,

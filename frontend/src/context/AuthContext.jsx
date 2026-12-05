@@ -1,23 +1,44 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import api from '../api/axios';
+import {
+  clearUserScopedCache,
+  prefetchAdminBundle,
+  prefetchDashboardBundle,
+  prefetchHomeProperties,
+} from '../utils/dataCache';
 
 const AuthContext = createContext(null);
 
+const readStoredUser = () => {
+  try {
+    const saved = localStorage.getItem('marketplace_user');
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('marketplace_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
+  const [user, setUser] = useState(readStoredUser);
+  const [loading, setLoading] = useState(() => {
+    const token = localStorage.getItem('marketplace_token');
+    return Boolean(token && !readStoredUser());
   });
-  const [loading, setLoading] = useState(true);
+
+  const warmSessionCaches = (userData) => {
+    prefetchHomeProperties(api);
+    if (userData?._id) {
+      prefetchDashboardBundle(api, userData);
+      prefetchAdminBundle(api, userData);
+    }
+  };
 
   const persistSession = (token, userData) => {
+    clearUserScopedCache();
     localStorage.setItem('marketplace_token', token);
     localStorage.setItem('marketplace_user', JSON.stringify(userData));
     setUser(userData);
+    warmSessionCaches(userData);
   };
 
   const updateUserSession = (userData) => {
@@ -26,6 +47,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    clearUserScopedCache();
     localStorage.removeItem('marketplace_token');
     localStorage.removeItem('marketplace_user');
     setUser(null);
@@ -57,7 +79,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    warmSessionCaches(user);
     refreshUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const login = async (identifier, password) => {

@@ -32,6 +32,13 @@ import {
   getStatusBadgeClass,
   getUserRoleLabel,
 } from '../utils/formatters';
+import {
+  fetchAdminBundle,
+  getAdminCacheKey,
+  getCached,
+  invalidateCachePrefix,
+  setCached,
+} from '../utils/dataCache';
 
 export default function AdminPanel() {
   const { user } = useAuth();
@@ -59,10 +66,15 @@ export default function AdminPanel() {
   const [userSearch, setUserSearch] = useState('');
   const [expandedAgencies, setExpandedAgencies] = useState({});
 
-  const [sellers, setSellers] = useState([]);
-  const [properties, setProperties] = useState([]);
-  const [contactMessages, setContactMessages] = useState([]);
-  const [allUsers, setAllUsers] = useState([]);
+  const adminCacheKey = getAdminCacheKey(user);
+  const initialAdminBundle = getCached(adminCacheKey);
+
+  const [sellers, setSellers] = useState(() => initialAdminBundle?.sellers || []);
+  const [properties, setProperties] = useState(() => initialAdminBundle?.properties || []);
+  const [contactMessages, setContactMessages] = useState(
+    () => initialAdminBundle?.contactMessages || []
+  );
+  const [allUsers, setAllUsers] = useState(() => initialAdminBundle?.allUsers || []);
   const [creatingAdmin, setCreatingAdmin] = useState(false);
   const [adminForm, setAdminForm] = useState({
     name: '',
@@ -70,41 +82,49 @@ export default function AdminPanel() {
     phone: '',
     password: '',
   });
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(() => initialAdminBundle?.stats || null);
+  const [loading, setLoading] = useState(() => !initialAdminBundle);
   const [processingId, setProcessingId] = useState(null);
 
-  const fetchAdminData = async () => {
-    setLoading(true);
-    try {
-      const requests = [
-        api.get('/dashboard/stats'),
-        api.get('/admin/sellers'),
-        api.get('/admin/properties'),
-        api.get('/contact'),
-      ];
-      if (isSuperAdmin) {
-        requests.push(api.get('/admin/users'));
-      }
+  const applyAdminBundle = (bundle) => {
+    if (!bundle) return;
+    setStats(bundle.stats || null);
+    setSellers(bundle.sellers || []);
+    setProperties(bundle.properties || []);
+    setContactMessages(bundle.contactMessages || []);
+    if (isSuperAdmin) {
+      setAllUsers(bundle.allUsers || []);
+    }
+  };
 
-      const results = await Promise.all(requests);
-      setStats(results[0].data.stats);
-      setSellers(results[1].data.sellers || []);
-      setProperties(results[2].data.properties || []);
-      setContactMessages(results[3].data.messages || []);
-      if (isSuperAdmin && results[4]) {
-        setAllUsers(results[4].data.users || []);
-      }
+  const fetchAdminData = async ({ silent = false } = {}) => {
+    if (!user?._id) return;
+    const key = getAdminCacheKey(user);
+    const cached = getCached(key);
+    if (cached) {
+      applyAdminBundle(cached);
+      setLoading(false);
+    } else if (!silent) {
+      setLoading(true);
+    }
+
+    try {
+      const bundle = await fetchAdminBundle(api, user);
+      applyAdminBundle(bundle);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to load admin queue');
+      if (!cached) {
+        toast.error(error.response?.data?.message || 'Failed to load admin queue');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchAdminData();
-  }, [isSuperAdmin]);
+    const cached = getCached(getAdminCacheKey(user));
+    fetchAdminData({ silent: Boolean(cached) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?._id, isSuperAdmin]);
 
   const handleSellerDecision = async (sellerId, decision) => {
     let rejectionReason = '';
@@ -118,7 +138,9 @@ export default function AdminPanel() {
         rejectionReason,
       });
       toast.success(data.message);
-      fetchAdminData();
+      invalidateCachePrefix('properties:list:');
+      invalidateCachePrefix('property:detail:');
+      fetchAdminData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Action failed');
     } finally {
@@ -138,7 +160,9 @@ export default function AdminPanel() {
         rejectionReason,
       });
       toast.success(data.message);
-      fetchAdminData();
+      invalidateCachePrefix('properties:list:');
+      invalidateCachePrefix('property:detail:');
+      fetchAdminData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Action failed');
     } finally {
@@ -151,7 +175,9 @@ export default function AdminPanel() {
     try {
       const { data } = await api.patch(`/contact/${msgId}`, { status });
       toast.success(data.message);
-      fetchAdminData();
+      invalidateCachePrefix('properties:list:');
+      invalidateCachePrefix('property:detail:');
+      fetchAdminData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update message status');
     } finally {
@@ -170,7 +196,9 @@ export default function AdminPanel() {
       const { data } = await api.post('/admin/create-admin', adminForm);
       toast.success(data.message);
       setAdminForm({ name: '', email: '', phone: '', password: '' });
-      fetchAdminData();
+      invalidateCachePrefix('properties:list:');
+      invalidateCachePrefix('property:detail:');
+      fetchAdminData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to create Admin account');
     } finally {
@@ -186,11 +214,15 @@ export default function AdminPanel() {
         isSuspended: nextSuspended,
       });
       toast.success(data.message);
-      setAllUsers((prev) =>
-        prev.map((u) =>
-          u._id === targetUser._id ? { ...u, isSuspended: nextSuspended } : u
-        )
+      const nextUsers = allUsers.map((u) =>
+        u._id === targetUser._id ? { ...u, isSuspended: nextSuspended } : u
       );
+      setAllUsers(nextUsers);
+      const cacheKey = getAdminCacheKey(user);
+      if (cacheKey) {
+        const prev = getCached(cacheKey);
+        if (prev) setCached(cacheKey, { ...prev, allUsers: nextUsers });
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update user status');
     } finally {
@@ -207,7 +239,9 @@ export default function AdminPanel() {
     try {
       const { data } = await api.delete(`/admin/users/${targetUser._id}`);
       toast.success(data.message);
-      fetchAdminData();
+      invalidateCachePrefix('properties:list:');
+      invalidateCachePrefix('property:detail:');
+      fetchAdminData({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to delete account');
     } finally {

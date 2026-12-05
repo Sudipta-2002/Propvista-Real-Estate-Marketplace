@@ -123,7 +123,9 @@ const getVisits = async (req, res, next) => {
     } else if (req.user.role === 'Agency') {
       const agencyProps = await Property.find({
         $or: [{ sellerId: req.user._id }, { agencyId: req.user._id }],
-      }).select('_id');
+      })
+        .select('_id')
+        .lean();
       const propIds = agencyProps.map((p) => p._id);
       filter = {
         $or: [{ sellerId: req.user._id }, { propertyId: { $in: propIds } }],
@@ -138,10 +140,12 @@ const getVisits = async (req, res, next) => {
       };
     }
 
-    const visits = await populateVisitQuery(SiteVisit.find(filter)).sort({
-      visitDate: 1,
-      createdAt: -1,
-    });
+    const visits = await populateVisitQuery(SiteVisit.find(filter))
+      .sort({
+        visitDate: 1,
+        createdAt: -1,
+      })
+      .lean();
 
     res.json({
       success: true,
@@ -283,7 +287,7 @@ const getMyActiveVisitForProperty = async (req, res, next) => {
       propertyId: req.params.propertyId,
       buyerId: req.user._id,
       status: { $in: ['Requested', 'Confirmed'] },
-    });
+    }).lean();
 
     res.json({
       success: true,

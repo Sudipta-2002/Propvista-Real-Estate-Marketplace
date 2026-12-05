@@ -132,7 +132,8 @@ const getPublicProperties = async (req, res, next) => {
       )
       .populate('agencyId', 'name companyName agencyCode')
       .populate('assignedAgentId', 'name email phone agencyCode')
-      .sort(sortOption);
+      .sort(sortOption)
+      .lean();
 
     res.json({
       success: true,
@@ -157,7 +158,8 @@ const getPropertyById = async (req, res, next) => {
     const property = await Property.findById(req.params.id)
       .populate('sellerId', SELLER_PROFILE_FIELDS)
       .populate('agencyId', SELLER_PROFILE_FIELDS)
-      .populate('assignedAgentId', SELLER_PROFILE_FIELDS);
+      .populate('assignedAgentId', SELLER_PROFILE_FIELDS)
+      .lean();
 
     if (!property) {
       return res.status(404).json({
@@ -215,7 +217,8 @@ const getMyProperties = async (req, res, next) => {
     const properties = await Property.find(query)
       .populate('assignedAgentId', 'name email phone')
       .populate('agencyId', 'name companyName')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,
@@ -454,20 +457,22 @@ const deleteProperty = async (req, res, next) => {
  */
 const getRelatedProperties = async (req, res, next) => {
   try {
-    const current = await Property.findById(req.params.id).select(
-      'category propertyType listingType location'
-    );
-
-    const candidates = await Property.find({
-      _id: { $ne: req.params.id },
-      approvalStatus: 'Approved',
-    })
-      .populate(
-        'sellerId',
-        'name email phone role approvalStatus companyName agencyId agencyCode partnerCode'
-      )
-      .populate('agencyId', 'name companyName agencyCode')
-      .populate('assignedAgentId', 'name email phone agencyCode');
+    const [current, candidates] = await Promise.all([
+      Property.findById(req.params.id)
+        .select('category propertyType listingType location')
+        .lean(),
+      Property.find({
+        _id: { $ne: req.params.id },
+        approvalStatus: 'Approved',
+      })
+        .populate(
+          'sellerId',
+          'name email phone role approvalStatus companyName agencyId agencyCode partnerCode'
+        )
+        .populate('agencyId', 'name companyName agencyCode')
+        .populate('assignedAgentId', 'name email phone agencyCode')
+        .lean(),
+    ]);
 
     const shuffle = (arr) => {
       const copy = [...arr];

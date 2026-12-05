@@ -56,7 +56,7 @@ const getAllContactMessages = async (req, res, next) => {
       filter.status = status;
     }
 
-    const messages = await ContactMessage.find(filter).sort({ createdAt: -1 });
+    const messages = await ContactMessage.find(filter).sort({ createdAt: -1 }).lean();
 
     res.json({
       success: true,

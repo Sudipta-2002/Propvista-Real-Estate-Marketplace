@@ -137,6 +137,11 @@ const propertySchema = new mongoose.Schema(
   }
 );
 
+propertySchema.index({ approvalStatus: 1, createdAt: -1 });
+propertySchema.index({ sellerType: 1, approvalStatus: 1, createdAt: -1 });
+propertySchema.index({ sellerId: 1, createdAt: -1 });
+propertySchema.index({ agencyId: 1, createdAt: -1 });
+propertySchema.index({ assignedAgentId: 1, createdAt: -1 });
 propertySchema.index({ approvalStatus: 1, category: 1, propertyType: 1, listingType: 1, price: 1 });
 propertySchema.index({ 'location.city': 'text', 'location.area': 'text', title: 'text' });
 

@@ -111,7 +111,8 @@ const getPropertyReviews = async (req, res, next) => {
     const reviews = await Review.find({ propertyId: req.params.propertyId })
       .populate('buyerId', 'name')
       .populate('visitId', 'visitDate')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,
@@ -137,11 +138,15 @@ const checkReviewEligibility = async (req, res, next) => {
         propertyId,
         buyerId: req.user._id,
         status: 'Completed',
-      }),
+      })
+        .select('_id')
+        .lean(),
       Review.findOne({
         propertyId,
         buyerId: req.user._id,
-      }),
+      })
+        .select('_id')
+        .lean(),
     ]);
 
     res.json({
@@ -166,7 +171,8 @@ const getMyReviews = async (req, res, next) => {
     const reviews = await Review.find({ buyerId: req.user._id })
       .populate('propertyId', 'title location price images listingType')
       .populate('visitId', 'visitDate timeSlot')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,

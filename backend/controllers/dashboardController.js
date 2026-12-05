@@ -85,7 +85,7 @@ const getDashboardStats = async (req, res, next) => {
 
     if (role === 'Agency') {
       const agencyPropQuery = { $or: [{ sellerId: userId }, { agencyId: userId }] };
-      const agencyProps = await Property.find(agencyPropQuery).select('_id');
+      const agencyProps = await Property.find(agencyPropQuery).select('_id').lean();
       const propIds = agencyProps.map((p) => p._id);
 
       const [
@@ -135,7 +135,7 @@ const getDashboardStats = async (req, res, next) => {
     const propFilter = isSubAgent
       ? { assignedAgentId: userId }
       : { $or: [{ sellerId: userId }, { assignedAgentId: userId }] };
-    const sellerProps = await Property.find(propFilter).select('_id');
+    const sellerProps = await Property.find(propFilter).select('_id').lean();
     const sellerPropIds = sellerProps.map((p) => p._id);
 
     const leadFilter = isSubAgent

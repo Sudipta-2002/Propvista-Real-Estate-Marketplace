@@ -18,6 +18,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { MAX_COMPARE, useCompare } from '../context/CompareContext';
+import { fetchHomeProperties, getCached } from '../utils/dataCache';
 import {
   formatPrice,
   getPropertySellerLabel,
@@ -48,24 +49,28 @@ export default function CompareProperties() {
     clearCompare,
   } = useCompare();
 
-  const [catalog, setCatalog] = useState([]);
-  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const cachedCatalog = getCached('properties:list:{}');
+  const [catalog, setCatalog] = useState(() => cachedCatalog || []);
+  const [loadingCatalog, setLoadingCatalog] = useState(() => !cachedCatalog);
   const [pickerSlotIndex, setPickerSlotIndex] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const fetchCatalog = async () => {
-      setLoadingCatalog(true);
+      if (!cachedCatalog) setLoadingCatalog(true);
       try {
-        const { data } = await api.get('/properties');
-        setCatalog(data.properties || []);
+        const list = await fetchHomeProperties(api, {});
+        setCatalog(list);
       } catch (error) {
-        toast.error(error.response?.data?.message || 'Unable to load properties for comparison');
+        if (!cachedCatalog) {
+          toast.error(error.response?.data?.message || 'Unable to load properties for comparison');
+        }
       } finally {
         setLoadingCatalog(false);
       }
     };
     fetchCatalog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Hydrate selected items from latest catalog data when available

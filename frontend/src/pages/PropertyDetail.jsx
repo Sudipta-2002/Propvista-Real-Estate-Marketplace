@@ -43,6 +43,13 @@ import {
   getRoleBadgeClass,
   getStatusBadgeClass,
 } from '../utils/formatters';
+import {
+  fetchPropertyDetailBundle,
+  findPropertyInListCache,
+  getCached,
+  invalidateCachePrefix,
+  setCached,
+} from '../utils/dataCache';
 
 export default function PropertyDetail() {
   const { id } = useParams();
@@ -80,16 +87,26 @@ export default function PropertyDetail() {
     }
   }, [id, urlPartner]);
 
-  const [property, setProperty] = useState(null);
-  const [reviews, setReviews] = useState([]);
-  const [relatedProperties, setRelatedProperties] = useState([]);
-  const [eligibility, setEligibility] = useState({
-    canReview: false,
-    hasCompletedVisit: false,
-    alreadyReviewed: false,
-    completedVisitId: null,
-  });
-  const [loading, setLoading] = useState(true);
+  const initialProp =
+    getCached(`property:detail:${id}`) || findPropertyInListCache(id) || null;
+  const initialReviews = getCached(`property:reviews:${id}`) || [];
+  const initialRelated = getCached(`property:related:${id}`) || [];
+  const initialAuthExtras = user?._id
+    ? getCached(`user:${user._id}:property-auth:${id}`)
+    : null;
+
+  const [property, setProperty] = useState(initialProp);
+  const [reviews, setReviews] = useState(initialReviews);
+  const [relatedProperties, setRelatedProperties] = useState(initialRelated);
+  const [eligibility, setEligibility] = useState(
+    initialAuthExtras?.eligibility || {
+      canReview: false,
+      hasCompletedVisit: false,
+      alreadyReviewed: false,
+      completedVisitId: null,
+    }
+  );
+  const [loading, setLoading] = useState(!initialProp);
 
   // Active Carousel Slide & Lightbox Modal state
   const [activeSlide, setActiveSlide] = useState(0);
@@ -111,9 +128,12 @@ export default function PropertyDetail() {
   const [actionTab, setActionTab] = useState('visit');
 
   // Forms state
-  const [inquiry, setInquiry] = useState({ message: '', budget: '' });
+  const [inquiry, setInquiry] = useState({
+    message: '',
+    budget: initialProp?.price ? String(initialProp.price) : '',
+  });
   const [submittingLead, setSubmittingLead] = useState(false);
-  const [myInquiries, setMyInquiries] = useState([]);
+  const [myInquiries, setMyInquiries] = useState(initialAuthExtras?.myInquiries || []);
   const [replyTexts, setReplyTexts] = useState({});
   const [sendingReplyId, setSendingReplyId] = useState(null);
 
@@ -124,52 +144,85 @@ export default function PropertyDetail() {
     buyerNotes: '',
   });
   const [submittingVisit, setSubmittingVisit] = useState(false);
-  const [activeVisit, setActiveVisit] = useState(null);
+  const [activeVisit, setActiveVisit] = useState(initialAuthExtras?.activeVisit || null);
 
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  const loadPropertyDetails = async () => {
-    setLoading(true);
+  const loadPropertyDetails = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
-      const [propRes, revRes, relRes] = await Promise.all([
-        api.get(`/properties/${id}`),
-        api.get(`/reviews/property/${id}`),
-        api.get(`/properties/${id}/related`).catch(() => ({ data: { properties: [] } })),
-      ]);
-      setProperty(propRes.data.property);
-      setReviews(revRes.data.reviews || []);
-      setRelatedProperties(relRes.data.properties || []);
-      setInquiry((prev) => ({
-        ...prev,
-        budget: prev.budget || String(propRes.data.property.price || ''),
-      }));
+      const publicPromise = fetchPropertyDetailBundle(api, id);
+      let authPromise = null;
 
       if (user) {
         const myReqPromise = api
           .get(`/leads/property/${id}/my`)
           .catch(() => ({ data: { leads: [] } }));
-
         if (user.role === 'Buyer') {
-          const [eligRes, activeVisitRes, myInqRes] = await Promise.all([
+          authPromise = Promise.all([
             api.get(`/reviews/eligibility/${id}`),
             api.get(`/visits/my-active/${id}`),
             myReqPromise,
           ]);
-          setEligibility(eligRes.data);
-          setActiveVisit(activeVisitRes.data.activeVisit || null);
-          setMyInquiries(myInqRes.data.leads || []);
         } else {
-          const myInqRes = await myReqPromise;
+          authPromise = myReqPromise;
+        }
+      }
+
+      const {
+        property: propData,
+        reviews: revData,
+        relatedProperties: relData,
+      } = await publicPromise;
+
+      setProperty(propData);
+      setReviews(revData || []);
+      setRelatedProperties(relData || []);
+      setInquiry((prev) => ({
+        ...prev,
+        budget: prev.budget || String(propData.price || ''),
+      }));
+      setLoading(false);
+
+      if (user && authPromise) {
+        if (user.role === 'Buyer') {
+          const [eligRes, activeVisitRes, myInqRes] = await authPromise;
+          const nextElig = eligRes.data;
+          const nextVisit = activeVisitRes.data.activeVisit || null;
+          const nextInq = myInqRes.data.leads || [];
+          setEligibility(nextElig);
+          setActiveVisit(nextVisit);
+          setMyInquiries(nextInq);
+          setCached(`user:${user._id}:property-auth:${id}`, {
+            eligibility: nextElig,
+            activeVisit: nextVisit,
+            myInquiries: nextInq,
+          });
+        } else {
+          const myInqRes = await authPromise;
+          const nextInq = myInqRes.data.leads || [];
           setActiveVisit(null);
-          setMyInquiries(myInqRes.data.leads || []);
+          setMyInquiries(nextInq);
+          setCached(`user:${user._id}:property-auth:${id}`, {
+            eligibility: {
+              canReview: false,
+              hasCompletedVisit: false,
+              alreadyReviewed: false,
+              completedVisitId: null,
+            },
+            activeVisit: null,
+            myInquiries: nextInq,
+          });
         }
       } else {
         setActiveVisit(null);
         setMyInquiries([]);
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Unable to load property details');
+      if (!silent) {
+        toast.error(error.response?.data?.message || 'Unable to load property details');
+      }
     } finally {
       setLoading(false);
     }
@@ -178,7 +231,40 @@ export default function PropertyDetail() {
   useEffect(() => {
     setActiveSlide(0);
     setModalImageIdx(null);
-    loadPropertyDetails();
+
+    const cachedProp =
+      getCached(`property:detail:${id}`) || findPropertyInListCache(id) || null;
+    const cachedRevs = getCached(`property:reviews:${id}`) || [];
+    const cachedRel = getCached(`property:related:${id}`) || [];
+    const cachedAuth = user?._id
+      ? getCached(`user:${user._id}:property-auth:${id}`)
+      : null;
+
+    if (cachedProp) {
+      setProperty(cachedProp);
+      setReviews(cachedRevs);
+      setRelatedProperties(cachedRel);
+      setInquiry((prev) => ({
+        ...prev,
+        budget: cachedProp.price ? String(cachedProp.price) : prev.budget,
+      }));
+      if (cachedAuth) {
+        setEligibility(
+          cachedAuth.eligibility || {
+            canReview: false,
+            hasCompletedVisit: false,
+            alreadyReviewed: false,
+            completedVisitId: null,
+          }
+        );
+        setActiveVisit(cachedAuth.activeVisit || null);
+        setMyInquiries(cachedAuth.myInquiries || []);
+      }
+      setLoading(false);
+    }
+
+    loadPropertyDetails({ silent: Boolean(cachedProp) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user?._id]);
 
   const handleSendInquiry = async (e) => {
@@ -199,6 +285,7 @@ export default function PropertyDetail() {
       if (data.lead) {
         setMyInquiries((prev) => [data.lead, ...prev]);
       }
+      if (user?._id) invalidateCachePrefix(`user:${user._id}:`);
       setInquiry({ message: '', budget: String(property.price) });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to submit inquiry');
@@ -218,6 +305,7 @@ export default function PropertyDetail() {
     try {
       const { data } = await api.post(`/leads/${leadId}/reply`, { text });
       setMyInquiries((prev) => prev.map((l) => (l._id === leadId ? data.lead : l)));
+      if (user?._id) invalidateCachePrefix(`user:${user._id}:`);
       setReplyTexts((prev) => ({ ...prev, [leadId]: '' }));
       toast.success('Reply sent to property owner');
     } catch (error) {
@@ -242,6 +330,7 @@ export default function PropertyDetail() {
       });
       toast.success(data.message);
       setActiveVisit(data.visit);
+      if (user?._id) invalidateCachePrefix(`user:${user._id}:`);
       setVisitForm({ visitDate: todayStr, timeSlot: VISIT_TIME_SLOTS[0], buyerNotes: '' });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to request site visit');
@@ -266,7 +355,11 @@ export default function PropertyDetail() {
       });
       toast.success(data.message);
       setReviewForm({ rating: 5, comment: '' });
-      loadPropertyDetails();
+      invalidateCachePrefix(`property:reviews:${id}`);
+      invalidateCachePrefix(`property:detail:${id}`);
+      invalidateCachePrefix('properties:list:');
+      if (user?._id) invalidateCachePrefix(`user:${user._id}:`);
+      loadPropertyDetails({ silent: true });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to submit review');
     } finally {

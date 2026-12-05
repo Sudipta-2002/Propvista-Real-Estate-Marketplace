@@ -19,7 +19,8 @@ const getSellers = async (req, res, next) => {
     const sellers = await User.find(filter)
       .select('-password')
       .populate('agencyId', 'name companyName email agencyCode')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     // Attach sub-agents list under each Agency for expandable Admin dropdown view
     const agencyIds = sellers
@@ -33,37 +34,51 @@ const getSellers = async (req, res, next) => {
         role: 'Individual Agent',
       })
         .select('-password')
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: -1 })
+        .lean();
 
-      const enrichedSubs = await Promise.all(
-        subAgents.map(async (sub) => {
-          const propCount = await Property.countDocuments({
-            $or: [{ assignedAgentId: sub._id }, { sellerId: sub._id }],
-          });
-          return {
-            ...sub.toObject(),
-            assignedPropertiesCount: propCount,
-          };
+      const subIds = subAgents.map((sub) => sub._id);
+      const subIdSet = new Set(subIds.map((id) => id.toString()));
+      const propCounts = new Map();
+
+      if (subIds.length > 0) {
+        const subProps = await Property.find({
+          $or: [{ assignedAgentId: { $in: subIds } }, { sellerId: { $in: subIds } }],
         })
-      );
+          .select('assignedAgentId sellerId')
+          .lean();
 
-      enrichedSubs.forEach((sub) => {
+        subProps.forEach((p) => {
+          const matchedIds = new Set();
+          const assignedStr = p.assignedAgentId?.toString();
+          const sellerStr = p.sellerId?.toString();
+          if (assignedStr && subIdSet.has(assignedStr)) matchedIds.add(assignedStr);
+          if (sellerStr && subIdSet.has(sellerStr)) matchedIds.add(sellerStr);
+          matchedIds.forEach((idStr) => {
+            propCounts.set(idStr, (propCounts.get(idStr) || 0) + 1);
+          });
+        });
+      }
+
+      subAgents.forEach((sub) => {
         const key = sub.agencyId?.toString();
         if (!subAgentsByAgency.has(key)) subAgentsByAgency.set(key, []);
-        subAgentsByAgency.get(key).push(sub);
+        subAgentsByAgency.get(key).push({
+          ...sub,
+          assignedPropertiesCount: propCounts.get(sub._id.toString()) || 0,
+        });
       });
     }
 
     const enrichedSellers = sellers.map((s) => {
-      const obj = s.toObject();
       if (s.role === 'Agency') {
         const subs = (subAgentsByAgency.get(s._id.toString()) || []).map((sub) => ({
           ...sub,
           agencyCode: sub.agencyCode || s.agencyCode || '',
         }));
-        obj.subAgents = subs;
+        return { ...s, subAgents: subs };
       }
-      return obj;
+      return s;
     });
 
     res.json({
@@ -150,7 +165,8 @@ const getAdminProperties = async (req, res, next) => {
       )
       .populate('agencyId', 'name companyName agencyCode')
       .populate('assignedAgentId', 'name email phone agentId')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,
@@ -227,7 +243,8 @@ const getAllUsers = async (req, res, next) => {
     const users = await User.find(filter)
       .select('-password')
       .populate('agencyId', 'name companyName agencyCode')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json({
       success: true,

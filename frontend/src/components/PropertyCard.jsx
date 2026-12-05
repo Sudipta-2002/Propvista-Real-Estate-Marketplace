@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { MapPin, BedDouble, Bath, Maximize2, Star, ArrowRight, UserCheck, ArrowLeftRight, Check } from 'lucide-react';
 import { formatPrice, getPropertySellerLabel, getRoleBadgeClass } from '../utils/formatters';
 import { useCompare } from '../context/CompareContext';
+import api from '../api/axios';
+import { prefetchPropertyDetail } from '../utils/dataCache';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80';
@@ -34,7 +36,11 @@ export default function PropertyCard({ property }) {
     <Link
       to={`/properties/${property._id}`}
       onClick={handleCardClick}
-      onMouseEnter={() => setPaused(true)}
+      onMouseEnter={() => {
+        setPaused(true);
+        prefetchPropertyDetail(api, property._id);
+      }}
+      onFocus={() => prefetchPropertyDetail(api, property._id)}
       onMouseLeave={() => setPaused(false)}
       className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
     >
@@ -49,6 +55,8 @@ export default function PropertyCard({ property }) {
               key={idx}
               src={imgUrl}
               alt={`${property.title} photo ${idx + 1}`}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
               className="w-full h-full object-cover shrink-0 grow-0 basis-full group-hover:scale-105 transition-transform duration-500"
             />
           ))}

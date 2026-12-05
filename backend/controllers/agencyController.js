@@ -34,42 +34,77 @@ const getSubAgents = async (req, res, next) => {
       role: 'Individual Agent',
     })
       .select('-password')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const enrichedAgents = await Promise.all(
-      agents.map(async (agent) => {
-        const updates = {};
-        let code = agent.agencyCode;
-        if (code !== baseAgencyCode) {
-          code = baseAgencyCode;
-          updates.agencyCode = code;
-        }
-        let agtId = agent.agentId;
-        if (!agtId) {
-          agtId = `AGT-${agent._id.toString().slice(-4).toUpperCase()}`;
-          updates.agentId = agtId;
-        }
-        if (Object.keys(updates).length > 0) {
-          await User.findByIdAndUpdate(agent._id, updates);
-        }
+    const agentIds = agents.map((a) => a._id);
+    const agentIdSet = new Set(agentIds.map((id) => id.toString()));
+    const propCounts = new Map();
+    const leadCounts = new Map();
+    const bulkUpdates = [];
 
-        const [assignedProperties, assignedLeads] = await Promise.all([
-          Property.countDocuments({
-            $or: [{ assignedAgentId: agent._id }, { sellerId: agent._id }],
-          }),
-          Lead.countDocuments({ assignedAgentId: agent._id }),
-        ]);
+    if (agentIds.length > 0) {
+      const [agentProps, leadAgg] = await Promise.all([
+        Property.find({
+          $or: [{ assignedAgentId: { $in: agentIds } }, { sellerId: { $in: agentIds } }],
+        })
+          .select('assignedAgentId sellerId')
+          .lean(),
+        Lead.aggregate([
+          { $match: { assignedAgentId: { $in: agentIds } } },
+          { $group: { _id: '$assignedAgentId', count: { $sum: 1 } } },
+        ]),
+      ]);
 
-        return {
-          ...agent.toObject(),
-          category: 'Sub-Agent',
-          agencyCode: code,
-          agentId: agtId,
-          assignedPropertiesCount: assignedProperties,
-          assignedLeadsCount: assignedLeads,
-        };
-      })
-    );
+      agentProps.forEach((p) => {
+        const matched = new Set();
+        const aStr = p.assignedAgentId?.toString();
+        const sStr = p.sellerId?.toString();
+        if (aStr && agentIdSet.has(aStr)) matched.add(aStr);
+        if (sStr && agentIdSet.has(sStr)) matched.add(sStr);
+        matched.forEach((idStr) => propCounts.set(idStr, (propCounts.get(idStr) || 0) + 1));
+      });
+
+      leadAgg.forEach((row) => {
+        if (row._id) leadCounts.set(row._id.toString(), row.count);
+      });
+    }
+
+    const enrichedAgents = agents.map((agent) => {
+      const updates = {};
+      let code = agent.agencyCode;
+      if (code !== baseAgencyCode) {
+        code = baseAgencyCode;
+        updates.agencyCode = code;
+      }
+      let agtId = agent.agentId;
+      if (!agtId) {
+        agtId = `AGT-${agent._id.toString().slice(-4).toUpperCase()}`;
+        updates.agentId = agtId;
+      }
+      if (Object.keys(updates).length > 0) {
+        bulkUpdates.push({
+          updateOne: {
+            filter: { _id: agent._id },
+            update: { $set: updates },
+          },
+        });
+      }
+
+      const idStr = agent._id.toString();
+      return {
+        ...agent,
+        category: 'Sub-Agent',
+        agencyCode: code,
+        agentId: agtId,
+        assignedPropertiesCount: propCounts.get(idStr) || 0,
+        assignedLeadsCount: leadCounts.get(idStr) || 0,
+      };
+    });
+
+    if (bulkUpdates.length > 0) {
+      await User.bulkWrite(bulkUpdates);
+    }
 
     res.json({
       success: true,

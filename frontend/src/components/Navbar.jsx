@@ -16,6 +16,12 @@ import {
 import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
 import { getUserRoleLabel } from '../utils/formatters';
+import api from '../api/axios';
+import {
+  prefetchAdminBundle,
+  prefetchDashboardBundle,
+  prefetchHomeProperties,
+} from '../utils/dataCache';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -65,7 +71,13 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
-            <NavLink to="/" end onClick={clearHomeScroll} className={navLinkClass}>
+            <NavLink
+              to="/"
+              end
+              onClick={clearHomeScroll}
+              onMouseEnter={() => prefetchHomeProperties(api)}
+              className={navLinkClass}
+            >
               <HomeIcon className="w-4 h-4" />
               Home
             </NavLink>
@@ -82,13 +94,21 @@ export default function Navbar() {
               Contact Us
             </NavLink>
             {user && (
-              <NavLink to="/dashboard" className={navLinkClass}>
+              <NavLink
+                to="/dashboard"
+                onMouseEnter={() => prefetchDashboardBundle(api, user)}
+                className={navLinkClass}
+              >
                 <LayoutDashboard className="w-4 h-4" />
                 Dashboard
               </NavLink>
             )}
             {isAdmin && (
-              <NavLink to="/admin" className={navLinkClass}>
+              <NavLink
+                to="/admin"
+                onMouseEnter={() => prefetchAdminBundle(api, user)}
+                className={navLinkClass}
+              >
                 <ShieldCheck className="w-4 h-4 text-indigo-600" />
                 Admin Panel
               </NavLink>

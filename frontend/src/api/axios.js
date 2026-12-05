@@ -20,9 +20,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isBlocked =
-      error.response?.status === 403 && error.response?.data?.code === 'ACCOUNT_BLOCKED';
-    if (error.response?.status === 401 || isBlocked) {
+    const isRestricted =
+      error.response?.status === 403 &&
+      ['ACCOUNT_BLOCKED', 'ACCOUNT_SUSPENDED'].includes(error.response?.data?.code);
+    if (error.response?.status === 401 || isRestricted) {
       const currentPath = window.location.pathname;
       if (currentPath !== '/login' && currentPath !== '/register') {
         localStorage.removeItem('marketplace_token');

@@ -163,6 +163,14 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    isSuspended: {
+      type: Boolean,
+      default: false,
+    },
+    suspendedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
       const isAuthInvalid =
         error?.response?.status === 401 ||
         (error?.response?.status === 403 &&
-          error?.response?.data?.code === 'ACCOUNT_BLOCKED');
+          ['ACCOUNT_BLOCKED', 'ACCOUNT_SUSPENDED'].includes(error?.response?.data?.code));
       if (isAuthInvalid) {
         logout();
       }

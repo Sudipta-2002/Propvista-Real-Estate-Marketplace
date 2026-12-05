@@ -32,6 +32,14 @@ const protect = async (req, res, next) => {
       });
     }
 
+    if (user.isSuspended) {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_SUSPENDED',
+        message: 'Your account has been suspended by Super Admin.',
+      });
+    }
+
     if (user.isBlocked) {
       return res.status(403).json({
         success: false,

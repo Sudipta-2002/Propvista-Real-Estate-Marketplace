@@ -1,5 +1,7 @@
-const { User, SELLER_ROLES } = require('../models/User');
+const { User, ALL_ROLES, SELLER_ROLES } = require('../models/User');
 const { Property } = require('../models/Property');
+const { Lead } = require('../models/Lead');
+const { SiteVisit } = require('../models/SiteVisit');
 
 /**
  * @desc    List sellers filtered by approvalStatus (defaults to all sellers, or Pending)
@@ -195,9 +197,231 @@ const updatePropertyApproval = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    List all platform users (Super Admin only)
+ * @route   GET /api/admin/users
+ * @access  Private (Super Admin)
+ */
+const getAllUsers = async (req, res, next) => {
+  try {
+    const { role, search } = req.query;
+    const filter = {};
+
+    if (role && role !== 'All' && ALL_ROLES.includes(role)) {
+      filter.role = role;
+    }
+
+    if (search && search.trim()) {
+      const regex = new RegExp(search.trim(), 'i');
+      filter.$or = [
+        { name: regex },
+        { email: regex },
+        { phone: regex },
+        { agencyCode: regex },
+        { partnerCode: regex },
+        { agentId: regex },
+        { companyName: regex },
+      ];
+    }
+
+    const users = await User.find(filter)
+      .select('-password')
+      .populate('agencyId', 'name companyName agencyCode')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: users.length,
+      users,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Create a new Admin account (Super Admin only)
+ * @route   POST /api/admin/create-admin
+ * @access  Private (Super Admin)
+ */
+const createAdminUser = async (req, res, next) => {
+  try {
+    const { name, email, phone, password } = req.body;
+
+    if (!name || !email || !phone || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name, email, 10-digit phone, and password are all required',
+      });
+    }
+
+    const trimmedName = String(name).trim();
+    if (trimmedName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Admin name must be at least 2 characters',
+      });
+    }
+
+    const trimmedEmail = String(email).toLowerCase().trim();
+    if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address',
+      });
+    }
+
+    const cleanPhone = String(phone).trim();
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number must be exactly 10 digits',
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters',
+      });
+    }
+
+    const duplicate = await User.findDuplicateContact({
+      email: trimmedEmail,
+      phone: cleanPhone,
+    });
+    if (duplicate) {
+      return res.status(409).json({
+        success: false,
+        message: `An account with this ${duplicate.conflictField} already exists`,
+      });
+    }
+
+    const adminUser = await User.create({
+      name: trimmedName,
+      email: trimmedEmail,
+      phone: cleanPhone,
+      password,
+      role: 'Admin',
+      approvalStatus: 'Approved',
+      companyName: 'PropVista Admin Desk',
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Admin account "${adminUser.name}" created successfully`,
+      user: {
+        _id: adminUser._id,
+        name: adminUser.name,
+        email: adminUser.email,
+        phone: adminUser.phone,
+        role: adminUser.role,
+        approvalStatus: adminUser.approvalStatus,
+        isSuspended: adminUser.isSuspended,
+        companyName: adminUser.companyName,
+        createdAt: adminUser.createdAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Toggle suspension status on any user except current Super Admin (Super Admin only)
+ * @route   PATCH /api/admin/users/:id/suspend
+ * @access  Private (Super Admin)
+ */
+const toggleSuspendUser = async (req, res, next) => {
+  try {
+    const targetUser = await User.findById(req.params.id).select('-password');
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (targetUser._id.toString() === req.user._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot suspend your own Super Admin account',
+      });
+    }
+
+    const nextSuspended =
+      typeof req.body.isSuspended === 'boolean'
+        ? req.body.isSuspended
+        : !targetUser.isSuspended;
+
+    targetUser.isSuspended = nextSuspended;
+    targetUser.suspendedAt = nextSuspended ? new Date() : null;
+    await targetUser.save();
+
+    res.json({
+      success: true,
+      message: nextSuspended
+        ? `User "${targetUser.name}" has been suspended by Super Admin.`
+        : `User "${targetUser.name}" has been reactivated.`,
+      user: targetUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Delete a user account (prevent self-deletion or deleting primary Super Admin)
+ * @route   DELETE /api/admin/users/:id
+ * @access  Private (Super Admin)
+ */
+const deleteUserAccount = async (req, res, next) => {
+  try {
+    const targetUser = await User.findById(req.params.id);
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (targetUser._id.toString() === req.user._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot delete your own active Super Admin account',
+      });
+    }
+
+    if (targetUser.role === 'Super Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Super Admin accounts cannot be deleted',
+      });
+    }
+
+    await Promise.all([
+      Property.updateMany({ assignedAgentId: targetUser._id }, { assignedAgentId: null }),
+      Lead.updateMany({ assignedAgentId: targetUser._id }, { assignedAgentId: null }),
+      Lead.updateMany({ channelPartnerId: targetUser._id }, { channelPartnerId: null }),
+      SiteVisit.updateMany(
+        { assignedAgentId: targetUser._id, status: 'Requested' },
+        { assignedAgentId: null }
+      ),
+    ]);
+
+    const deletedName = targetUser.name;
+    await targetUser.deleteOne();
+
+    res.json({
+      success: true,
+      message: `Account "${deletedName}" has been permanently deleted.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getSellers,
   updateSellerApproval,
   getAdminProperties,
   updatePropertyApproval,
+  getAllUsers,
+  createAdminUser,
+  toggleSuspendUser,
+  deleteUserAccount,
 };

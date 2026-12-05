@@ -23,6 +23,7 @@ const sanitizeUser = (user) => ({
   role: user.role,
   approvalStatus: user.approvalStatus,
   isBlocked: Boolean(user.isBlocked),
+  isSuspended: Boolean(user.isSuspended),
   rejectionReason: user.rejectionReason || '',
   agencyId: user.agencyId || null,
   agencyCode: user.agencyCode || '',
@@ -253,13 +254,30 @@ const login = async (req, res, next) => {
       });
     }
 
+const getAccountRestriction = (user) => {
+  if (user.isSuspended) {
+    return {
+      code: 'ACCOUNT_SUSPENDED',
+      message: 'Your account has been suspended by Super Admin.',
+    };
+  }
+  if (user.isBlocked) {
+    return {
+      code: 'ACCOUNT_BLOCKED',
+      message: 'Account Not Access: Your sub-agent account has been blocked by your agency.',
+    };
+  }
+  return null;
+};
+
     let user = null;
     if (candidates.length === 1) {
-      if (candidates[0].isBlocked) {
+      const restriction = getAccountRestriction(candidates[0]);
+      if (restriction) {
         return res.status(403).json({
           success: false,
-          code: 'ACCOUNT_BLOCKED',
-          message: 'Account Not Access: Your sub-agent account has been blocked by your agency.',
+          code: restriction.code,
+          message: restriction.message,
         });
       }
       const isMatch = await candidates[0].matchPassword(password);
@@ -292,11 +310,12 @@ const login = async (req, res, next) => {
             'Multiple accounts share this phone number. Please sign in using your email address.',
         });
       }
-      if (matched[0].isBlocked) {
+      const restriction = getAccountRestriction(matched[0]);
+      if (restriction) {
         return res.status(403).json({
           success: false,
-          code: 'ACCOUNT_BLOCKED',
-          message: 'Account Not Access: Your sub-agent account has been blocked by your agency.',
+          code: restriction.code,
+          message: restriction.message,
         });
       }
       user = matched[0];

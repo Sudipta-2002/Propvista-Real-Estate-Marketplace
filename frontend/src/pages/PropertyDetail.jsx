@@ -485,7 +485,7 @@ export default function PropertyDetail() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-teal-700 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Home
@@ -497,8 +497,8 @@ export default function PropertyDetail() {
             onClick={() => toggleCompare(property)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
               isSelected(property._id)
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+                ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400 hover:text-teal-700'
             }`}
           >
             {isSelected(property._id) ? (
@@ -515,7 +515,7 @@ export default function PropertyDetail() {
               ensureIncludedForCompare(property);
               navigate('/compare');
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#1E1B4B] hover:bg-indigo-800 text-white shadow-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-950 hover:bg-slate-800 text-white shadow-sm transition-colors"
           >
             <ArrowLeftRight className="w-3.5 h-3.5 text-amber-400" />
             Compare With Another
@@ -526,10 +526,10 @@ export default function PropertyDetail() {
             <button
               type="button"
               onClick={() => setShareMenuOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-300 shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 hover:border-teal-300 shadow-sm transition-colors"
               aria-expanded={shareMenuOpen}
             >
-              <Share2 className="w-3.5 h-3.5 text-indigo-600" />
+              <Share2 className="w-3.5 h-3.5 text-teal-700" />
               Share
             </button>
 
@@ -549,9 +549,9 @@ export default function PropertyDetail() {
                 <button
                   type="button"
                   onClick={handleCopyPropertyLink}
-                  className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors text-left"
+                  className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700 transition-colors text-left"
                 >
-                  <Copy className="w-4 h-4 text-indigo-600" />
+                  <Copy className="w-4 h-4 text-teal-700" />
                   Copy Property Link
                 </button>
 
@@ -559,9 +559,9 @@ export default function PropertyDetail() {
                   <button
                     type="button"
                     onClick={handleNativeShare}
-                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors text-left"
+                    className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700 transition-colors text-left"
                   >
-                    <Share2 className="w-4 h-4 text-indigo-600" />
+                    <Share2 className="w-4 h-4 text-teal-700" />
                     Share via Other Apps
                   </button>
                 )}
@@ -595,94 +595,177 @@ export default function PropertyDetail() {
         </div>
       </div>
 
-      {/* Single-Image Side-Scrolling Carousel */}
-      <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm bg-slate-900">
-        <div className="relative h-72 sm:h-96 md:h-[460px] w-full overflow-hidden">
+      {/* Compact Bento Gallery + Side-Scrolling Carousel */}
+      <div className="rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm bg-slate-950 p-1.5 sm:p-2">
+        <div
+          className={`grid gap-2 ${
+            images.length > 1 ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1'
+          }`}
+        >
+          {/* Main Carousel */}
           <div
-            className="flex h-full w-full transition-transform duration-500 ease-out"
-            style={{ transform: `translateX(-${safeSlide * 100}%)` }}
+            className={`relative rounded-2xl overflow-hidden bg-slate-900 ${
+              images.length > 1 ? 'lg:col-span-8' : ''
+            } h-52 sm:h-64 md:h-[310px]`}
           >
-            {images.map((imgUrl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setModalImageIdx(idx)}
-                className="w-full h-full shrink-0 grow-0 basis-full relative group cursor-zoom-in"
-                aria-label={`View photo ${idx + 1} full screen`}
-              >
-                <img
-                  src={imgUrl}
-                  alt={`${property.title} photo ${idx + 1}`}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent pointer-events-none" />
-              </button>
-            ))}
-          </div>
-
-          {/* Top-Left Listing Badges */}
-          <div className="absolute top-4 left-4 flex flex-wrap gap-2 pointer-events-none">
-            <span
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
-                property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
-              }`}
+            <div
+              className="flex h-full w-full transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${safeSlide * 100}%)` }}
             >
-              For {property.listingType}
-            </span>
-            <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
-              {property.category} • {property.propertyType}
-            </span>
-          </div>
-
-          {/* Left / Right Side-Scroll Arrows (when >1 image) */}
-          {images.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => setActiveSlide((safeSlide - 1 + images.length) % images.length)}
-                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-all"
-                aria-label="Previous photo"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSlide((safeSlide + 1) % images.length)}
-                className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-all"
-                aria-label="Next photo"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </>
-          )}
-
-          {/* Bottom Dots & Counter */}
-          {images.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-950/55 backdrop-blur-sm px-3 py-1.5 rounded-full">
-              {images.map((_, idx) => (
+              {images.map((imgUrl, idx) => (
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setActiveSlide(idx)}
-                  className={`h-2 rounded-full transition-all ${
-                    safeSlide === idx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
-                  }`}
-                  aria-label={`Go to photo ${idx + 1}`}
-                />
+                  onClick={() => setModalImageIdx(idx)}
+                  className="w-full h-full shrink-0 grow-0 basis-full relative group cursor-zoom-in"
+                  aria-label={`View photo ${idx + 1} full screen`}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`${property.title} photo ${idx + 1}`}
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent pointer-events-none" />
+                </button>
               ))}
             </div>
-          )}
 
-          {/* Bottom-Right Fullscreen Trigger + Slide Count */}
-          <button
-            type="button"
-            onClick={() => setModalImageIdx(safeSlide)}
-            className="absolute bottom-4 right-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-lg border border-slate-200 transition-all"
-          >
-            <Images className="w-4 h-4 text-indigo-600" />
-            {safeSlide + 1} / {images.length} Full Screen
-          </button>
+            {/* Top-Left Listing Badges */}
+            <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
+              <span
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shadow ${
+                  property.listingType === 'Sale'
+                    ? 'bg-slate-950 text-amber-300 border border-slate-700/80'
+                    : 'bg-teal-700 text-white'
+                }`}
+              >
+                For {property.listingType}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/95 text-slate-900 shadow">
+                {property.category} • {property.propertyType}
+              </span>
+            </div>
+
+            {/* Left / Right Side-Scroll Arrows (when >1 image) */}
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveSlide((safeSlide - 1 + images.length) % images.length)}
+                  className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-all"
+                  aria-label="Previous photo"
+                >
+                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSlide((safeSlide + 1) % images.length)}
+                  className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-all"
+                  aria-label="Next photo"
+                >
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              </>
+            )}
+
+            {/* Bottom Dots */}
+            {images.length > 1 && (
+              <div className="absolute bottom-3 left-3 sm:left-1/2 sm:-translate-x-1/2 flex items-center gap-1.5 bg-slate-950/60 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                {images.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveSlide(idx)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      safeSlide === idx ? 'w-4 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'
+                    }`}
+                    aria-label={`Go to photo ${idx + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Bottom-Right Fullscreen Trigger + Slide Count */}
+            <button
+              type="button"
+              onClick={() => setModalImageIdx(safeSlide)}
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-[11px] sm:text-xs font-bold shadow-lg border border-slate-200 transition-all"
+            >
+              <Images className="w-3.5 h-3.5 text-teal-700" />
+              {safeSlide + 1} / {images.length} View Photos
+            </button>
+          </div>
+
+          {/* Desktop Right Bento Preview Thumbnails (when >1 image) */}
+          {images.length > 1 && (
+            <div
+              className={`hidden lg:grid lg:col-span-4 gap-2 h-[310px] ${
+                images.length >= 3 ? 'grid-rows-2' : 'grid-rows-1'
+              }`}
+            >
+              {images.slice(1, 3).map((thumbUrl, tIdx) => {
+                const realIdx = tIdx + 1;
+                const isLastPreviewWithMore = tIdx === 1 && images.length > 3;
+                const isCurrent = safeSlide === realIdx;
+                return (
+                  <button
+                    key={realIdx}
+                    type="button"
+                    onClick={() =>
+                      isLastPreviewWithMore ? setModalImageIdx(realIdx) : setActiveSlide(realIdx)
+                    }
+                    className={`relative rounded-2xl overflow-hidden group text-left border-2 transition-all ${
+                      isCurrent ? 'border-amber-400' : 'border-transparent hover:border-teal-500'
+                    }`}
+                    aria-label={`Preview photo ${realIdx + 1}`}
+                  >
+                    <img
+                      src={thumbUrl}
+                      alt={`${property.title} preview ${realIdx + 1}`}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-slate-950/20 group-hover:bg-slate-950/10 transition-colors" />
+                    {isLastPreviewWithMore && (
+                      <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[1px] flex flex-col items-center justify-center text-white">
+                        <Images className="w-5 h-5 text-amber-300 mb-1" />
+                        <span className="text-xs font-extrabold tracking-wide">
+                          +{images.length - 2} More Photos
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
+
+        {/* Mobile/Tablet Compact Thumbnail Strip */}
+        {images.length > 1 && (
+          <div className="flex lg:hidden items-center gap-2 pt-2 px-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {images.map((thumbUrl, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveSlide(idx)}
+                className={`relative w-14 h-11 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
+                  safeSlide === idx
+                    ? 'border-amber-400 scale-[1.03]'
+                    : 'border-slate-800 opacity-75 hover:opacity-100'
+                }`}
+                aria-label={`Select photo ${idx + 1}`}
+              >
+                <img
+                  src={thumbUrl}
+                  alt={`${property.title} thumbnail ${idx + 1}`}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Main Details + Sticky Right Card */}

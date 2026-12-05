@@ -38,10 +38,19 @@ const getSubAgents = async (req, res, next) => {
 
     const enrichedAgents = await Promise.all(
       agents.map(async (agent) => {
+        const updates = {};
         let code = agent.agencyCode;
-        if (!code) {
+        if (code !== baseAgencyCode) {
           code = baseAgencyCode;
-          await User.findByIdAndUpdate(agent._id, { agencyCode: code });
+          updates.agencyCode = code;
+        }
+        let agtId = agent.agentId;
+        if (!agtId) {
+          agtId = `AGT-${agent._id.toString().slice(-4).toUpperCase()}`;
+          updates.agentId = agtId;
+        }
+        if (Object.keys(updates).length > 0) {
+          await User.findByIdAndUpdate(agent._id, updates);
         }
 
         const [assignedProperties, assignedLeads] = await Promise.all([
@@ -55,6 +64,7 @@ const getSubAgents = async (req, res, next) => {
           ...agent.toObject(),
           category: 'Sub-Agent',
           agencyCode: code,
+          agentId: agtId,
           assignedPropertiesCount: assignedProperties,
           assignedLeadsCount: assignedLeads,
         };
@@ -79,12 +89,20 @@ const getSubAgents = async (req, res, next) => {
  */
 const createSubAgent = async (req, res, next) => {
   try {
-    const { name, email, password, phone, agencyCode } = req.body;
+    const { name, email, password, phone, agentId } = req.body;
 
-    if (!name || !email || !password || !phone) {
+    if (!name || !email || !password || !phone || !agentId) {
       return res.status(400).json({
         success: false,
-        message: 'Name, email, password, and phone are required for creating a sub-agent',
+        message: 'Name, email, password, phone, and Agent ID are all required for adding a sub-agent',
+      });
+    }
+
+    const cleanAgentId = String(agentId).trim().toUpperCase();
+    if (cleanAgentId.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Agent ID must be at least 2 characters',
       });
     }
 
@@ -111,9 +129,15 @@ const createSubAgent = async (req, res, next) => {
       });
     }
 
+    const existingAgentId = await User.findOne({ agentId: cleanAgentId });
+    if (existingAgentId) {
+      return res.status(409).json({
+        success: false,
+        message: `Agent ID "${cleanAgentId}" is already assigned to another sub-agent`,
+      });
+    }
+
     const baseAgencyCode = await ensureAgencyCode(req.user);
-    const resolvedAgencyCode =
-      (agencyCode && String(agencyCode).trim().toUpperCase()) || baseAgencyCode;
 
     const agent = await User.create({
       name: name.trim(),
@@ -123,13 +147,14 @@ const createSubAgent = async (req, res, next) => {
       role: 'Individual Agent',
       approvalStatus: 'Approved', // Approved under the verified Agency
       agencyId: req.user._id,
-      agencyCode: resolvedAgencyCode,
+      agencyCode: baseAgencyCode,
+      agentId: cleanAgentId,
       companyName: req.user.companyName || req.user.name,
     });
 
     res.status(201).json({
       success: true,
-      message: `Sub-agent ${agent.name} added under Sub-Agent category (${agent.agencyCode})`,
+      message: `Sub-agent ${agent.name} (${agent.agentId}) added under agency ${agent.agencyCode}`,
       agent: {
         _id: agent._id,
         name: agent.name,
@@ -140,6 +165,7 @@ const createSubAgent = async (req, res, next) => {
         approvalStatus: agent.approvalStatus,
         agencyId: agent.agencyId,
         agencyCode: agent.agencyCode,
+        agentId: agent.agentId,
         companyName: agent.companyName,
         assignedPropertiesCount: 0,
         assignedLeadsCount: 0,

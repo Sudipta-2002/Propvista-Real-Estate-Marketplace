@@ -25,6 +25,7 @@ const sanitizeUser = (user) => ({
   rejectionReason: user.rejectionReason || '',
   agencyId: user.agencyId || null,
   agencyCode: user.agencyCode || '',
+  agentId: user.agentId || '',
   companyName: user.companyName || '',
   profilePicture: user.profilePicture || '',
   designation: user.designation || '',
@@ -50,20 +51,28 @@ const syncAgencyCodeIfNeeded = async (user) => {
   if (user.role === 'Agency' && !user.agencyCode) {
     user.agencyCode = buildDefaultAgencyCode(user);
     await user.save();
-  } else if (user.role === 'Individual Agent' && user.agencyId && !user.agencyCode) {
+  } else if (user.role === 'Individual Agent' && user.agencyId) {
     const parentAgency =
       typeof user.agencyId === 'object' && user.agencyId.agencyCode !== undefined
         ? user.agencyId
         : await User.findById(user.agencyId);
+    let changed = false;
     if (parentAgency) {
       let baseCode = parentAgency.agencyCode;
       if (!baseCode) {
         baseCode = buildDefaultAgencyCode(parentAgency);
         await User.findByIdAndUpdate(parentAgency._id, { agencyCode: baseCode });
       }
-      user.agencyCode = baseCode;
-      await user.save();
+      if (user.agencyCode !== baseCode) {
+        user.agencyCode = baseCode;
+        changed = true;
+      }
     }
+    if (!user.agentId) {
+      user.agentId = `AGT-${user._id.toString().slice(-4).toUpperCase()}`;
+      changed = true;
+    }
+    if (changed) await user.save();
   }
 };
 
@@ -82,7 +91,7 @@ const buildFlexiblePhoneRegex = (digits10) =>
  */
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone, role } = req.body;
+    const { name, email, password, phone, role, agencyCode, companyName } = req.body;
 
     if (!name || !email || !password || !phone || !role) {
       return res.status(400).json({
@@ -146,6 +155,27 @@ const register = async (req, res, next) => {
       });
     }
 
+    let normalizedAgencyCode = '';
+    if (role === 'Agency') {
+      normalizedAgencyCode = agencyCode ? String(agencyCode).trim().toUpperCase() : '';
+      if (!normalizedAgencyCode || normalizedAgencyCode.length < 3) {
+        return res.status(400).json({
+          success: false,
+          message: 'Agency Code (min 3 characters) is required when creating an Agency account',
+        });
+      }
+      const existingAgencyCode = await User.findOne({
+        role: 'Agency',
+        agencyCode: normalizedAgencyCode,
+      });
+      if (existingAgencyCode) {
+        return res.status(409).json({
+          success: false,
+          message: 'This Agency Code is already registered by another agency',
+        });
+      }
+    }
+
     const isSeller = SELLER_ROLES.includes(role);
     const user = await User.create({
       name: trimmedName,
@@ -153,6 +183,8 @@ const register = async (req, res, next) => {
       password,
       phone: cleanPhone,
       role,
+      agencyCode: normalizedAgencyCode,
+      companyName: companyName ? String(companyName).trim() : '',
       approvalStatus: isSeller ? 'Pending' : 'Approved',
     });
 

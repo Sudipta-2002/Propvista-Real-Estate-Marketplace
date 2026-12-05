@@ -19,10 +19,55 @@ const getSellers = async (req, res, next) => {
       .populate('agencyId', 'name companyName email agencyCode')
       .sort({ createdAt: -1 });
 
+    // Attach sub-agents list under each Agency for expandable Admin dropdown view
+    const agencyIds = sellers
+      .filter((s) => s.role === 'Agency')
+      .map((s) => s._id);
+
+    let subAgentsByAgency = new Map();
+    if (agencyIds.length > 0) {
+      const subAgents = await User.find({
+        agencyId: { $in: agencyIds },
+        role: 'Individual Agent',
+      })
+        .select('-password')
+        .sort({ createdAt: -1 });
+
+      const enrichedSubs = await Promise.all(
+        subAgents.map(async (sub) => {
+          const propCount = await Property.countDocuments({
+            $or: [{ assignedAgentId: sub._id }, { sellerId: sub._id }],
+          });
+          return {
+            ...sub.toObject(),
+            assignedPropertiesCount: propCount,
+          };
+        })
+      );
+
+      enrichedSubs.forEach((sub) => {
+        const key = sub.agencyId?.toString();
+        if (!subAgentsByAgency.has(key)) subAgentsByAgency.set(key, []);
+        subAgentsByAgency.get(key).push(sub);
+      });
+    }
+
+    const enrichedSellers = sellers.map((s) => {
+      const obj = s.toObject();
+      if (s.role === 'Agency') {
+        const subs = (subAgentsByAgency.get(s._id.toString()) || []).map((sub) => ({
+          ...sub,
+          agencyCode: sub.agencyCode || s.agencyCode || '',
+        }));
+        obj.subAgents = subs;
+      }
+      return obj;
+    });
+
     res.json({
       success: true,
-      count: sellers.length,
-      sellers,
+      count: enrichedSellers.length,
+      sellers: enrichedSellers,
     });
   } catch (error) {
     next(error);
@@ -85,9 +130,9 @@ const getAdminProperties = async (req, res, next) => {
     }
 
     const properties = await Property.find(filter)
-      .populate('sellerId', 'name email phone role companyName approvalStatus')
-      .populate('agencyId', 'name companyName')
-      .populate('assignedAgentId', 'name email')
+      .populate('sellerId', 'name email phone role companyName approvalStatus agencyId agencyCode agentId')
+      .populate('agencyId', 'name companyName agencyCode')
+      .populate('assignedAgentId', 'name email phone agentId')
       .sort({ createdAt: -1 });
 
     res.json({

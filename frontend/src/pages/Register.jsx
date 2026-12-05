@@ -25,6 +25,8 @@ export default function Register() {
     phone: '',
     password: '',
     role: 'Buyer',
+    agencyCode: '',
+    companyName: '',
   });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -50,6 +52,9 @@ export default function Register() {
     if (!form.role) {
       nextErrors.role = 'Please select an account role';
     }
+    if (form.role === 'Agency' && form.agencyCode.trim().length < 3) {
+      nextErrors.agencyCode = 'Agency Code is required (min 3 characters, e.g. AG-ROYAL-01)';
+    }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -57,7 +62,11 @@ export default function Register() {
 
   const handleFieldChange = (field, value) => {
     const nextValue =
-      field === 'phone' ? value.replace(/\D/g, '').slice(0, 10) : value;
+      field === 'phone'
+        ? value.replace(/\D/g, '').slice(0, 10)
+        : field === 'agencyCode'
+          ? value.toUpperCase().replace(/\s+/g, '')
+          : value;
     setForm((prev) => ({ ...prev, [field]: nextValue }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
@@ -73,13 +82,20 @@ export default function Register() {
 
     setLoading(true);
     try {
-      const res = await register({
+      const payload = {
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone,
         password: form.password,
         role: form.role,
-      });
+      };
+      if (form.role === 'Agency') {
+        payload.agencyCode = form.agencyCode.trim().toUpperCase();
+        if (form.companyName.trim()) {
+          payload.companyName = form.companyName.trim();
+        }
+      }
+      const res = await register(payload);
 
       if (res.user.approvalStatus === 'Pending') {
         toast.success(
@@ -313,6 +329,50 @@ export default function Register() {
                 </select>
               </div>
             </div>
+
+            {form.role === 'Agency' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1E1B4B] mb-1.5">
+                    Agency Code <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.agencyCode}
+                    onChange={(e) => handleFieldChange('agencyCode', e.target.value)}
+                    placeholder="e.g., AG-ROYAL-01"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm font-mono font-bold uppercase focus:outline-none focus:ring-2 transition-all ${
+                      errors.agencyCode
+                        ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                        : 'border-indigo-200 focus:border-indigo-600 focus:ring-indigo-500/20'
+                    }`}
+                  />
+                  {errors.agencyCode ? (
+                    <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                      {errors.agencyCode}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[10px] text-indigo-700">
+                      All sub-agents added by your agency will share this Agency Code.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1E1B4B] mb-1.5">
+                    Agency / Company Name
+                  </label>
+                  <input
+                    type="text"
+                    value={form.companyName}
+                    onChange={(e) => handleFieldChange('companyName', e.target.value)}
+                    placeholder="e.g., Royal Estates Pvt Ltd"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-sm font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                  />
+                </div>
+              </div>
+            )}
 
             {isSellerRole && (
               <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">

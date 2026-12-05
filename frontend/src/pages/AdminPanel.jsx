@@ -1,20 +1,31 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   ExternalLink,
+  KeyRound,
   Mail,
   MessageSquare,
   Phone,
+  Search,
   ShieldCheck,
   Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
-import { formatPrice, getRoleBadgeClass, getStatusBadgeClass, getUserRoleLabel } from '../utils/formatters';
+import {
+  formatPrice,
+  getPropertySellerLabel,
+  getRoleBadgeClass,
+  getStatusBadgeClass,
+  getUserRoleLabel,
+} from '../utils/formatters';
 
 export default function AdminPanel() {
   const [searchParams] = useSearchParams();
@@ -26,6 +37,11 @@ export default function AdminPanel() {
   const [sellerFilter, setSellerFilter] = useState('Pending');
   const [propertyFilter, setPropertyFilter] = useState('Pending');
   const [messageFilter, setMessageFilter] = useState('All');
+
+  const [sellerSearch, setSellerSearch] = useState('');
+  const [propertySearch, setPropertySearch] = useState('');
+  const [messageSearch, setMessageSearch] = useState('');
+  const [expandedAgencies, setExpandedAgencies] = useState({});
 
   const [sellers, setSellers] = useState([]);
   const [properties, setProperties] = useState([]);
@@ -39,15 +55,9 @@ export default function AdminPanel() {
     try {
       const [statsRes, sellersRes, propsRes, msgRes] = await Promise.all([
         api.get('/dashboard/stats'),
-        api.get('/admin/sellers', {
-          params: sellerFilter !== 'All' ? { status: sellerFilter } : {},
-        }),
-        api.get('/admin/properties', {
-          params: propertyFilter !== 'All' ? { status: propertyFilter } : {},
-        }),
-        api.get('/contact', {
-          params: messageFilter !== 'All' ? { status: messageFilter } : {},
-        }),
+        api.get('/admin/sellers'),
+        api.get('/admin/properties'),
+        api.get('/contact'),
       ]);
       setStats(statsRes.data.stats);
       setSellers(sellersRes.data.sellers || []);
@@ -62,7 +72,7 @@ export default function AdminPanel() {
 
   useEffect(() => {
     fetchAdminData();
-  }, [sellerFilter, propertyFilter, messageFilter]);
+  }, []);
 
   const handleSellerDecision = async (sellerId, decision) => {
     let rejectionReason = '';
@@ -117,6 +127,10 @@ export default function AdminPanel() {
     }
   };
 
+  const toggleAgencyExpand = (agencyId) => {
+    setExpandedAgencies((prev) => ({ ...prev, [agencyId]: !prev[agencyId] }));
+  };
+
   const filterOptions =
     activeTab === 'messages'
       ? ['All', 'New', 'In Progress', 'Resolved']
@@ -126,15 +140,141 @@ export default function AdminPanel() {
     activeTab === 'sellers'
       ? sellerFilter
       : activeTab === 'properties'
-      ? propertyFilter
-      : messageFilter;
+        ? propertyFilter
+        : messageFilter;
 
   const setFilter =
     activeTab === 'sellers'
       ? setSellerFilter
       : activeTab === 'properties'
-      ? setPropertyFilter
-      : setMessageFilter;
+        ? setPropertyFilter
+        : setMessageFilter;
+
+  const currentSearch =
+    activeTab === 'sellers'
+      ? sellerSearch
+      : activeTab === 'properties'
+        ? propertySearch
+        : messageSearch;
+
+  const setSearch =
+    activeTab === 'sellers'
+      ? setSellerSearch
+      : activeTab === 'properties'
+        ? setPropertySearch
+        : setMessageSearch;
+
+  const searchPlaceholder =
+    activeTab === 'sellers'
+      ? 'Search sellers by Name, Phone, Email, Agency Code, Agent ID, or Company...'
+      : activeTab === 'properties'
+        ? 'Search listings by Title, City, Area, Seller Name, Phone, or Agency Code...'
+        : 'Search messages by Sender Name, Phone, Email, Subject, or Content...';
+
+  // Filtered Sellers (searches across ALL statuses when query is non-empty; groups sub-agents under Agency dropdown when browsing)
+  const displayedSellers = useMemo(() => {
+    const q = sellerSearch.trim().toLowerCase();
+
+    if (q) {
+      return sellers.filter((seller) => {
+        const roleLabel = getUserRoleLabel(seller).toLowerCase();
+        const directMatch =
+          seller.name?.toLowerCase().includes(q) ||
+          seller.email?.toLowerCase().includes(q) ||
+          seller.phone?.toLowerCase().includes(q) ||
+          seller.agencyCode?.toLowerCase().includes(q) ||
+          seller.agentId?.toLowerCase().includes(q) ||
+          seller.companyName?.toLowerCase().includes(q) ||
+          seller.agencyId?.agencyCode?.toLowerCase().includes(q) ||
+          seller.agencyId?.name?.toLowerCase().includes(q) ||
+          seller.agencyId?.companyName?.toLowerCase().includes(q) ||
+          roleLabel.includes(q);
+
+        const subMatch = (seller.subAgents || []).some(
+          (sub) =>
+            sub.name?.toLowerCase().includes(q) ||
+            sub.email?.toLowerCase().includes(q) ||
+            sub.phone?.toLowerCase().includes(q) ||
+            sub.agentId?.toLowerCase().includes(q) ||
+            sub.agencyCode?.toLowerCase().includes(q)
+        );
+
+        return directMatch || subMatch;
+      });
+    }
+
+    const byStatus =
+      sellerFilter === 'All'
+        ? sellers
+        : sellers.filter((s) => s.approvalStatus === sellerFilter);
+
+    const visibleAgencyIds = new Set(
+      byStatus.filter((s) => s.role === 'Agency').map((s) => s._id?.toString())
+    );
+
+    // Keep sub-agents cleanly under their Agency's expandable dropdown whenever that Agency is visible
+    return byStatus.filter((s) => {
+      const parentId = s.agencyId?._id?.toString() || s.agencyId?.toString();
+      if (s.role === 'Individual Agent' && parentId && visibleAgencyIds.has(parentId)) {
+        return false;
+      }
+      return true;
+    });
+  }, [sellers, sellerFilter, sellerSearch]);
+
+  const displayedProperties = useMemo(() => {
+    const q = propertySearch.trim().toLowerCase();
+    const base = q
+      ? properties
+      : propertyFilter === 'All'
+        ? properties
+        : properties.filter((p) => p.approvalStatus === propertyFilter);
+
+    if (!q) return base;
+    return base.filter(
+      (prop) =>
+        prop.title?.toLowerCase().includes(q) ||
+        prop.location?.city?.toLowerCase().includes(q) ||
+        prop.location?.area?.toLowerCase().includes(q) ||
+        prop.category?.toLowerCase().includes(q) ||
+        prop.propertyType?.toLowerCase().includes(q) ||
+        prop.sellerId?.name?.toLowerCase().includes(q) ||
+        prop.sellerId?.phone?.toLowerCase().includes(q) ||
+        prop.sellerId?.email?.toLowerCase().includes(q) ||
+        prop.sellerId?.agencyCode?.toLowerCase().includes(q) ||
+        prop.agencyId?.agencyCode?.toLowerCase().includes(q) ||
+        getPropertySellerLabel(prop).toLowerCase().includes(q)
+    );
+  }, [properties, propertyFilter, propertySearch]);
+
+  const displayedMessages = useMemo(() => {
+    const q = messageSearch.trim().toLowerCase();
+    const base = q
+      ? contactMessages
+      : messageFilter === 'All'
+        ? contactMessages
+        : contactMessages.filter((m) => m.status === messageFilter);
+
+    if (!q) return base;
+    return base.filter(
+      (msg) =>
+        msg.name?.toLowerCase().includes(q) ||
+        msg.email?.toLowerCase().includes(q) ||
+        msg.phone?.toLowerCase().includes(q) ||
+        msg.subject?.toLowerCase().includes(q) ||
+        msg.message?.toLowerCase().includes(q)
+    );
+  }, [contactMessages, messageFilter, messageSearch]);
+
+  const tabSellerCount = sellers.filter(
+    (s) => sellerFilter === 'All' || s.approvalStatus === sellerFilter
+  ).length;
+  const tabPropertyCount = properties.filter(
+    (p) => propertyFilter === 'All' || p.approvalStatus === propertyFilter
+  ).length;
+  const tabMessageCount = contactMessages.filter(
+    (m) => messageFilter === 'All' || m.status === messageFilter
+  ).length;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -150,8 +290,7 @@ export default function AdminPanel() {
               Seller Onboarding, Property Approvals &amp; Support Inbox
             </h1>
             <p className="text-sm text-indigo-100 mt-1">
-              Review pending seller registrations, verify listings, and respond to Contact Us
-              inquiries.
+              Review seller registrations, inspect agency sub-agents, verify listings, and manage Contact Us inquiries.
             </p>
           </div>
           <Link
@@ -193,62 +332,93 @@ export default function AdminPanel() {
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('sellers')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
-              activeTab === 'sellers'
-                ? 'bg-[#1E1B4B] text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            Seller Accounts ({sellers.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('properties')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
-              activeTab === 'properties'
-                ? 'bg-[#1E1B4B] text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <Building2 className="w-4 h-4" />
-            Property Listings ({properties.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('messages')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
-              activeTab === 'messages'
-                ? 'bg-[#1E1B4B] text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4" />
-            Contact Messages ({contactMessages.length})
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {filterOptions.map((st) => (
+      {/* Tabs + Status Pills + Per-Tab Search Bar */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2">
             <button
-              key={st}
               type="button"
-              onClick={() => setFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                currentFilter === st
-                  ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
-                  : 'text-slate-500 hover:bg-slate-100'
+              onClick={() => setActiveTab('sellers')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
+                activeTab === 'sellers'
+                  ? 'bg-[#1E1B4B] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              {st}
+              <Users className="w-4 h-4" />
+              Seller Accounts ({tabSellerCount})
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setActiveTab('properties')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
+                activeTab === 'properties'
+                  ? 'bg-[#1E1B4B] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Building2 className="w-4 h-4" />
+              Property Listings ({tabPropertyCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('messages')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
+                activeTab === 'messages'
+                  ? 'bg-[#1E1B4B] text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              Contact Messages ({tabMessageCount})
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {filterOptions.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  currentFilter === st
+                    ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
+                    : 'text-slate-500 hover:bg-slate-100'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Dedicated Search Bar for Current Tab */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-slate-100">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={currentSearch}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50/80 text-sm text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+            {currentSearch && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {currentSearch.trim() && currentFilter !== 'All' && (
+            <span className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] font-semibold text-indigo-700 shrink-0">
+              Searching across all statuses
+            </span>
+          )}
         </div>
       </div>
 
@@ -259,9 +429,15 @@ export default function AdminPanel() {
         </div>
       ) : activeTab === 'sellers' ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-          {sellers.length === 0 ? (
+          {displayedSellers.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
-              No seller accounts found in the <strong>{sellerFilter}</strong> queue.
+              {sellerSearch.trim()
+                ? `No sellers matched "${sellerSearch.trim()}".`
+                : (
+                  <>
+                    No seller accounts found in the <strong>{sellerFilter}</strong> queue.
+                  </>
+                )}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -269,82 +445,241 @@ export default function AdminPanel() {
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-4">Seller</th>
-                    <th className="py-3.5 px-4">Role &amp; Company</th>
+                    <th className="py-3.5 px-4">Role, Agency Code &amp; Team</th>
                     <th className="py-3.5 px-4">Contact</th>
                     <th className="py-3.5 px-4">Status</th>
                     <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
-                  {sellers.map((seller) => (
-                    <tr key={seller._id} className="hover:bg-slate-50/70">
-                      <td className="py-4 px-4">
-                        <p className="font-bold text-slate-900">{seller.name}</p>
-                        <p className="text-xs text-slate-500">
-                          Joined {new Date(seller.createdAt).toLocaleDateString()}
-                        </p>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-bold border ${getRoleBadgeClass(
-                            getUserRoleLabel(seller)
-                          )}`}
-                        >
-                          {getUserRoleLabel(seller)}
-                        </span>
-                        {seller.companyName && (
-                          <p className="text-xs font-medium text-slate-600 mt-1">
-                            {seller.companyName}
-                          </p>
-                        )}
-                        {seller.agencyCode && (
-                          <p className="text-[11px] font-mono font-semibold text-indigo-600 mt-0.5">
-                            Code: {seller.agencyCode}
-                          </p>
-                        )}
-                      </td>
-                      <td className="py-4 px-4 text-xs text-slate-600">
-                        <p>{seller.email}</p>
-                        <p className="mt-0.5">{seller.phone}</p>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
-                            seller.approvalStatus
-                          )}`}
-                        >
-                          <Clock className="w-3 h-3" />
-                          {seller.approvalStatus}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-right">
-                        <div className="inline-flex gap-2">
-                          {seller.approvalStatus !== 'Approved' && (
-                            <button
-                              type="button"
-                              disabled={processingId === seller._id}
-                              onClick={() => handleSellerDecision(seller._id, 'Approved')}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+                  {displayedSellers.map((seller) => {
+                    const roleLabel = getUserRoleLabel(seller);
+                    const isAgencyRow = seller.role === 'Agency';
+                    const subs = seller.subAgents || [];
+                    const isExpanded = Boolean(expandedAgencies[seller._id]);
+                    const displayCode = seller.agencyCode || seller.agencyId?.agencyCode || '';
+
+                    return (
+                      <Fragment key={seller._id}>
+                        <tr className="hover:bg-slate-50/70">
+                          <td className="py-4 px-4 align-top">
+                            <p className="font-bold text-slate-900">{seller.name}</p>
+                            <p className="text-xs text-slate-500">
+                              Joined {new Date(seller.createdAt).toLocaleDateString()}
+                            </p>
+                          </td>
+
+                          <td className="py-4 px-4 align-top">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-bold border ${getRoleBadgeClass(
+                                  roleLabel
+                                )}`}
+                              >
+                                {roleLabel}
+                              </span>
+                              {seller.agentId && (
+                                <span className="inline-block px-2 py-0.5 rounded-md bg-violet-50 border border-violet-200 text-[11px] font-mono font-bold text-violet-800">
+                                  ID: {seller.agentId}
+                                </span>
+                              )}
+                            </div>
+
+                            {seller.companyName && (
+                              <p className="text-xs font-medium text-slate-600 mt-1">
+                                {seller.companyName}
+                              </p>
+                            )}
+
+                            {displayCode && (
+                              <p className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-md mt-1">
+                                <KeyRound className="w-3 h-3" />
+                                Agency Code: {displayCode}
+                              </p>
+                            )}
+
+                            {/* Sub-Agents Dropdown Toggle for Agencies */}
+                            {isAgencyRow && (
+                              <div className="mt-2">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleAgencyExpand(seller._id)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold transition-colors"
+                                >
+                                  <Users className="w-3.5 h-3.5" />
+                                  Sub-Agents ({subs.length})
+                                  {isExpanded ? (
+                                    <ChevronUp className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-4 px-4 text-xs text-slate-600 align-top">
+                            <p>{seller.email}</p>
+                            <p className="mt-0.5 font-medium text-slate-800">{seller.phone}</p>
+                          </td>
+
+                          <td className="py-4 px-4 align-top">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
+                                seller.approvalStatus
+                              )}`}
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Approve
-                            </button>
-                          )}
-                          {seller.approvalStatus !== 'Rejected' && (
-                            <button
-                              type="button"
-                              disabled={processingId === seller._id}
-                              onClick={() => handleSellerDecision(seller._id, 'Rejected')}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                              Reject
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                              <Clock className="w-3 h-3" />
+                              {seller.approvalStatus}
+                            </span>
+                          </td>
+
+                          <td className="py-4 px-4 text-right align-top">
+                            <div className="inline-flex gap-2">
+                              {seller.approvalStatus !== 'Approved' && (
+                                <button
+                                  type="button"
+                                  disabled={processingId === seller._id}
+                                  onClick={() => handleSellerDecision(seller._id, 'Approved')}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  Approve
+                                </button>
+                              )}
+                              {seller.approvalStatus !== 'Rejected' && (
+                                <button
+                                  type="button"
+                                  disabled={processingId === seller._id}
+                                  onClick={() => handleSellerDecision(seller._id, 'Rejected')}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
+                                >
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  Reject
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+
+                        {/* Expandable Sub-Agents Dropdown Drawer Row */}
+                        {isAgencyRow && isExpanded && (
+                          <tr className="bg-violet-50/40">
+                            <td colSpan={5} className="px-6 py-4 border-t border-violet-100">
+                              <div className="bg-white rounded-2xl border border-violet-200/80 p-4 shadow-sm space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <p className="text-xs font-extrabold text-[#1E1B4B] flex items-center gap-2">
+                                    <Users className="w-4 h-4 text-violet-600" />
+                                    Sub-Agents under {seller.companyName || seller.name} ({subs.length})
+                                  </p>
+                                  {seller.agencyCode && (
+                                    <span className="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-200">
+                                      Agency Code: {seller.agencyCode}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {subs.length === 0 ? (
+                                  <p className="text-xs text-slate-500 py-2">
+                                    This agency has not added any sub-agents yet.
+                                  </p>
+                                ) : (
+                                  <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse text-xs">
+                                      <thead>
+                                        <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                          <th className="py-2 pr-3">Sub-Agent Name</th>
+                                          <th className="py-2 px-3">Category &amp; IDs</th>
+                                          <th className="py-2 px-3">Phone &amp; Email</th>
+                                          <th className="py-2 px-3">Properties</th>
+                                          <th className="py-2 px-3">Status</th>
+                                          <th className="py-2 pl-3 text-right">Actions</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100">
+                                        {subs.map((sub) => (
+                                          <tr key={sub._id} className="hover:bg-slate-50/70">
+                                            <td className="py-2.5 pr-3 font-bold text-slate-900">
+                                              {sub.name}
+                                            </td>
+                                            <td className="py-2.5 px-3">
+                                              <div className="flex flex-wrap items-center gap-1.5">
+                                                <span
+                                                  className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                                                    'Sub-Agent'
+                                                  )}`}
+                                                >
+                                                  Sub-Agent
+                                                </span>
+                                                {sub.agentId && (
+                                                  <span className="px-2 py-0.5 rounded bg-violet-50 border border-violet-200 font-mono text-[10px] font-bold text-violet-900">
+                                                    ID: {sub.agentId}
+                                                  </span>
+                                                )}
+                                                <span className="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 font-mono text-[10px] font-bold text-indigo-800">
+                                                  Code: {sub.agencyCode || seller.agencyCode}
+                                                </span>
+                                              </div>
+                                            </td>
+                                            <td className="py-2.5 px-3 text-slate-600">
+                                              <p className="font-semibold text-slate-800">
+                                                {sub.phone}
+                                              </p>
+                                              <p>{sub.email}</p>
+                                            </td>
+                                            <td className="py-2.5 px-3 font-bold text-indigo-700">
+                                              {sub.assignedPropertiesCount || 0}
+                                            </td>
+                                            <td className="py-2.5 px-3">
+                                              <span
+                                                className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
+                                                  sub.approvalStatus
+                                                )}`}
+                                              >
+                                                {sub.approvalStatus}
+                                              </span>
+                                            </td>
+                                            <td className="py-2.5 pl-3 text-right">
+                                              <div className="inline-flex gap-1.5">
+                                                {sub.approvalStatus !== 'Approved' && (
+                                                  <button
+                                                    type="button"
+                                                    disabled={processingId === sub._id}
+                                                    onClick={() =>
+                                                      handleSellerDecision(sub._id, 'Approved')
+                                                    }
+                                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold disabled:opacity-50"
+                                                  >
+                                                    Approve
+                                                  </button>
+                                                )}
+                                                {sub.approvalStatus !== 'Rejected' && (
+                                                  <button
+                                                    type="button"
+                                                    disabled={processingId === sub._id}
+                                                    onClick={() =>
+                                                      handleSellerDecision(sub._id, 'Rejected')
+                                                    }
+                                                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold disabled:opacity-50"
+                                                  >
+                                                    Reject
+                                                  </button>
+                                                )}
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -352,88 +687,115 @@ export default function AdminPanel() {
         </div>
       ) : activeTab === 'properties' ? (
         <div className="space-y-4">
-          {properties.length === 0 ? (
+          {displayedProperties.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm">
-              No property listings found in the <strong>{propertyFilter}</strong> queue.
+              {propertySearch.trim()
+                ? `No property listings matched "${propertySearch.trim()}".`
+                : (
+                  <>
+                    No property listings found in the <strong>{propertyFilter}</strong> queue.
+                  </>
+                )}
             </div>
           ) : (
-            properties.map((prop) => (
-              <div
-                key={prop._id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-              >
-                <div className="flex items-start gap-4">
-                  <img
-                    src={prop.images?.[0]}
-                    alt={prop.title}
-                    className="w-24 h-20 rounded-xl object-cover bg-slate-100 shrink-0"
-                  />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-slate-900">{prop.title}</h3>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
-                          prop.approvalStatus
-                        )}`}
-                      >
-                        {prop.approvalStatus}
-                      </span>
+            displayedProperties.map((prop) => {
+              const propAgencyCode =
+                prop.agencyId?.agencyCode || prop.sellerId?.agencyCode || '';
+              return (
+                <div
+                  key={prop._id}
+                  className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-4">
+                    <img
+                      src={prop.images?.[0]}
+                      alt={prop.title}
+                      className="w-24 h-20 rounded-xl object-cover bg-slate-100 shrink-0"
+                    />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-bold text-slate-900">{prop.title}</h3>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                            prop.approvalStatus
+                          )}`}
+                        >
+                          {prop.approvalStatus}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {prop.location?.area}, {prop.location?.city} •{' '}
+                        <strong className="text-[#1E1B4B]">
+                          {formatPrice(prop.price, prop.listingType)}
+                        </strong>{' '}
+                        ({prop.category} / {prop.propertyType})
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1">
+                        <span>
+                          Seller: <strong>{prop.sellerId?.name}</strong> (
+                          {getPropertySellerLabel(prop)})
+                        </span>
+                        {prop.sellerId?.phone && (
+                          <span className="text-slate-500">• {prop.sellerId.phone}</span>
+                        )}
+                        {propAgencyCode && (
+                          <span className="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[10px] font-mono font-bold text-indigo-700">
+                            Code: {propAgencyCode}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {prop.location?.area}, {prop.location?.city} •{' '}
-                      <strong className="text-[#1E1B4B]">
-                        {formatPrice(prop.price, prop.listingType)}
-                      </strong>{' '}
-                      ({prop.category} / {prop.propertyType})
-                    </p>
-                    <p className="text-xs text-slate-600 mt-1">
-                      Seller: <strong>{prop.sellerId?.name}</strong> ({prop.sellerType})
-                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
+                    <Link
+                      to={`/properties/${prop._id}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                    >
+                      Preview <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
+                    {prop.approvalStatus !== 'Approved' && (
+                      <button
+                        type="button"
+                        disabled={processingId === prop._id}
+                        onClick={() => handlePropertyDecision(prop._id, 'Approved')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Approve
+                      </button>
+                    )}
+                    {prop.approvalStatus !== 'Rejected' && (
+                      <button
+                        type="button"
+                        disabled={processingId === prop._id}
+                        onClick={() => handlePropertyDecision(prop._id, 'Rejected')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject
+                      </button>
+                    )}
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
-                  <Link
-                    to={`/properties/${prop._id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
-                  >
-                    Preview <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                  {prop.approvalStatus !== 'Approved' && (
-                    <button
-                      type="button"
-                      disabled={processingId === prop._id}
-                      onClick={() => handlePropertyDecision(prop._id, 'Approved')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Approve
-                    </button>
-                  )}
-                  {prop.approvalStatus !== 'Rejected' && (
-                    <button
-                      type="button"
-                      disabled={processingId === prop._id}
-                      onClick={() => handlePropertyDecision(prop._id, 'Rejected')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Reject
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       ) : (
         <div className="space-y-4">
-          {contactMessages.length === 0 ? (
+          {displayedMessages.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm">
-              No Contact Us submissions found in the <strong>{messageFilter}</strong> view.
+              {messageSearch.trim()
+                ? `No Contact Us messages matched "${messageSearch.trim()}".`
+                : (
+                  <>
+                    No Contact Us submissions found in the <strong>{messageFilter}</strong> view.
+                  </>
+                )}
             </div>
           ) : (
-            contactMessages.map((msg) => (
+            displayedMessages.map((msg) => (
               <div
                 key={msg._id}
                 className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"

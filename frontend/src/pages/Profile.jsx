@@ -173,6 +173,11 @@ export default function Profile() {
                   Agency Code: {user.agencyCode}
                 </span>
               )}
+              {user?.agentId && (
+                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                  Agent ID: {user.agentId}
+                </span>
+              )}
               <span
                 className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
                   user?.approvalStatus

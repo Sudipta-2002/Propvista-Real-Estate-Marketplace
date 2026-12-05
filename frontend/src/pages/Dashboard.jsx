@@ -106,7 +106,7 @@ export default function Dashboard() {
     name: '',
     email: '',
     phone: '',
-    agencyCode: '',
+    agentId: '',
     password: '',
   });
   const [creatingAgent, setCreatingAgent] = useState(false);
@@ -165,10 +165,6 @@ export default function Dashboard() {
         const fetchedCode = results[idx].data.agencyCode || user?.agencyCode || '';
         setAgencyCode(fetchedCode);
         setSubAgents(results[idx].data.agents || []);
-        setAgentForm((prev) => ({
-          ...prev,
-          agencyCode: prev.agencyCode || fetchedCode,
-        }));
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to load dashboard data');
@@ -361,7 +357,7 @@ export default function Dashboard() {
         name: '',
         email: '',
         phone: '',
-        agencyCode: agencyCode || user?.agencyCode || '',
+        agentId: '',
         password: '',
       });
       loadDashboardData();
@@ -372,10 +368,10 @@ export default function Dashboard() {
     }
   };
 
-  const handleCopyCode = (code) => {
+  const handleCopyCode = (code, label = 'Agency Code') => {
     if (!code) return;
     navigator.clipboard?.writeText(code);
-    toast.success(`Copied Agency Code: ${code}`);
+    toast.success(`Copied ${label}: ${code}`);
   };
 
   const handleAssignProperty = async (propertyId, agentId) => {
@@ -710,9 +706,11 @@ export default function Dashboard() {
                   >
                     {isSubAgent ? 'Sub-Agent' : user?.role}
                   </span>
-                  {isSubAgent && user?.agencyCode && (
+                  {isSubAgent && (user?.agentId || user?.agencyCode) && (
                     <span className="block text-[10px] font-mono font-semibold text-indigo-600 mt-0.5 truncate">
-                      Code: {user.agencyCode}
+                      {user?.agentId ? `ID: ${user.agentId}` : ''}
+                      {user?.agentId && user?.agencyCode ? ' • ' : ''}
+                      {user?.agencyCode ? `Code: ${user.agencyCode}` : ''}
                     </span>
                   )}
                 </div>
@@ -2193,6 +2191,7 @@ export default function Dashboard() {
                 agent.name?.toLowerCase().includes(q) ||
                 agent.email?.toLowerCase().includes(q) ||
                 agent.phone?.toLowerCase().includes(q) ||
+                agent.agentId?.toLowerCase().includes(q) ||
                 agent.agencyCode?.toLowerCase().includes(q)
               );
             });
@@ -2263,9 +2262,12 @@ export default function Dashboard() {
                         Add Agency Sub-Agent
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Added members are onboarded under the{' '}
+                        Added members are registered under the{' '}
                         <span className="font-bold text-violet-700">Sub-Agent</span> category with
-                        an assigned Agency Code.
+                        a unique <strong>Agent ID</strong> and your agency code{' '}
+                        <span className="font-mono font-bold text-indigo-700">
+                          ({effectiveAgencyCode || 'Auto'})
+                        </span>.
                       </p>
                     </div>
                   </div>
@@ -2322,20 +2324,20 @@ export default function Dashboard() {
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                        Agency Code *
+                        Agent ID *
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder={effectiveAgencyCode || 'AG-CODE-01'}
-                        value={agentForm.agencyCode}
+                        placeholder="e.g., AGT-101"
+                        value={agentForm.agentId}
                         onChange={(e) =>
                           setAgentForm({
                             ...agentForm,
-                            agencyCode: e.target.value.toUpperCase(),
+                            agentId: e.target.value.toUpperCase().replace(/\s+/g, ''),
                           })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-mono font-bold text-indigo-800 uppercase focus:outline-none focus:bg-white focus:border-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-violet-200 bg-violet-50/40 text-sm font-mono font-bold text-violet-900 uppercase focus:outline-none focus:bg-white focus:border-indigo-500"
                       />
                     </div>
                     <div>
@@ -2383,7 +2385,7 @@ export default function Dashboard() {
                           type="text"
                           value={agentSearch}
                           onChange={(e) => setAgentSearch(e.target.value)}
-                          placeholder="Search name, phone, email, code..."
+                          placeholder="Search name, agent ID, phone, email, code..."
                           className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:bg-white focus:border-indigo-500"
                         />
                       </div>
@@ -2468,27 +2470,52 @@ export default function Dashboard() {
                             </div>
                           </div>
 
-                          {/* Agency Code Pill */}
-                          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200/70">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                              <span className="text-[11px] font-semibold text-indigo-700">
-                                Agency Code:
+                          {/* Agent ID & Agency Code Pills */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-200/80">
+                              <span className="text-[11px] font-semibold text-violet-700">
+                                Agent ID:
                               </span>
-                              <span className="font-mono text-xs font-extrabold text-[#1E1B4B] truncate">
-                                {agent.agencyCode || effectiveAgencyCode}
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono text-xs font-extrabold text-violet-950">
+                                  {agent.agentId || '—'}
+                                </span>
+                                {agent.agentId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyCode(agent.agentId, 'Agent ID')}
+                                    className="p-0.5 rounded hover:bg-violet-100 text-violet-700 transition-colors"
+                                    title="Copy Agent ID"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleCopyCode(agent.agencyCode || effectiveAgencyCode)
-                              }
-                              className="p-1 rounded-lg hover:bg-indigo-100 text-indigo-600 transition-colors shrink-0"
-                              title="Copy Agency Code"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
+
+                            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-200/70">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                                <span className="text-[11px] font-semibold text-indigo-700">
+                                  Agency Code:
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono text-xs font-extrabold text-[#1E1B4B] truncate">
+                                  {agent.agencyCode || effectiveAgencyCode}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopyCode(agent.agencyCode || effectiveAgencyCode, 'Agency Code')
+                                  }
+                                  className="p-0.5 rounded hover:bg-indigo-100 text-indigo-600 transition-colors shrink-0"
+                                  title="Copy Agency Code"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
                           </div>
 
                           {/* Contact Details */}
@@ -2531,6 +2558,7 @@ export default function Dashboard() {
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                             <th className="py-3.5 px-4">Sub-Agent</th>
+                            <th className="py-3.5 px-4">Agent ID</th>
                             <th className="py-3.5 px-4">Category</th>
                             <th className="py-3.5 px-4">Agency Code</th>
                             <th className="py-3.5 px-4">Phone</th>
@@ -2545,6 +2573,11 @@ export default function Dashboard() {
                                 {agent.name}
                               </td>
                               <td className="py-3.5 px-4">
+                                <span className="inline-block px-2 py-0.5 rounded-lg bg-violet-50 border border-violet-200 text-violet-900 font-mono text-xs font-bold">
+                                  {agent.agentId || '—'}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4">
                                 <span
                                   className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getRoleBadgeClass(
                                     'Sub-Agent'
@@ -2557,7 +2590,7 @@ export default function Dashboard() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleCopyCode(agent.agencyCode || effectiveAgencyCode)
+                                    handleCopyCode(agent.agencyCode || effectiveAgencyCode, 'Agency Code')
                                   }
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold hover:bg-indigo-100 transition-colors"
                                   title="Click to copy"

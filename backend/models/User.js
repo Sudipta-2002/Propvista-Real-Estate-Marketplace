@@ -74,6 +74,12 @@ const userSchema = new mongoose.Schema(
       uppercase: true,
       default: '',
     },
+    agentId: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
     companyName: {
       type: String,
       trim: true,

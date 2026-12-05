@@ -405,18 +405,7 @@ export default function PropertyDetail() {
             Compare With Another
           </button>
 
-          {/* Direct WhatsApp Quick-Share + Share Options Dropdown */}
-          <a
-            href={whatsappShareUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-sm transition-colors"
-            title="Share this property on WhatsApp"
-          >
-            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-            WhatsApp
-          </a>
-
+          {/* Share Property Menu Button */}
           <div className="relative" ref={shareMenuRef}>
             <button
               type="button"

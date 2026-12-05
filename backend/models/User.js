@@ -80,6 +80,13 @@ const userSchema = new mongoose.Schema(
       uppercase: true,
       default: '',
     },
+    partnerCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
+    },
     companyName: {
       type: String,
       trim: true,
@@ -210,6 +217,17 @@ userSchema.statics.findDuplicateContact = async function ({
         ? 'phone number'
         : 'contact',
   };
+};
+
+userSchema.statics.generateUniquePartnerCode = async function () {
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const digits = Math.floor(1000 + Math.random() * 9000);
+    const code = `CP-PV-${digits}`;
+    // eslint-disable-next-line no-await-in-loop
+    const exists = await this.exists({ partnerCode: code });
+    if (!exists) return code;
+  }
+  return `CP-PV-${Date.now().toString().slice(-4)}`;
 };
 
 userSchema.pre('save', async function (next) {

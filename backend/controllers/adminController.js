@@ -104,11 +104,23 @@ const updateSellerApproval = async (req, res, next) => {
 
     seller.approvalStatus = approvalStatus;
     seller.rejectionReason = approvalStatus === 'Rejected' ? (rejectionReason || '') : '';
+
+    if (
+      approvalStatus === 'Approved' &&
+      seller.role === 'Channel Partner' &&
+      !seller.partnerCode
+    ) {
+      seller.partnerCode = await User.generateUniquePartnerCode();
+    }
+
     await seller.save();
 
     res.json({
       success: true,
-      message: `Seller ${seller.name} has been ${approvalStatus.toLowerCase()}`,
+      message:
+        approvalStatus === 'Approved' && seller.role === 'Channel Partner' && seller.partnerCode
+          ? `Channel Partner ${seller.name} approved with Partner Code ${seller.partnerCode}`
+          : `Seller ${seller.name} has been ${approvalStatus.toLowerCase()}`,
       seller,
     });
   } catch (error) {
@@ -130,7 +142,10 @@ const getAdminProperties = async (req, res, next) => {
     }
 
     const properties = await Property.find(filter)
-      .populate('sellerId', 'name email phone role companyName approvalStatus agencyId agencyCode agentId')
+      .populate(
+        'sellerId',
+        'name email phone role companyName approvalStatus agencyId agencyCode agentId partnerCode'
+      )
       .populate('agencyId', 'name companyName agencyCode')
       .populate('assignedAgentId', 'name email phone agentId')
       .sort({ createdAt: -1 });

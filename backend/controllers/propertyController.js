@@ -126,7 +126,10 @@ const getPublicProperties = async (req, res, next) => {
     else if (sort === 'rating') sortOption = { averageRating: -1, createdAt: -1 };
 
     const properties = await Property.find(filter)
-      .populate('sellerId', 'name email phone role companyName agencyId agencyCode')
+      .populate(
+        'sellerId',
+        'name email phone role approvalStatus companyName agencyId agencyCode partnerCode'
+      )
       .populate('agencyId', 'name companyName agencyCode')
       .populate('assignedAgentId', 'name email phone agencyCode')
       .sort(sortOption);
@@ -142,7 +145,7 @@ const getPublicProperties = async (req, res, next) => {
 };
 
 const SELLER_PROFILE_FIELDS =
-  'name email phone role companyName agencyId agencyCode agentId profilePicture designation bio experienceYears reraNumber city address website languages approvalStatus';
+  'name email phone role companyName agencyId agencyCode agentId partnerCode profilePicture designation bio experienceYears reraNumber city address website languages approvalStatus';
 
 /**
  * @desc    Get single property by ID (Approved properties are public; Pending/Rejected visible to owner/admin)
@@ -459,7 +462,10 @@ const getRelatedProperties = async (req, res, next) => {
       _id: { $ne: req.params.id },
       approvalStatus: 'Approved',
     })
-      .populate('sellerId', 'name email phone role companyName agencyId agencyCode')
+      .populate(
+        'sellerId',
+        'name email phone role approvalStatus companyName agencyId agencyCode partnerCode'
+      )
       .populate('agencyId', 'name companyName agencyCode')
       .populate('assignedAgentId', 'name email phone agencyCode');
 

@@ -74,13 +74,21 @@ export default function PropertyCard({ property }) {
 
         {/* Top-Right Seller Role Badge */}
         <div className="absolute top-3 right-3">
-          <span
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm ${getRoleBadgeClass(
-              getPropertySellerLabel(property)
-            )}`}
-          >
-            {getPropertySellerLabel(property)}
-          </span>
+          {property.sellerId?.role === 'Channel Partner' ||
+          property.sellerType === 'Channel Partner' ? (
+            <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm bg-amber-50 text-amber-800 border-amber-200">
+              Channel Partner
+              {property.sellerId?.partnerCode ? ` • ${property.sellerId.partnerCode}` : ''}
+            </span>
+          ) : (
+            <span
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border shadow-sm backdrop-blur-sm ${getRoleBadgeClass(
+                getPropertySellerLabel(property)
+              )}`}
+            >
+              {getPropertySellerLabel(property)}
+            </span>
+          )}
         </div>
 
         {/* Slide Indicator Dots (only when >1 image) */}

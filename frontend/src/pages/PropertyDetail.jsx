@@ -726,6 +726,11 @@ export default function PropertyDetail() {
                   contactPerson?.agencyCode ||
                   property.agencyId?.agencyCode ||
                   property.sellerId?.agencyCode;
+                const isChannelPartnerRep =
+                  contactPerson?.role === 'Channel Partner' ||
+                  property.sellerType === 'Channel Partner';
+                const repPartnerCode =
+                  contactPerson?.partnerCode || property.sellerId?.partnerCode;
                 const repLocation = [contactPerson?.address, contactPerson?.city]
                   .filter(Boolean)
                   .join(', ');
@@ -767,13 +772,25 @@ export default function PropertyDetail() {
                         )}
 
                         <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                              repRole
-                            )}`}
-                          >
-                            {repRole}
-                          </span>
+                          {isChannelPartnerRep ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold border bg-amber-50 text-amber-800 border-amber-200">
+                              <ShieldCheck className="w-3 h-3 text-amber-600" />
+                              Authorized Channel Partner
+                            </span>
+                          ) : (
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                                repRole
+                              )}`}
+                            >
+                              {repRole}
+                            </span>
+                          )}
+                          {repPartnerCode && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-mono font-bold text-amber-800">
+                              Partner Code: {repPartnerCode}
+                            </span>
+                          )}
                           {repAgencyCode && (
                             <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[10px] font-mono font-bold text-indigo-700">
                               Code: {repAgencyCode}

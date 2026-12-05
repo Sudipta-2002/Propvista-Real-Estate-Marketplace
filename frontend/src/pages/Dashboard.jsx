@@ -51,6 +51,7 @@ export default function Dashboard() {
 
   const isSeller = user && SELLER_ROLES.includes(user.role);
   const isAgency = user?.role === 'Agency';
+  const isChannelPartner = user?.role === 'Channel Partner';
   const isAdmin = user && ['Admin', 'Super Admin'].includes(user.role);
   const isBuyer = user?.role === 'Buyer';
   const isSubAgent = user?.role === 'Individual Agent' && Boolean(user?.agencyId);
@@ -597,6 +598,46 @@ export default function Dashboard() {
         },
       ];
     }
+    if (isChannelPartner) {
+      return [
+        {
+          label: 'Total Listed Properties',
+          statusLabel: `${stats.approvedProperties ?? 0} approved live`,
+          value: stats.totalListings ?? 0,
+          icon: Building2,
+          iconBg: 'bg-indigo-50 text-indigo-600',
+          tabKey: 'properties',
+          onClick: () => switchTab('properties'),
+        },
+        {
+          label: 'Pending Admin Approvals',
+          statusLabel: 'Awaiting verification',
+          value: stats.pendingProperties ?? 0,
+          icon: CheckCircle2,
+          iconBg: 'bg-amber-50 text-amber-600',
+          tabKey: 'properties',
+          onClick: () => switchTab('properties'),
+        },
+        {
+          label: 'Active Buyer Leads',
+          statusLabel: 'Enquiries & pipeline',
+          value: stats.activeLeads ?? 0,
+          icon: MessageSquare,
+          iconBg: 'bg-emerald-50 text-emerald-600',
+          tabKey: 'enquiries',
+          onClick: () => switchTab('enquiries'),
+        },
+        {
+          label: 'Scheduled Site Visits',
+          statusLabel: 'Upcoming tours',
+          value: stats.scheduledVisits ?? 0,
+          icon: CalendarCheck,
+          iconBg: 'bg-sky-50 text-sky-600',
+          tabKey: 'visits',
+          onClick: () => switchTab('visits', 'Active'),
+        },
+      ];
+    }
     return [
       {
         label: isSubAgent ? 'Assigned Listings' : 'Total Listings',
@@ -753,6 +794,11 @@ export default function Dashboard() {
                       {user?.agencyCode && <span>Code: {user.agencyCode}</span>}
                     </div>
                   )}
+                  {isChannelPartner && user?.partnerCode && (
+                    <span className="block text-[10px] font-mono font-bold text-amber-700 mt-1">
+                      {user.partnerCode}
+                    </span>
+                  )}
                 </div>
               </Link>
 
@@ -837,6 +883,72 @@ export default function Dashboard() {
           {/* OVERVIEW TAB (Only shown when activeTab === 'overview') */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              {/* Top Partner Identity Banner for Channel Partners */}
+              {isChannelPartner && (
+                <div className="rounded-3xl bg-gradient-to-br from-[#1E1B4B] via-indigo-950 to-amber-950/90 text-white p-6 shadow-md border border-amber-400/30">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                          <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
+                          {user?.approvalStatus === 'Approved'
+                            ? 'Verified Channel Partner'
+                            : `Channel Partner (${user?.approvalStatus})`}
+                        </span>
+                        {user?.companyName && (
+                          <span className="text-xs font-semibold text-indigo-200">
+                            • {user.companyName}
+                          </span>
+                        )}
+                      </div>
+
+                      <h2 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight">
+                        Welcome, {user?.name}
+                      </h2>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-xs text-indigo-200">Official Partner Code:</span>
+                        {user?.partnerCode ? (
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-300/35">
+                            <KeyRound className="w-3.5 h-3.5 text-amber-300" />
+                            <span className="font-mono text-sm font-extrabold tracking-wider text-amber-200">
+                              {user.partnerCode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(user.partnerCode, 'Partner Code')}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white transition-colors"
+                              title="Copy Partner Code"
+                            >
+                              <Copy className="w-3 h-3" />
+                              Copy Code
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-indigo-200">
+                            Assigned automatically upon Admin approval
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {user?.approvalStatus === 'Approved' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          switchTab('properties');
+                          setShowAddProperty(true);
+                        }}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-[#1E1B4B] font-extrabold text-xs sm:text-sm shadow-lg transition-all self-start lg:self-auto shrink-0"
+                      >
+                        <Plus className="w-4 h-4" />
+                        List Partner Property
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Single Row of Numbered Clickable Options */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {kpiCards().map((card) => {

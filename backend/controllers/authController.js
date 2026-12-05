@@ -27,6 +27,7 @@ const sanitizeUser = (user) => ({
   agencyId: user.agencyId || null,
   agencyCode: user.agencyCode || '',
   agentId: user.agentId || '',
+  partnerCode: user.partnerCode || '',
   companyName: user.companyName || '',
   profilePicture: user.profilePicture || '',
   designation: user.designation || '',
@@ -51,6 +52,9 @@ const syncAgencyCodeIfNeeded = async (user) => {
   if (!user) return;
   if (user.role === 'Agency' && !user.agencyCode) {
     user.agencyCode = buildDefaultAgencyCode(user);
+    await user.save();
+  } else if (user.role === 'Channel Partner' && user.approvalStatus === 'Approved' && !user.partnerCode) {
+    user.partnerCode = await User.generateUniquePartnerCode();
     await user.save();
   } else if (user.role === 'Individual Agent' && user.agencyId) {
     const parentAgency =

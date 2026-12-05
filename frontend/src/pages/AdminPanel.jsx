@@ -184,6 +184,7 @@ export default function AdminPanel() {
           seller.phone?.toLowerCase().includes(q) ||
           seller.agencyCode?.toLowerCase().includes(q) ||
           seller.agentId?.toLowerCase().includes(q) ||
+          seller.partnerCode?.toLowerCase().includes(q) ||
           seller.companyName?.toLowerCase().includes(q) ||
           seller.agencyId?.agencyCode?.toLowerCase().includes(q) ||
           seller.agencyId?.name?.toLowerCase().includes(q) ||
@@ -242,6 +243,7 @@ export default function AdminPanel() {
         prop.sellerId?.phone?.toLowerCase().includes(q) ||
         prop.sellerId?.email?.toLowerCase().includes(q) ||
         prop.sellerId?.agencyCode?.toLowerCase().includes(q) ||
+        prop.sellerId?.partnerCode?.toLowerCase().includes(q) ||
         prop.agencyId?.agencyCode?.toLowerCase().includes(q) ||
         getPropertySellerLabel(prop).toLowerCase().includes(q)
     );
@@ -496,6 +498,19 @@ export default function AdminPanel() {
                                 <KeyRound className="w-3 h-3" />
                                 Agency Code: {displayCode}
                               </p>
+                            )}
+
+                            {seller.role === 'Channel Partner' && (
+                              seller.partnerCode ? (
+                                <p className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md mt-1">
+                                  <KeyRound className="w-3 h-3 text-amber-600" />
+                                  Partner Code: {seller.partnerCode}
+                                </p>
+                              ) : (
+                                <p className="inline-block text-[11px] font-medium text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md mt-1">
+                                  Code assigned on approval
+                                </p>
+                              )
                             )}
 
                             {/* Sub-Agents Dropdown Toggle for Agencies */}

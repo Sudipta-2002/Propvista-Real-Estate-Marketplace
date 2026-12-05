@@ -114,6 +114,7 @@ const seedDatabase = async () => {
       phone: '+91 98300 10006',
       role: 'Channel Partner',
       approvalStatus: 'Approved',
+      partnerCode: 'CP-PV-3092',
       companyName: 'Apex Channel Ventures',
     });
 

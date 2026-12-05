@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  Briefcase,
   Building2,
+  Home as HomeIcon,
+  Info,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
+  PhoneCall,
   ShieldCheck,
   UserCircle,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -28,10 +31,10 @@ export default function Navbar() {
   const isAdmin = user && ['Admin', 'Super Admin'].includes(user.role);
 
   const navLinkClass = ({ isActive }) =>
-    `px-3.5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${
+    `px-4 py-2 rounded-full text-sm font-bold transition-all flex items-center gap-1.5 ${
       isActive
-        ? 'bg-indigo-50 text-indigo-700 shadow-sm'
-        : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-100'
+        ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-md shadow-indigo-500/20'
+        : 'text-slate-700 hover:text-indigo-700 hover:bg-indigo-50 border border-transparent hover:border-indigo-100'
     }`;
 
   return (
@@ -54,17 +57,21 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1.5">
+          <nav className="hidden md:flex items-center gap-2">
             <NavLink to="/" end className={navLinkClass}>
+              <HomeIcon className="w-4 h-4" />
               Home
             </NavLink>
             <NavLink to="/about" className={navLinkClass}>
+              <Info className="w-4 h-4" />
               About Us
             </NavLink>
             <NavLink to="/services" className={navLinkClass}>
+              <Briefcase className="w-4 h-4" />
               Services
             </NavLink>
             <NavLink to="/contact" className={navLinkClass}>
+              <PhoneCall className="w-4 h-4" />
               Contact Us
             </NavLink>
             {user && (
@@ -75,7 +82,7 @@ export default function Navbar() {
             )}
             {isAdmin && (
               <NavLink to="/admin" className={navLinkClass}>
-                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                <ShieldCheck className="w-4 h-4" />
                 Admin Panel
               </NavLink>
             )}
@@ -130,29 +137,20 @@ export default function Navbar() {
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
                   Logout
                 </button>
               </>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
-                >
-                  <LogIn className="w-4 h-4" />
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 shadow-md shadow-indigo-500/20 transition-all"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  Register
-                </Link>
-              </>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 hover:opacity-95 shadow-md shadow-indigo-500/25 transition-all"
+              >
+                <LogIn className="w-4 h-4" />
+                Login
+              </Link>
             )}
           </div>
 
@@ -171,15 +169,19 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 space-y-2 shadow-lg">
           <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            <HomeIcon className="w-4 h-4" />
             Home
           </NavLink>
           <NavLink to="/about" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            <Info className="w-4 h-4" />
             About Us
           </NavLink>
           <NavLink to="/services" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            <Briefcase className="w-4 h-4" />
             Services
           </NavLink>
           <NavLink to="/contact" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+            <PhoneCall className="w-4 h-4" />
             Contact Us
           </NavLink>
           {user && (
@@ -189,7 +191,7 @@ export default function Navbar() {
                 Dashboard
               </NavLink>
               <NavLink to="/profile" onClick={() => setMobileOpen(false)} className={navLinkClass}>
-                <UserCircle className="w-4 h-4 text-indigo-600" />
+                <UserCircle className="w-4 h-4" />
                 My Profile
               </NavLink>
             </>
@@ -222,22 +224,13 @@ export default function Navbar() {
                 </button>
               </div>
             ) : (
-              <div className="flex gap-2">
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white"
-                >
-                  Register
-                </Link>
-              </div>
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="block w-full text-center py-2.5 rounded-full bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 text-sm font-bold text-white shadow"
+              >
+                Login
+              </Link>
             )}
           </div>
         </div>

@@ -223,68 +223,69 @@ export const prefetchPropertyDetail = (api, id) => {
 export const getDashboardCacheKey = (user) =>
   user?._id ? `user:${user._id}:dashboard:${user.role}:${user.approvalStatus}` : null;
 
-export const fetchDashboardBundle = (api, user) => {
-  const key = getDashboardCacheKey(user);
-  if (!key) return Promise.resolve(null);
-
+const loadDashboardBundleRaw = async (api, user) => {
   const isSeller = SELLER_ROLES.includes(user.role);
   const isBuyer = user.role === 'Buyer';
   const isAgency = user.role === 'Agency';
   const isChannelPartner = user.role === 'Channel Partner';
 
-  return fetchWithCache(key, async () => {
-    const requests = [
-      api.get('/dashboard/stats'),
-      api.get('/leads'),
-      api.get('/visits'),
-    ];
-    if (isSeller) requests.push(api.get('/properties/my/listings'));
-    if (isBuyer) requests.push(api.get('/reviews/my'));
-    if (isAgency && user.approvalStatus === 'Approved') {
-      requests.push(api.get('/agency/agents'));
-    }
-    if (isChannelPartner) {
-      requests.push(api.get('/properties', { params: { sellerType: 'Builder' } }));
-    }
+  const requests = [
+    api.get('/dashboard/stats'),
+    api.get('/leads'),
+    api.get('/visits'),
+  ];
+  if (isSeller) requests.push(api.get('/properties/my/listings'));
+  if (isBuyer) requests.push(api.get('/reviews/my'));
+  if (isAgency && user.approvalStatus === 'Approved') {
+    requests.push(api.get('/agency/agents'));
+  }
+  if (isChannelPartner) {
+    requests.push(api.get('/properties', { params: { sellerType: 'Builder' } }));
+  }
 
-    const results = await Promise.all(requests);
-    const bundle = {
-      stats: results[0].data.stats || {},
-      leads: results[1].data.leads || [],
-      visits: results[2].data.visits || [],
-      properties: [],
-      myReviews: [],
-      subAgents: [],
-      agencyCode: user.agencyCode || '',
-      builderProjects: [],
-    };
+  const results = await Promise.all(requests);
+  const bundle = {
+    stats: results[0].data.stats || {},
+    leads: results[1].data.leads || [],
+    visits: results[2].data.visits || [],
+    properties: [],
+    myReviews: [],
+    subAgents: [],
+    agencyCode: user.agencyCode || '',
+    builderProjects: [],
+  };
 
-    let idx = 3;
-    if (isSeller && results[idx]) {
-      bundle.properties = results[idx].data.properties || [];
-      idx++;
-    }
-    if (isBuyer && results[idx]) {
-      bundle.myReviews = results[idx].data.reviews || [];
-      idx++;
-    }
-    if (isAgency && user.approvalStatus === 'Approved' && results[idx]) {
-      bundle.agencyCode = results[idx].data.agencyCode || user.agencyCode || '';
-      bundle.subAgents = results[idx].data.agents || [];
-      idx++;
-    }
-    if (isChannelPartner && results[idx]) {
-      bundle.builderProjects = results[idx].data.properties || [];
-    }
+  let idx = 3;
+  if (isSeller && results[idx]) {
+    bundle.properties = results[idx].data.properties || [];
+    idx++;
+  }
+  if (isBuyer && results[idx]) {
+    bundle.myReviews = results[idx].data.reviews || [];
+    idx++;
+  }
+  if (isAgency && user.approvalStatus === 'Approved' && results[idx]) {
+    bundle.agencyCode = results[idx].data.agencyCode || user.agencyCode || '';
+    bundle.subAgents = results[idx].data.agents || [];
+    idx++;
+  }
+  if (isChannelPartner && results[idx]) {
+    bundle.builderProjects = results[idx].data.properties || [];
+  }
 
-    return bundle;
-  });
+  return bundle;
+};
+
+export const fetchDashboardBundle = (api, user) => {
+  const key = getDashboardCacheKey(user);
+  if (!key) return Promise.resolve(null);
+  return fetchWithCache(key, () => loadDashboardBundleRaw(api, user));
 };
 
 export const prefetchDashboardBundle = (api, user) => {
   const key = getDashboardCacheKey(user);
   if (!key) return Promise.resolve(null);
-  return prefetchWithCache(key, () => fetchDashboardBundle(api, user), 15000);
+  return prefetchWithCache(key, () => loadDashboardBundleRaw(api, user), 15000);
 };
 
 export const getAdminCacheKey = (user) =>
@@ -292,31 +293,32 @@ export const getAdminCacheKey = (user) =>
     ? `user:${user._id}:admin:${user.role === 'Super Admin' ? 'super' : 'admin'}`
     : null;
 
+const loadAdminBundleRaw = async (api, user) => {
+  const isSuperAdmin = user.role === 'Super Admin';
+  const requests = [
+    api.get('/dashboard/stats'),
+    api.get('/admin/sellers'),
+    api.get('/admin/properties'),
+    api.get('/contact'),
+  ];
+  if (isSuperAdmin) {
+    requests.push(api.get('/admin/users'));
+  }
+
+  const results = await Promise.all(requests);
+  return {
+    stats: results[0].data.stats,
+    sellers: results[1].data.sellers || [],
+    properties: results[2].data.properties || [],
+    contactMessages: results[3].data.messages || [],
+    allUsers: isSuperAdmin && results[4] ? results[4].data.users || [] : [],
+  };
+};
+
 export const fetchAdminBundle = (api, user) => {
   const key = getAdminCacheKey(user);
   if (!key) return Promise.resolve(null);
-  const isSuperAdmin = user.role === 'Super Admin';
-
-  return fetchWithCache(key, async () => {
-    const requests = [
-      api.get('/dashboard/stats'),
-      api.get('/admin/sellers'),
-      api.get('/admin/properties'),
-      api.get('/contact'),
-    ];
-    if (isSuperAdmin) {
-      requests.push(api.get('/admin/users'));
-    }
-
-    const results = await Promise.all(requests);
-    return {
-      stats: results[0].data.stats,
-      sellers: results[1].data.sellers || [],
-      properties: results[2].data.properties || [],
-      contactMessages: results[3].data.messages || [],
-      allUsers: isSuperAdmin && results[4] ? results[4].data.users || [] : [],
-    };
-  });
+  return fetchWithCache(key, () => loadAdminBundleRaw(api, user));
 };
 
 export const prefetchAdminBundle = (api, user) => {
@@ -324,5 +326,5 @@ export const prefetchAdminBundle = (api, user) => {
     return Promise.resolve(null);
   }
   const key = getAdminCacheKey(user);
-  return prefetchWithCache(key, () => fetchAdminBundle(api, user), 15000);
+  return prefetchWithCache(key, () => loadAdminBundleRaw(api, user), 15000);
 };

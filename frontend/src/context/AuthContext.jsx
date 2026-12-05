@@ -26,19 +26,23 @@ export const AuthProvider = ({ children }) => {
   });
 
   const warmSessionCaches = (userData) => {
-    prefetchHomeProperties(api);
+    const tasks = [prefetchHomeProperties(api)];
     if (userData?._id) {
-      prefetchDashboardBundle(api, userData);
-      prefetchAdminBundle(api, userData);
+      tasks.push(prefetchDashboardBundle(api, userData));
+      tasks.push(prefetchAdminBundle(api, userData));
     }
+    return Promise.allSettled(tasks);
   };
 
-  const persistSession = (token, userData) => {
+  const persistSession = async (token, userData, { awaitWarmup = false } = {}) => {
     clearUserScopedCache();
     localStorage.setItem('marketplace_token', token);
     localStorage.setItem('marketplace_user', JSON.stringify(userData));
+    const warmupPromise = warmSessionCaches(userData);
+    if (awaitWarmup) {
+      await warmupPromise;
+    }
     setUser(userData);
-    warmSessionCaches(userData);
   };
 
   const updateUserSession = (userData) => {
@@ -86,13 +90,13 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (identifier, password) => {
     const { data } = await api.post('/auth/login', { identifier, password });
-    persistSession(data.token, data.user);
+    await persistSession(data.token, data.user, { awaitWarmup: true });
     return data;
   };
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
-    persistSession(data.token, data.user);
+    await persistSession(data.token, data.user, { awaitWarmup: true });
     return data;
   };
 

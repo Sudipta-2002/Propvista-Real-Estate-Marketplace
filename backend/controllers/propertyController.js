@@ -141,6 +141,9 @@ const getPublicProperties = async (req, res, next) => {
   }
 };
 
+const SELLER_PROFILE_FIELDS =
+  'name email phone role companyName agencyId agencyCode agentId profilePicture designation bio experienceYears reraNumber city address website languages approvalStatus';
+
 /**
  * @desc    Get single property by ID (Approved properties are public; Pending/Rejected visible to owner/admin)
  * @route   GET /api/properties/:id
@@ -149,9 +152,9 @@ const getPublicProperties = async (req, res, next) => {
 const getPropertyById = async (req, res, next) => {
   try {
     const property = await Property.findById(req.params.id)
-      .populate('sellerId', 'name email phone role companyName agencyId agencyCode')
-      .populate('agencyId', 'name companyName phone agencyCode')
-      .populate('assignedAgentId', 'name email phone agencyCode');
+      .populate('sellerId', SELLER_PROFILE_FIELDS)
+      .populate('agencyId', SELLER_PROFILE_FIELDS)
+      .populate('assignedAgentId', SELLER_PROFILE_FIELDS);
 
     if (!property) {
       return res.status(404).json({

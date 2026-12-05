@@ -3,15 +3,20 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
+  Award,
   Bath,
   BedDouble,
+  Briefcase,
+  Building2,
   Calendar,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Globe,
   Images,
+  Languages,
   Mail,
   MapPin,
   Maximize2,
@@ -704,44 +709,162 @@ export default function PropertyDetail() {
 
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">
-                {property.assignedAgentId ? 'Assigned Representative' : 'Verified Seller'}
+                {property.assignedAgentId
+                  ? 'Assigned Representative Details'
+                  : 'Property Owner / Seller Details'}
               </p>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#1E1B4B] text-white font-extrabold text-lg flex items-center justify-center shadow-sm">
-                  {contactPerson?.name?.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="text-base font-bold text-slate-900">{contactPerson?.name}</p>
-                  {property.sellerId?.companyName && (
-                    <p className="text-xs font-semibold text-indigo-600">
-                      {property.sellerId.companyName}
-                    </p>
-                  )}
-                  <span
-                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
-                      property.sellerType
-                    )}`}
-                  >
-                    {property.sellerType}
-                  </span>
-                </div>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs font-medium text-slate-600">
-                <p className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                  {contactPerson?.phone}
-                </p>
-                <p className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-indigo-600" />
-                  {contactPerson?.email}
-                </p>
-                {property.assignedAgentId && (
-                  <p className="flex items-center gap-2 text-indigo-700 font-semibold">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    Managed under {property.agencyId?.companyName || property.sellerId?.name}
-                  </p>
-                )}
-              </div>
+
+              {(() => {
+                const repCompany =
+                  contactPerson?.companyName ||
+                  property.agencyId?.companyName ||
+                  property.sellerId?.companyName;
+                const repRole = property.assignedAgentId
+                  ? 'Sub-Agent'
+                  : getPropertySellerLabel(property);
+                const repAgencyCode =
+                  contactPerson?.agencyCode ||
+                  property.agencyId?.agencyCode ||
+                  property.sellerId?.agencyCode;
+                const repLocation = [contactPerson?.address, contactPerson?.city]
+                  .filter(Boolean)
+                  .join(', ');
+                const websiteHref = contactPerson?.website
+                  ? /^https?:\/\//i.test(contactPerson.website)
+                    ? contactPerson.website
+                    : `https://${contactPerson.website}`
+                  : '';
+
+                return (
+                  <>
+                    <div className="flex items-start gap-3.5">
+                      {contactPerson?.profilePicture ? (
+                        <img
+                          src={contactPerson.profilePicture}
+                          alt={contactPerson.name}
+                          className="w-14 h-14 rounded-2xl object-cover border border-indigo-200 shadow-sm shrink-0 bg-white"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-2xl bg-[#1E1B4B] text-white font-extrabold text-lg flex items-center justify-center shadow-sm shrink-0">
+                          {contactPerson?.name?.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-bold text-slate-900 break-words">
+                          {contactPerson?.name}
+                        </p>
+                        {contactPerson?.designation && (
+                          <p className="text-xs font-semibold text-slate-600 break-words">
+                            {contactPerson.designation}
+                          </p>
+                        )}
+                        {repCompany && (
+                          <p className="text-xs font-semibold text-indigo-600 flex items-center gap-1 mt-0.5 break-words">
+                            <Building2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>{repCompany}</span>
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                              repRole
+                            )}`}
+                          >
+                            {repRole}
+                          </span>
+                          {repAgencyCode && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[10px] font-mono font-bold text-indigo-700">
+                              Code: {repAgencyCode}
+                            </span>
+                          )}
+                          {contactPerson?.agentId && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-violet-50 border border-violet-200 text-[10px] font-mono font-bold text-violet-700">
+                              ID: {contactPerson.agentId}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-2 text-xs font-medium text-slate-600">
+                      {contactPerson?.phone && (
+                        <p className="flex items-center gap-2">
+                          <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="text-slate-800 font-semibold">{contactPerson.phone}</span>
+                        </p>
+                      )}
+                      {contactPerson?.email && (
+                        <p className="flex items-center gap-2 min-w-0">
+                          <Mail className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span className="truncate">{contactPerson.email}</span>
+                        </p>
+                      )}
+                      {repLocation && (
+                        <p className="flex items-start gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
+                          <span>{repLocation}</span>
+                        </p>
+                      )}
+                      {Number(contactPerson?.experienceYears) > 0 && (
+                        <p className="flex items-center gap-2">
+                          <Briefcase className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span>
+                            {contactPerson.experienceYears}+ Years of Real Estate Experience
+                          </span>
+                        </p>
+                      )}
+                      {contactPerson?.reraNumber && (
+                        <p className="flex items-center gap-2">
+                          <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span className="font-mono text-[11px] font-semibold text-slate-800">
+                            RERA ID: {contactPerson.reraNumber}
+                          </span>
+                        </p>
+                      )}
+                      {contactPerson?.languages?.length > 0 && (
+                        <p className="flex items-start gap-2">
+                          <Languages className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <span>Speaks: {contactPerson.languages.join(', ')}</span>
+                        </p>
+                      )}
+                      {websiteHref && (
+                        <p className="flex items-center gap-2 min-w-0">
+                          <Globe className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                          <a
+                            href={websiteHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-600 hover:underline truncate font-semibold"
+                          >
+                            {contactPerson.website}
+                          </a>
+                        </p>
+                      )}
+                      {property.assignedAgentId && (
+                        <p className="flex items-center gap-2 text-indigo-700 font-semibold pt-1">
+                          <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            Managed under {property.agencyId?.companyName || property.sellerId?.name}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+
+                    {contactPerson?.bio && (
+                      <div className="mt-3.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                          About {contactPerson.name}
+                        </p>
+                        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                          {contactPerson.bio}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
 

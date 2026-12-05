@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   Bath,
   BedDouble,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +27,7 @@ import toast from 'react-hot-toast';
 import api from '../api/axios';
 import PropertyCard from '../components/PropertyCard';
 import { useAuth } from '../context/AuthContext';
+import { useCompare } from '../context/CompareContext';
 import {
   VISIT_TIME_SLOTS,
   formatPrice,
@@ -34,7 +37,9 @@ import {
 
 export default function PropertyDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const { isSelected, toggleCompare, ensureIncludedForCompare } = useCompare();
 
   const [property, setProperty] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -229,7 +234,36 @@ export default function PropertyDetail() {
           Back to Listings
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleCompare(property)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+              isSelected(property._id)
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+            }`}
+          >
+            {isSelected(property._id) ? (
+              <Check className="w-3.5 h-3.5" />
+            ) : (
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+            )}
+            {isSelected(property._id) ? 'Selected to Compare' : 'Select to Compare'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              ensureIncludedForCompare(property);
+              navigate('/compare');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#1E1B4B] hover:bg-indigo-800 text-white shadow-sm transition-colors"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5 text-amber-400" />
+            Compare With Another
+          </button>
+
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
               property.approvalStatus

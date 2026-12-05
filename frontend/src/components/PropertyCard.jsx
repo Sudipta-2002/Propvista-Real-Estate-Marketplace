@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, BedDouble, Bath, Maximize2, Star, ArrowRight, UserCheck } from 'lucide-react';
+import { MapPin, BedDouble, Bath, Maximize2, Star, ArrowRight, UserCheck, ArrowLeftRight, Check } from 'lucide-react';
 import { formatPrice, getRoleBadgeClass } from '../utils/formatters';
+import { useCompare } from '../context/CompareContext';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80';
 
 export default function PropertyCard({ property }) {
+  const { isSelected, toggleCompare } = useCompare();
+  const selected = isSelected(property._id);
   const images = property.images?.length ? property.images : [FALLBACK_IMAGE];
   const hasMultiple = images.length > 1;
   const [slideIndex, setSlideIndex] = useState(0);
@@ -119,10 +122,29 @@ export default function PropertyCard({ property }) {
       {/* Card Body */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
-            {property.category}
-          </span>
-          <h3 className="font-heading text-base font-bold text-slate-900 line-clamp-1 mt-0.5 group-hover:text-indigo-600 transition-colors">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+              {property.category}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleCompare(property);
+              }}
+              aria-label={selected ? 'Remove from compare' : 'Select for compare'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                selected
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/70'
+              }`}
+            >
+              {selected ? <Check className="w-3 h-3" /> : <ArrowLeftRight className="w-3 h-3" />}
+              {selected ? 'Selected' : 'Compare'}
+            </button>
+          </div>
+          <h3 className="font-heading text-base font-bold text-slate-900 line-clamp-1 mt-1 group-hover:text-indigo-600 transition-colors">
             {property.title}
           </h3>
           <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">

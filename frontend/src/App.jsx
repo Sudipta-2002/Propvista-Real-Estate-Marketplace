@@ -2,14 +2,17 @@ import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import { CompareProvider } from './context/CompareContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import CompareBar from './components/CompareBar';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import AboutUs from './pages/AboutUs';
 import Services from './pages/Services';
 import ContactUs from './pages/ContactUs';
 import PropertyDetail from './pages/PropertyDetail';
+import CompareProperties from './pages/CompareProperties';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
@@ -46,6 +49,7 @@ function AppShell() {
           <Route path="/services" element={<Services />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/properties/:id" element={<PropertyDetail />} />
+          <Route path="/compare" element={<CompareProperties />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -76,6 +80,7 @@ function AppShell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
+      <CompareBar />
       {showFooter && <Footer />}
     </div>
   );
@@ -84,10 +89,12 @@ function AppShell() {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <AppShell />
-        <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
-      </BrowserRouter>
+      <CompareProvider>
+        <BrowserRouter>
+          <AppShell />
+          <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+        </BrowserRouter>
+      </CompareProvider>
     </AuthProvider>
   );
 }

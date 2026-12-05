@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Building2, Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import logo from '../assets/logo.png';
 
 export default function Footer() {
   return (
@@ -9,10 +10,11 @@ export default function Footer() {
           {/* Brand Summary */}
           <div className="space-y-4">
             <Link to="/" className="inline-flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md relative">
-                <Building2 className="w-5 h-5" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#1E1B4B] absolute -top-1 -right-1" />
-              </div>
+              <img
+                src={logo}
+                alt="PropVista Logo"
+                className="w-10 h-10 rounded-xl object-cover shadow-md bg-white border border-white/20"
+              />
               <div>
                 <span className="font-heading text-xl font-extrabold text-white tracking-tight">
                   Prop<span className="text-amber-400">Vista</span>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
-  Building2,
   Home as HomeIcon,
   Info,
   LayoutDashboard,
@@ -14,6 +13,7 @@ import {
   UserCircle,
   X,
 } from 'lucide-react';
+import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
 import { getRoleBadgeClass, getStatusBadgeClass } from '../utils/formatters';
 
@@ -43,10 +43,11 @@ export default function Navbar() {
         <div className="flex justify-between items-center h-[72px]">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-[#1E1B4B] flex items-center justify-center text-white shadow-sm group-hover:bg-indigo-600 transition-colors relative">
-              <Building2 className="w-5 h-5" />
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white absolute -top-1 -right-1" />
-            </div>
+            <img
+              src={logo}
+              alt="PropVista Logo"
+              className="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200 bg-white group-hover:scale-105 transition-transform"
+            />
             <div>
               <span className="font-heading text-xl font-extrabold tracking-tight text-[#1E1B4B]">
                 Prop<span className="text-indigo-600">Vista</span>

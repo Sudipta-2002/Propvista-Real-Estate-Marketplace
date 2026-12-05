@@ -3,14 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
   ShieldCheck,
-  Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import logo from '../assets/logo.png';
 import { useAuth } from '../context/AuthContext';
 import { SELLER_ROLES } from '../utils/formatters';
 
@@ -111,10 +110,11 @@ export default function Register() {
 
         {/* Brand */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg relative">
-            <Building2 className="w-5 h-5 text-white" />
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[#1E1B4B] absolute -top-1 -right-1" />
-          </div>
+          <img
+            src={logo}
+            alt="PropVista Logo"
+            className="w-11 h-11 rounded-xl object-cover shadow-lg bg-white border border-white/25"
+          />
           <div>
             <p className="font-heading text-2xl font-extrabold tracking-tight">
               Prop<span className="text-amber-400">Vista</span>
@@ -179,9 +179,11 @@ export default function Register() {
                 All fields are mandatory. Select your role to continue.
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[#1E1B4B] flex items-center justify-center text-white shrink-0">
-              <Building2 className="w-5 h-5" />
-            </div>
+            <img
+              src={logo}
+              alt="PropVista Logo"
+              className="w-10 h-10 rounded-xl object-cover border border-slate-200 bg-white shadow-sm shrink-0"
+            />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">

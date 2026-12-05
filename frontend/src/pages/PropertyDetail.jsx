@@ -62,6 +62,9 @@ export default function PropertyDetail() {
   // Forms state
   const [inquiry, setInquiry] = useState({ message: '', budget: '' });
   const [submittingLead, setSubmittingLead] = useState(false);
+  const [myInquiries, setMyInquiries] = useState([]);
+  const [replyTexts, setReplyTexts] = useState({});
+  const [sendingReplyId, setSendingReplyId] = useState(null);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const [visitForm, setVisitForm] = useState({
@@ -91,15 +94,28 @@ export default function PropertyDetail() {
         budget: prev.budget || String(propRes.data.property.price || ''),
       }));
 
-      if (user?.role === 'Buyer') {
-        const [eligRes, activeVisitRes] = await Promise.all([
-          api.get(`/reviews/eligibility/${id}`),
-          api.get(`/visits/my-active/${id}`),
-        ]);
-        setEligibility(eligRes.data);
-        setActiveVisit(activeVisitRes.data.activeVisit || null);
+      if (user) {
+        const myReqPromise = api
+          .get(`/leads/property/${id}/my`)
+          .catch(() => ({ data: { leads: [] } }));
+
+        if (user.role === 'Buyer') {
+          const [eligRes, activeVisitRes, myInqRes] = await Promise.all([
+            api.get(`/reviews/eligibility/${id}`),
+            api.get(`/visits/my-active/${id}`),
+            myReqPromise,
+          ]);
+          setEligibility(eligRes.data);
+          setActiveVisit(activeVisitRes.data.activeVisit || null);
+          setMyInquiries(myInqRes.data.leads || []);
+        } else {
+          const myInqRes = await myReqPromise;
+          setActiveVisit(null);
+          setMyInquiries(myInqRes.data.leads || []);
+        }
       } else {
         setActiveVisit(null);
+        setMyInquiries([]);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Unable to load property details');
@@ -128,11 +144,34 @@ export default function PropertyDetail() {
         budget: Number(inquiry.budget),
       });
       toast.success(data.message);
+      if (data.lead) {
+        setMyInquiries((prev) => [data.lead, ...prev]);
+      }
       setInquiry({ message: '', budget: String(property.price) });
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to submit inquiry');
     } finally {
       setSubmittingLead(false);
+    }
+  };
+
+  const handleReplyOnProperty = async (e, leadId) => {
+    e.preventDefault();
+    const text = (replyTexts[leadId] || '').trim();
+    if (!text) {
+      toast.error('Please enter a message');
+      return;
+    }
+    setSendingReplyId(leadId);
+    try {
+      const { data } = await api.post(`/leads/${leadId}/reply`, { text });
+      setMyInquiries((prev) => prev.map((l) => (l._id === leadId ? data.lead : l)));
+      setReplyTexts((prev) => ({ ...prev, [leadId]: '' }));
+      toast.success('Reply sent to property owner');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to send reply');
+    } finally {
+      setSendingReplyId(null);
     }
   };
 
@@ -214,6 +253,13 @@ export default function PropertyDetail() {
 
   const safeSlide = activeSlide < images.length ? activeSlide : 0;
   const contactPerson = property.assignedAgentId || property.sellerId;
+  const isOwnProperty = Boolean(
+    user &&
+      (property.sellerId?._id === user._id ||
+        property.sellerId === user._id ||
+        property.agencyId?._id === user._id ||
+        property.assignedAgentId?._id === user._id)
+  );
 
   // Compute rating breakdown (5 down to 1)
   const ratingCounts = [5, 4, 3, 2, 1].map((star) => {
@@ -699,37 +745,62 @@ export default function PropertyDetail() {
           </div>
 
           {/* Tabbed Action Card */}
-          {user?.role === 'Buyer' ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg overflow-hidden">
-              <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setActionTab('visit')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                    actionTab === 'visit'
-                      ? 'bg-white text-[#1E1B4B] shadow-sm border border-slate-200/80'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <Calendar className="w-4 h-4 text-emerald-600" />
-                  Schedule Site Visit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActionTab('inquiry')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                    actionTab === 'inquiry'
-                      ? 'bg-white text-[#1E1B4B] shadow-sm border border-slate-200/80'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <MessageSquare className="w-4 h-4 text-indigo-600" />
-                  Send Inquiry
-                </button>
-              </div>
+          {isOwnProperty ? (
+            <div className="bg-indigo-50/70 rounded-3xl border border-indigo-200/80 p-6 text-center space-y-3">
+              <h3 className="font-heading text-base font-bold text-[#1E1B4B]">
+                This is Your Listed Property
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Check incoming user enquiries and reply directly from your Dashboard Enquiries tab.
+              </p>
+              <Link
+                to="/dashboard?tab=enquiries"
+                className="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+              >
+                Open Enquiries in Dashboard
+              </Link>
+            </div>
+          ) : user ? (
+            <div className="space-y-4">
+              <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg overflow-hidden">
+                {user.role === 'Buyer' ? (
+                  <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70 p-1.5 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActionTab('visit')}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                        actionTab === 'visit'
+                          ? 'bg-white text-[#1E1B4B] shadow-sm border border-slate-200/80'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <Calendar className="w-4 h-4 text-emerald-600" />
+                      Schedule Site Visit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActionTab('inquiry')}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                        actionTab === 'inquiry'
+                          ? 'bg-white text-[#1E1B4B] shadow-sm border border-slate-200/80'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <MessageSquare className="w-4 h-4 text-indigo-600" />
+                      Send Enquiry
+                    </button>
+                  </div>
+                ) : (
+                  <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-indigo-600" />
+                    <span className="text-xs font-bold text-[#1E1B4B]">
+                      Send Property Enquiry to Owner
+                    </span>
+                  </div>
+                )}
 
-              <div className="p-6">
-                {actionTab === 'visit' ? (
+                <div className="p-6">
+                  {user.role === 'Buyer' && actionTab === 'visit' ? (
                   activeVisit ? (
                     <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
@@ -862,11 +933,117 @@ export default function PropertyDetail() {
                       className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 transition-all"
                     >
                       <Send className="w-4 h-4" />
-                      {submittingLead ? 'Sending Inquiry...' : 'Send Inquiry'}
+                      {submittingLead ? 'Sending Enquiry...' : 'Send Enquiry'}
                     </button>
                   </form>
                 )}
               </div>
+            </div>
+
+              {/* User's Sent Enquiries & Owner Replies right on Property Page */}
+              {myInquiries.length > 0 && (
+                <div className="bg-white rounded-3xl border border-indigo-200/80 shadow-sm p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-heading text-sm font-extrabold text-[#1E1B4B] flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4 text-indigo-600" />
+                      Your Enquiries &amp; Owner Replies
+                    </h3>
+                    <Link
+                      to="/dashboard?tab=enquiries"
+                      className="text-[11px] font-bold text-indigo-600 hover:underline"
+                    >
+                      Open Inbox →
+                    </Link>
+                  </div>
+
+                  <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+                    {myInquiries.map((inq) => (
+                      <div
+                        key={inq._id}
+                        className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
+                              inq.status
+                            )}`}
+                          >
+                            {inq.status}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {inq.createdAt ? new Date(inq.createdAt).toLocaleDateString() : ''}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                          &ldquo;{inq.message}&rdquo;
+                        </p>
+
+                        {inq.replies && inq.replies.length > 0 ? (
+                          <div className="space-y-2 pl-2 border-l-2 border-emerald-300">
+                            {inq.replies.map((rep, idx) => {
+                              const isSelf = rep.senderId === user._id || rep.senderRole === 'Buyer';
+                              return (
+                                <div
+                                  key={rep._id || idx}
+                                  className={`p-2.5 rounded-xl border text-xs ${
+                                    isSelf
+                                      ? 'bg-indigo-50/70 border-indigo-200/80'
+                                      : 'bg-emerald-50 border-emerald-200'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                                    <span className="font-bold text-slate-900">
+                                      {rep.senderName}{' '}
+                                      <span className="text-[10px] font-semibold text-emerald-700">
+                                        ({isSelf ? 'You' : rep.senderRole})
+                                      </span>
+                                    </span>
+                                    <span className="text-[10px] text-slate-400">
+                                      {rep.createdAt
+                                        ? new Date(rep.createdAt).toLocaleTimeString([], {
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                          })
+                                        : ''}
+                                    </span>
+                                  </div>
+                                  <p className="text-slate-700">{rep.text}</p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200/80">
+                            Awaiting owner reply...
+                          </p>
+                        )}
+
+                        <form
+                          onSubmit={(e) => handleReplyOnProperty(e, inq._id)}
+                          className="flex gap-1.5 pt-1"
+                        >
+                          <input
+                            type="text"
+                            value={replyTexts[inq._id] || ''}
+                            onChange={(e) =>
+                              setReplyTexts((prev) => ({ ...prev, [inq._id]: e.target.value }))
+                            }
+                            placeholder="Write follow-up..."
+                            className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-indigo-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={sendingReplyId === inq._id}
+                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 disabled:opacity-50"
+                          >
+                            {sendingReplyId === inq._id ? '...' : 'Send'}
+                          </button>
+                        </form>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="bg-indigo-50/70 rounded-3xl border border-indigo-200/80 p-6 text-center space-y-3">
@@ -874,26 +1051,22 @@ export default function PropertyDetail() {
                 Interested in this property?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {user
-                  ? `You are signed in as "${user.role}". Switch to a Buyer account to send inquiries and schedule site visits.`
-                  : 'Sign in or create a Buyer account to send inquiries, schedule site visits, and submit verified reviews.'}
+                Sign in or create an account to send enquiries, receive owner replies, and schedule site visits.
               </p>
-              {!user && (
-                <div className="flex gap-2.5 pt-1">
-                  <Link
-                    to="/login"
-                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="flex-1 py-2.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 text-xs font-semibold transition-colors"
-                  >
-                    Register
-                  </Link>
-                </div>
-              )}
+              <div className="flex gap-2.5 pt-1">
+                <Link
+                  to="/login"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="flex-1 py-2.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 text-xs font-semibold transition-colors"
+                >
+                  Register
+                </Link>
+              </div>
             </div>
           )}
         </div>

@@ -48,11 +48,13 @@ export default function Dashboard() {
   const isBuyer = user?.role === 'Buyer';
   const isSubAgent = user?.role === 'Individual Agent' && Boolean(user?.agencyId);
 
-  const initialTab = searchParams.get('tab') || 'overview';
+  const rawTab = searchParams.get('tab') || 'overview';
+  const initialTab = rawTab === 'leads' && isBuyer ? 'enquiries' : rawTab;
   const [activeTab, setActiveTab] = useState(initialTab);
   const [visitFilter, setVisitFilter] = useState('All');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [leadViewMode, setLeadViewMode] = useState('kanban'); // 'kanban' | 'table'
+  const [enquiryScope, setEnquiryScope] = useState('received'); // 'received' | 'sent'
 
   const [stats, setStats] = useState({});
   const [properties, setProperties] = useState([]);
@@ -114,10 +116,11 @@ export default function Dashboard() {
 
   useEffect(() => {
     const paramTab = searchParams.get('tab');
-    if (paramTab && paramTab !== activeTab) {
-      setActiveTab(paramTab);
+    const resolvedTab = paramTab === 'leads' && isBuyer ? 'enquiries' : paramTab;
+    if (resolvedTab && resolvedTab !== activeTab) {
+      setActiveTab(resolvedTab);
     }
-  }, [searchParams]);
+  }, [searchParams, isBuyer]);
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -357,14 +360,34 @@ export default function Dashboard() {
     }
   };
 
+  const userIdStr = user?._id?.toString();
+  const receivedEnquiries = leads.filter(
+    (l) => (l.buyerId?._id || l.buyerId)?.toString() !== userIdStr
+  );
+  const sentEnquiries = leads.filter(
+    (l) => (l.buyerId?._id || l.buyerId)?.toString() === userIdStr
+  );
+  const displayEnquiries = isBuyer
+    ? sentEnquiries
+    : enquiryScope === 'sent'
+      ? sentEnquiries
+      : receivedEnquiries;
+  const enquiryBadgeCount = isBuyer
+    ? sentEnquiries.length
+    : receivedEnquiries.filter((l) => l.status === 'New').length || receivedEnquiries.length;
+
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     ...(isSeller ? [{ id: 'properties', label: 'My Properties', icon: Building2 }] : []),
     {
-      id: 'leads',
-      label: isBuyer ? 'My Inquiries' : 'Lead Pipeline',
-      icon: ClipboardList,
+      id: 'enquiries',
+      label: 'Enquiries',
+      icon: MessageSquare,
+      badge: enquiryBadgeCount,
     },
+    ...(!isBuyer
+      ? [{ id: 'leads', label: 'Lead Pipeline', icon: ClipboardList }]
+      : []),
     { id: 'visits', label: 'Site Visits', icon: CalendarCheck },
     ...(isBuyer ? [{ id: 'reviews', label: 'My Reviews', icon: Star }] : []),
     ...(isAgency ? [{ id: 'team', label: 'My Agents', icon: Users }] : []),
@@ -392,13 +415,13 @@ export default function Dashboard() {
           onClick: () => navigate('/admin?tab=properties'),
         },
         {
-          label: 'Active Leads',
+          label: 'Active Enquiries',
           statusLabel: 'Open inquiries',
           value: stats.activeLeads ?? 0,
-          icon: ClipboardList,
+          icon: MessageSquare,
           iconBg: 'bg-indigo-50 text-indigo-600',
-          tabKey: 'leads',
-          onClick: () => switchTab('leads'),
+          tabKey: 'enquiries',
+          onClick: () => switchTab('enquiries'),
         },
         {
           label: 'Scheduled Visits',
@@ -414,13 +437,13 @@ export default function Dashboard() {
     if (isBuyer) {
       return [
         {
-          label: 'Sent Inquiries',
+          label: 'Sent Enquiries',
           statusLabel: 'Track replies',
           value: stats.totalInquiries ?? 0,
           icon: MessageSquare,
           iconBg: 'bg-indigo-50 text-indigo-600',
-          tabKey: 'leads',
-          onClick: () => switchTab('leads'),
+          tabKey: 'enquiries',
+          onClick: () => switchTab('enquiries'),
         },
         {
           label: 'Scheduled Visits',
@@ -471,13 +494,13 @@ export default function Dashboard() {
         onClick: () => switchTab(isAgency ? 'team' : 'properties'),
       },
       {
-        label: 'Active Leads',
-        statusLabel: 'Open pipeline',
+        label: 'Enquiries & Leads',
+        statusLabel: 'Reply to buyers',
         value: stats.activeLeads ?? 0,
-        icon: ClipboardList,
+        icon: MessageSquare,
         iconBg: 'bg-amber-50 text-amber-600',
-        tabKey: 'leads',
-        onClick: () => switchTab('leads'),
+        tabKey: 'enquiries',
+        onClick: () => switchTab('enquiries'),
       },
       {
         label: 'Scheduled Visits',
@@ -646,7 +669,18 @@ export default function Dashboard() {
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span className="flex-1 text-left">{item.label}</span>
+                    {item.badge > 0 && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          active
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-indigo-100 text-indigo-700'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -730,6 +764,16 @@ export default function Dashboard() {
                       Explore Properties
                     </Link>
                   )}
+                  {isSeller && (
+                    <button
+                      type="button"
+                      onClick={() => switchTab('enquiries')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold shadow-sm transition-colors"
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      Enquiries ({receivedEnquiries.length})
+                    </button>
+                  )}
                   {isAdmin && (
                     <Link
                       to="/admin"
@@ -758,7 +802,7 @@ export default function Dashboard() {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     {LEAD_STAGES.map((stage) => {
-                      const count = leads.filter((l) => l.status === stage).length;
+                      const count = receivedEnquiries.filter((l) => l.status === stage).length;
                       return (
                         <button
                           key={stage}
@@ -1212,6 +1256,276 @@ export default function Dashboard() {
             </div>
           )}
 
+          {/* ENQUIRIES TAB (Dedicated Inbox for Property Owners & Users with Two-Way Replies) */}
+          {activeTab === 'enquiries' && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-heading text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-indigo-600" />
+                    {isBuyer ? 'My Property Enquiries & Owner Replies' : 'Property Enquiries Inbox'}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isBuyer
+                      ? 'View owner replies to your enquiries and send follow-up messages.'
+                      : 'All user enquiries on your listed properties appear here. Reply directly to respond to buyers.'}
+                  </p>
+                </div>
+
+                {!isBuyer && sentEnquiries.length > 0 && (
+                  <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                    <button
+                      type="button"
+                      onClick={() => setEnquiryScope('received')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        enquiryScope === 'received'
+                          ? 'bg-white text-[#1E1B4B] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Received ({receivedEnquiries.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEnquiryScope('sent')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        enquiryScope === 'sent'
+                          ? 'bg-white text-[#1E1B4B] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Sent by Me ({sentEnquiries.length})
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {displayEnquiries.length === 0 ? (
+                <div className="py-12 text-center space-y-2.5 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                  <MessageSquare className="w-8 h-8 text-slate-300 mx-auto" />
+                  <p className="text-sm font-semibold text-slate-600">
+                    {isBuyer || enquiryScope === 'sent'
+                      ? 'You have not sent any property enquiries yet.'
+                      : 'No enquiries received on your properties yet.'}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {isBuyer || enquiryScope === 'sent'
+                      ? 'Open any property listing and send an enquiry message to start a conversation with the owner.'
+                      : 'When users submit an enquiry on your approved properties, it will show up here for instant reply.'}
+                  </p>
+                  {(isBuyer || enquiryScope === 'sent') && (
+                    <Link
+                      to="/"
+                      className="inline-block mt-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+                    >
+                      Browse Properties
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {displayEnquiries.map((lead) => {
+                    const isSelfSender =
+                      (lead.buyerId?._id || lead.buyerId)?.toString() === userIdStr;
+                    const hostPerson = lead.assignedAgentId || lead.sellerId;
+
+                    return (
+                      <div
+                        key={lead._id}
+                        className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 bg-slate-50/50 space-y-3.5"
+                      >
+                        <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            {lead.propertyId?.images?.[0] && (
+                              <Link
+                                to={`/properties/${lead.propertyId._id}`}
+                                className="shrink-0"
+                              >
+                                <img
+                                  src={lead.propertyId.images[0]}
+                                  alt={lead.propertyId.title}
+                                  className="w-16 h-14 rounded-xl object-cover border border-slate-200"
+                                />
+                              </Link>
+                            )}
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link
+                                  to={`/properties/${lead.propertyId?._id}`}
+                                  className="text-sm font-extrabold text-[#1E1B4B] hover:text-indigo-600 hover:underline truncate"
+                                >
+                                  {lead.propertyId?.title || 'Property'}
+                                </Link>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(
+                                    lead.status
+                                  )}`}
+                                >
+                                  {lead.status}
+                                </span>
+                              </div>
+                              {lead.propertyId?.location && (
+                                <p className="text-[11px] text-slate-500">
+                                  {lead.propertyId.location.area}, {lead.propertyId.location.city} •{' '}
+                                  <span className="font-semibold text-slate-700">
+                                    {formatPrice(lead.propertyId.price, lead.propertyId.listingType)}
+                                  </span>
+                                </p>
+                              )}
+                              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600 pt-0.5">
+                                <span>Offer Budget: {formatPrice(lead.budget, lead.propertyId?.listingType)}</span>
+                                {isSelfSender ? (
+                                  <span>
+                                    Property Owner: {hostPerson?.companyName || hostPerson?.name} (
+                                    {lead.assignedAgentId ? 'Assigned Agent' : lead.sellerId?.role})
+                                    {hostPerson?.phone ? ` • ${hostPerson.phone}` : ''}
+                                  </span>
+                                ) : (
+                                  <span>
+                                    Enquirer: {lead.buyerId?.name}
+                                    {lead.buyerId?.phone ? ` (${lead.buyerId.phone})` : ''}
+                                    {lead.buyerId?.email ? ` • ${lead.buyerId.email}` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {!isSelfSender && !isBuyer && (
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              {isAgency && subAgents.length > 0 && (
+                                <select
+                                  value={lead.assignedAgentId?._id || ''}
+                                  onChange={(e) => handleAssignLead(lead._id, e.target.value)}
+                                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                                >
+                                  <option value="">Assign Agent...</option>
+                                  {subAgents.map((a) => (
+                                    <option key={a._id} value={a._id}>
+                                      {a.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+
+                              <select
+                                value={lead.status}
+                                onChange={(e) => handleLeadStageChange(lead._id, e.target.value)}
+                                className="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-indigo-700 focus:outline-none"
+                              >
+                                {LEAD_STAGES.map((stage) => (
+                                  <option key={stage} value={stage}>
+                                    Stage: {stage}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Initial Enquiry Message */}
+                        <div className="bg-white p-3.5 rounded-xl border border-slate-200/90 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            <span>
+                              {isSelfSender ? 'Your Enquiry Message' : `Enquiry from ${lead.buyerId?.name || 'User'}`}
+                            </span>
+                            <span>
+                              {lead.createdAt ? new Date(lead.createdAt).toLocaleString() : ''}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm text-slate-800 font-medium">
+                            &ldquo;{lead.message}&rdquo;
+                          </p>
+                        </div>
+
+                        {/* Replies Conversation */}
+                        {lead.replies && lead.replies.length > 0 ? (
+                          <div className="space-y-2 pl-3 border-l-2 border-indigo-200">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                              Replies ({lead.replies.length})
+                            </p>
+                            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                              {lead.replies.map((rep, idx) => {
+                                const isFromEnquirer =
+                                  rep.senderId?.toString() ===
+                                  (lead.buyerId?._id || lead.buyerId)?.toString();
+                                return (
+                                  <div
+                                    key={rep._id || idx}
+                                    className={`p-3 rounded-xl border text-xs ${
+                                      isFromEnquirer
+                                        ? 'bg-indigo-50/70 border-indigo-200/80'
+                                        : 'bg-emerald-50/80 border-emerald-200'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2 mb-1">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-bold text-slate-900">
+                                          {rep.senderName}
+                                        </span>
+                                        <span
+                                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${getRoleBadgeClass(
+                                            rep.senderRole
+                                          )}`}
+                                        >
+                                          {isFromEnquirer ? 'Enquirer' : `Owner (${rep.senderRole})`}
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] text-slate-400">
+                                        {rep.createdAt
+                                          ? new Date(rep.createdAt).toLocaleString()
+                                          : ''}
+                                      </span>
+                                    </div>
+                                    <p className="text-slate-800">{rep.text}</p>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          !isSelfSender && (
+                            <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 inline-block">
+                              New enquiry — send your reply below!
+                            </p>
+                          )
+                        )}
+
+                        {/* Inline Reply Form */}
+                        <form
+                          onSubmit={(e) => handleSendLeadReply(e, lead._id)}
+                          className="flex gap-2 pt-1"
+                        >
+                          <input
+                            type="text"
+                            value={replyTexts[lead._id] || ''}
+                            onChange={(e) =>
+                              setReplyTexts((prev) => ({ ...prev, [lead._id]: e.target.value }))
+                            }
+                            placeholder={
+                              isSelfSender
+                                ? 'Write a follow-up message to the property owner...'
+                                : 'Write your reply to this user enquiry...'
+                            }
+                            className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={sendingReplyId === lead._id}
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 disabled:opacity-50 transition-colors"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            {sendingReplyId === lead._id ? 'Sending...' : 'Send Reply'}
+                          </button>
+                        </form>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* LEADS & INQUIRIES TAB (Interactive Kanban + Table Toggle + Two-Way Replies) */}
           {activeTab === 'leads' && (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-5">
@@ -1257,9 +1571,9 @@ export default function Dashboard() {
                 )}
               </div>
 
-              {leads.length === 0 ? (
+              {receivedEnquiries.length === 0 ? (
                 <div className="py-10 text-center space-y-2">
-                  <p className="text-sm text-slate-500">No inquiries or leads found yet.</p>
+                  <p className="text-sm text-slate-500">No leads found yet.</p>
                   {isBuyer && (
                     <Link
                       to="/"
@@ -1273,7 +1587,7 @@ export default function Dashboard() {
                 /* KANBAN BOARD VIEW FOR SELLERS/AGENTS/ADMINS */
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5">
                   {LEAD_STAGES.map((stage, stageIdx) => {
-                    const stageLeads = leads.filter((l) => l.status === stage);
+                    const stageLeads = receivedEnquiries.filter((l) => l.status === stage);
                     const nextStage = LEAD_STAGES[stageIdx + 1];
 
                     return (
@@ -1373,7 +1687,7 @@ export default function Dashboard() {
               ) : (
                 /* DETAILED LIST / TABLE VIEW WITH FULL CONVERSATION THREAD */
                 <div className="space-y-4">
-                  {leads.map((lead) => (
+                  {receivedEnquiries.map((lead) => (
                     <div
                       key={lead._id}
                       className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-3"

@@ -1,33 +1,55 @@
 const { Lead, LEAD_STATUSES } = require('../models/Lead');
 const { Property } = require('../models/Property');
+const { SELLER_ROLES } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
 
+const populateLeadQuery = (query) =>
+  query
+    .populate('propertyId', 'title location price images listingType sellerId agencyId')
+    .populate('buyerId', 'name email phone role')
+    .populate('sellerId', 'name email phone role companyName')
+    .populate('assignedAgentId', 'name email phone');
+
 /**
- * @desc    Buyer sends an inquiry on a property, creating a Lead
+ * @desc    User sends an inquiry on a property, creating a Lead/Enquiry
  * @route   POST /api/leads
- * @access  Private (Buyer)
+ * @access  Private (Any authenticated user except property owner/assigned agent)
  */
 const createLead = async (req, res, next) => {
   try {
     const { propertyId, message, budget } = req.body;
 
-    if (!propertyId || !message || !budget) {
+    if (!propertyId || !message || !message.trim()) {
       return res.status(400).json({
         success: false,
-        message: 'propertyId, inquiry message, and budget are required',
-      });
-    }
-
-    if (Number(budget) <= 0 || Number.isNaN(Number(budget))) {
-      return res.status(400).json({
-        success: false,
-        message: 'Budget must be a valid positive number',
+        message: 'propertyId and inquiry message are required',
       });
     }
 
     const property = await Property.findById(propertyId);
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    const uid = req.user._id.toString();
+    if (
+      property.sellerId?.toString() === uid ||
+      property.agencyId?.toString() === uid ||
+      property.assignedAgentId?.toString() === uid
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot send an inquiry on your own property listing',
+      });
+    }
+
+    const finalBudget =
+      budget !== undefined && budget !== '' ? Number(budget) : Number(property.price);
+    if (finalBudget <= 0 || Number.isNaN(finalBudget)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Budget must be a valid positive number',
+      });
     }
 
     if (property.approvalStatus !== 'Approved') {
@@ -43,19 +65,15 @@ const createLead = async (req, res, next) => {
       sellerId: property.sellerId,
       assignedAgentId: property.assignedAgentId || null,
       message: message.trim(),
-      budget: Number(budget),
+      budget: finalBudget,
       status: 'New',
     });
 
-    const populated = await Lead.findById(lead._id)
-      .populate('propertyId', 'title location price images listingType')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone');
+    const populated = await populateLeadQuery(Lead.findById(lead._id));
 
     res.status(201).json({
       success: true,
-      message: 'Inquiry sent successfully! The seller/agent will contact you shortly.',
+      message: 'Enquiry sent successfully! The property owner will respond shortly.',
       lead: populated,
     });
   } catch (error) {
@@ -64,7 +82,7 @@ const createLead = async (req, res, next) => {
 };
 
 /**
- * @desc    Get leads scoped by user role
+ * @desc    Get leads/enquiries scoped by user role (includes property owner's received enquiries + user's sent enquiries)
  * @route   GET /api/leads
  * @access  Private
  */
@@ -75,27 +93,58 @@ const getLeads = async (req, res, next) => {
     if (req.user.role === 'Buyer') {
       filter = { buyerId: req.user._id };
     } else if (req.user.role === 'Individual Agent' && req.user.agencyId) {
-      filter = { assignedAgentId: req.user._id };
-    } else if (req.user.role === 'Agency') {
-      const agencyProps = await Property.find({
-        $or: [{ sellerId: req.user._id }, { agencyId: req.user._id }],
-      }).select('_id');
-      const propIds = agencyProps.map((p) => p._id);
       filter = {
-        $or: [{ sellerId: req.user._id }, { propertyId: { $in: propIds } }],
+        $or: [
+          { assignedAgentId: req.user._id },
+          { sellerId: req.user._id },
+          { buyerId: req.user._id },
+        ],
       };
     } else if (!['Admin', 'Super Admin'].includes(req.user.role)) {
+      const ownedProps = await Property.find({
+        $or: [
+          { sellerId: req.user._id },
+          { agencyId: req.user._id },
+          { assignedAgentId: req.user._id },
+        ],
+      }).select('_id');
+      const propIds = ownedProps.map((p) => p._id);
+
       filter = {
-        $or: [{ sellerId: req.user._id }, { assignedAgentId: req.user._id }],
+        $or: [
+          { sellerId: req.user._id },
+          { assignedAgentId: req.user._id },
+          { propertyId: { $in: propIds } },
+          { buyerId: req.user._id },
+        ],
       };
     }
 
-    const leads = await Lead.find(filter)
-      .populate('propertyId', 'title location price images listingType agencyId')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone')
-      .sort({ createdAt: -1 });
+    const leads = await populateLeadQuery(Lead.find(filter)).sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: leads.length,
+      leads,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get the signed-in user's own enquiries & replies for a specific property
+ * @route   GET /api/leads/property/:propertyId/my
+ * @access  Private
+ */
+const getMyPropertyInquiries = async (req, res, next) => {
+  try {
+    const leads = await populateLeadQuery(
+      Lead.find({
+        propertyId: req.params.propertyId,
+        buyerId: req.user._id,
+      })
+    ).sort({ createdAt: -1 });
 
     res.json({
       success: true,
@@ -177,14 +226,14 @@ const addLeadReply = async (req, res, next) => {
       });
     }
 
-    const lead = await Lead.findById(req.params.id).populate('propertyId', 'agencyId');
+    const lead = await Lead.findById(req.params.id).populate('propertyId', 'agencyId sellerId');
     if (!lead) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
     const isBuyerOwner = lead.buyerId.toString() === req.user._id.toString();
     const resourceContext = {
-      sellerId: lead.sellerId,
+      sellerId: lead.sellerId || lead.propertyId?.sellerId,
       agencyId: lead.propertyId?.agencyId || null,
       assignedAgentId: lead.assignedAgentId,
     };
@@ -193,6 +242,13 @@ const addLeadReply = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: 'You are not authorized to reply to this inquiry',
+      });
+    }
+
+    if (!isBuyerOwner && SELLER_ROLES.includes(req.user.role) && req.user.approvalStatus !== 'Approved') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your seller account is awaiting Admin approval before replying to buyer enquiries.',
       });
     }
 
@@ -210,11 +266,7 @@ const addLeadReply = async (req, res, next) => {
 
     await lead.save();
 
-    const updated = await Lead.findById(lead._id)
-      .populate('propertyId', 'title location price images listingType agencyId')
-      .populate('buyerId', 'name email phone')
-      .populate('sellerId', 'name email phone role companyName')
-      .populate('assignedAgentId', 'name email phone');
+    const updated = await populateLeadQuery(Lead.findById(lead._id));
 
     res.status(201).json({
       success: true,
@@ -229,6 +281,7 @@ const addLeadReply = async (req, res, next) => {
 module.exports = {
   createLead,
   getLeads,
+  getMyPropertyInquiries,
   updateLeadStatus,
   addLeadReply,
 };

@@ -135,9 +135,19 @@ const getDashboardStats = async (req, res, next) => {
     const propFilter = isSubAgent
       ? { assignedAgentId: userId }
       : { $or: [{ sellerId: userId }, { assignedAgentId: userId }] };
+    const sellerProps = await Property.find(propFilter).select('_id');
+    const sellerPropIds = sellerProps.map((p) => p._id);
+
     const leadFilter = isSubAgent
       ? { assignedAgentId: userId, status: { $ne: 'Closed' } }
-      : { $or: [{ sellerId: userId }, { assignedAgentId: userId }], status: { $ne: 'Closed' } };
+      : {
+          $or: [
+            { sellerId: userId },
+            { assignedAgentId: userId },
+            { propertyId: { $in: sellerPropIds } },
+          ],
+          status: { $ne: 'Closed' },
+        };
     const visitFilterBase = isSubAgent
       ? { assignedAgentId: userId }
       : { $or: [{ sellerId: userId }, { assignedAgentId: userId }] };

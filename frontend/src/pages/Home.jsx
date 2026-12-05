@@ -175,9 +175,9 @@ export default function Home() {
   }, []);
 
   const scrollToListings = () => {
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       listingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
+    });
   };
 
   const fetchProperties = async (
@@ -186,9 +186,15 @@ export default function Home() {
     { silent = false } = {}
   ) => {
     const cachedForKey = getCached(buildHomePropertiesKey(activeFilters));
+    let didScroll = false;
+
     if (cachedForKey) {
       setProperties(cachedForKey);
       setLoading(false);
+      if (shouldScroll) {
+        scrollToListings();
+        didScroll = true;
+      }
     } else if (!silent && properties.length === 0) {
       setLoading(true);
     }
@@ -196,7 +202,9 @@ export default function Home() {
     try {
       const freshProperties = await fetchHomeProperties(api, activeFilters);
       setProperties(freshProperties);
-      if (shouldScroll) scrollToListings();
+      if (shouldScroll && !didScroll) {
+        scrollToListings();
+      }
     } catch (error) {
       if (!cachedForKey && properties.length === 0) {
         toast.error(error.response?.data?.message || 'Failed to load properties');
@@ -284,22 +292,39 @@ export default function Home() {
                 : 'all';
 
   const handleQuickTabSelect = (tabId) => {
+    const nextCategory =
+      tabId === 'residential'
+        ? 'Residential'
+        : tabId === 'commercial'
+          ? 'Commercial'
+          : tabId === 'plot'
+            ? 'Plot'
+            : 'All';
+
+    const compatibleTypes =
+      nextCategory === 'Residential'
+        ? ['All', 'Flat', 'Villa']
+        : nextCategory === 'Commercial'
+          ? ['All', 'Office', 'Shop']
+          : nextCategory === 'Plot'
+            ? ['All', 'Land']
+            : null;
+
     const updated = {
       ...filters,
       listingType: tabId === 'buy' ? 'Sale' : tabId === 'rent' ? 'Rent' : 'All',
-      category:
-        tabId === 'residential'
-          ? 'Residential'
-          : tabId === 'commercial'
-            ? 'Commercial'
-            : tabId === 'plot'
-              ? 'Plot'
-              : 'All',
+      category: nextCategory,
+      propertyType:
+        compatibleTypes && !compatibleTypes.includes(filters.propertyType)
+          ? 'All'
+          : tabId === 'all'
+            ? 'All'
+            : filters.propertyType,
       sellerType: tabId === 'builder' ? 'Builder' : 'All',
     };
     setFilters(updated);
     sessionStorage.setItem('home_filters', JSON.stringify(updated));
-    fetchProperties(updated, false);
+    fetchProperties(updated, true);
   };
 
   const hasActiveFilters =
@@ -515,7 +540,27 @@ export default function Home() {
               <HomeIcon className="w-4 h-4 text-teal-700 shrink-0" />
               <select
                 value={filters.propertyType}
-                onChange={(e) => handleFilterChange('propertyType', e.target.value, false)}
+                onChange={(e) => {
+                  const nextType = e.target.value;
+                  const typeToAllowedCategory = {
+                    Flat: 'Residential',
+                    Villa: 'Residential',
+                    Office: 'Commercial',
+                    Shop: 'Commercial',
+                    Land: 'Plot',
+                  };
+                  const expectedCategory = typeToAllowedCategory[nextType];
+                  const nextCategory =
+                    expectedCategory &&
+                    filters.category !== 'All' &&
+                    filters.category !== expectedCategory
+                      ? expectedCategory
+                      : filters.category;
+                  const updated = { ...filters, propertyType: nextType, category: nextCategory };
+                  setFilters(updated);
+                  sessionStorage.setItem('home_filters', JSON.stringify(updated));
+                  fetchProperties(updated, true);
+                }}
                 aria-label="Property Type"
                 className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer"
               >
@@ -594,7 +639,7 @@ export default function Home() {
                       <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
-                          onClick={() => handleFilterChange('sellerType', 'All', false)}
+                          onClick={() => handleFilterChange('sellerType', 'All', true)}
                           className={pillBtnClass(filters.sellerType === 'All')}
                         >
                           All
@@ -603,7 +648,7 @@ export default function Home() {
                           <button
                             key={sr}
                             type="button"
-                            onClick={() => handleFilterChange('sellerType', sr, false)}
+                            onClick={() => handleFilterChange('sellerType', sr, true)}
                             className={pillBtnClass(filters.sellerType === sr)}
                           >
                             {sr}
@@ -712,7 +757,7 @@ export default function Home() {
                   const updated = { ...INITIAL_FILTERS, sort: filters.sort, ...col.patch };
                   setFilters(updated);
                   sessionStorage.setItem('home_filters', JSON.stringify(updated));
-                  fetchProperties(updated, false);
+                  fetchProperties(updated, true);
                 }}
                 className={`group relative h-20 sm:h-24 min-w-[165px] sm:min-w-0 rounded-xl overflow-hidden text-left border transition-all shrink-0 ${
                   isColActive
@@ -761,12 +806,61 @@ export default function Home() {
         {/* Top Marketplace Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="font-heading text-2xl font-extrabold text-slate-900">
-              Curated Properties
-            </h2>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-heading text-2xl font-extrabold text-slate-900">
+                Curated Properties
+              </h2>
+              {!loading && (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                  {properties.length} {properties.length === 1 ? 'Property' : 'Properties'}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Refine by listing type, category, seller role, or budget range
             </p>
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {filters.listingType !== 'All' && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[11px] font-semibold">
+                    {filters.listingType === 'Sale' ? 'Buy' : 'Rent'}
+                  </span>
+                )}
+                {filters.category !== 'All' && (
+                  <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold">
+                    {filters.category}
+                  </span>
+                )}
+                {filters.propertyType !== 'All' && (
+                  <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold">
+                    {filters.propertyType}
+                  </span>
+                )}
+                {filters.sellerType !== 'All' && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                    {filters.sellerType}
+                  </span>
+                )}
+                {(filters.search || filters.location) && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                    “{filters.search || filters.location}”
+                  </span>
+                )}
+                {(filters.minPrice || filters.maxPrice) && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                    Budget: {filters.minPrice ? `₹${Number(filters.minPrice).toLocaleString('en-IN')}` : 'Any'} –{' '}
+                    {filters.maxPrice ? `₹${Number(filters.maxPrice).toLocaleString('en-IN')}` : 'Any'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="ml-1 text-[11px] font-bold text-teal-700 hover:text-teal-800 underline"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5">

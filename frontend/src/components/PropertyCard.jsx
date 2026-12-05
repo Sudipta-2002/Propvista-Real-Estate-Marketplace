@@ -17,6 +17,11 @@ export default function PropertyCard({ property }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
+  const pricePerSqFt =
+    Number(property.price) > 0 && Number(property.areaSqFt) > 0
+      ? Math.round(Number(property.price) / Number(property.areaSqFt))
+      : null;
+
   useEffect(() => {
     if (!hasMultiple || paused) return undefined;
     const timer = setInterval(() => {
@@ -69,8 +74,8 @@ export default function PropertyCard({ property }) {
           <span
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide shadow-sm ${
               property.listingType === 'Sale'
-                ? 'bg-[#1E1B4B] text-white'
-                : 'bg-emerald-600 text-white'
+                ? 'bg-slate-950 text-amber-300 border border-slate-700/70'
+                : 'bg-teal-700 text-white'
             }`}
           >
             For {property.listingType}
@@ -122,9 +127,16 @@ export default function PropertyCard({ property }) {
 
         {/* Bottom Price + Star Rating */}
         <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 pointer-events-none">
-          <p className="font-heading text-xl font-extrabold text-white tracking-tight drop-shadow">
-            {formatPrice(property.price, property.listingType)}
-          </p>
+          <div className="flex items-baseline gap-2">
+            <p className="font-heading text-xl font-extrabold text-white tracking-tight drop-shadow">
+              {formatPrice(property.price, property.listingType)}
+            </p>
+            {pricePerSqFt && (
+              <span className="text-[11px] font-semibold text-slate-200 bg-slate-950/55 backdrop-blur-sm px-2 py-0.5 rounded-md">
+                ₹{pricePerSqFt.toLocaleString('en-IN')}/sq.ft
+              </span>
+            )}
+          </div>
           {property.reviewCount > 0 && (
             <div className="bg-white/95 backdrop-blur px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-sm">
               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
@@ -139,7 +151,7 @@ export default function PropertyCard({ property }) {
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700">
               {property.category}
             </span>
             <button
@@ -152,15 +164,15 @@ export default function PropertyCard({ property }) {
               aria-label={selected ? 'Remove from compare' : 'Select for compare'}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
                 selected
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/70'
+                  ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700 hover:bg-teal-50/70'
               }`}
             >
               {selected ? <Check className="w-3 h-3" /> : <ArrowLeftRight className="w-3 h-3" />}
               {selected ? 'Selected' : 'Compare'}
             </button>
           </div>
-          <h3 className="font-heading text-base font-bold text-slate-900 line-clamp-1 mt-1 group-hover:text-indigo-600 transition-colors">
+          <h3 className="font-heading text-base font-bold text-slate-900 line-clamp-1 mt-1 group-hover:text-teal-700 transition-colors">
             {property.title}
           </h3>
           <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
@@ -172,23 +184,28 @@ export default function PropertyCard({ property }) {
         </div>
 
         {/* Key Specs */}
-        <div className="flex items-center gap-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
           {property.bedrooms > 0 && (
             <span className="flex items-center gap-1.5">
-              <BedDouble className="w-3.5 h-3.5 text-indigo-600" />
+              <BedDouble className="w-3.5 h-3.5 text-teal-700" />
               {property.bedrooms} Beds
             </span>
           )}
           {property.bathrooms > 0 && (
             <span className="flex items-center gap-1.5">
-              <Bath className="w-3.5 h-3.5 text-indigo-500" />
+              <Bath className="w-3.5 h-3.5 text-teal-600" />
               {property.bathrooms} Baths
             </span>
           )}
           {property.areaSqFt > 0 && (
             <span className="flex items-center gap-1.5">
-              <Maximize2 className="w-3.5 h-3.5 text-emerald-600" />
-              {property.areaSqFt} sq.ft
+              <Maximize2 className="w-3.5 h-3.5 text-amber-600" />
+              <span>{property.areaSqFt} sq.ft</span>
+              {pricePerSqFt && (
+                <span className="text-[11px] font-medium text-slate-400">
+                  (₹{pricePerSqFt.toLocaleString('en-IN')}/sq.ft)
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -201,7 +218,7 @@ export default function PropertyCard({ property }) {
               {property.sellerId?.companyName || property.sellerId?.name || 'Verified Seller'}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 group-hover:text-indigo-700 shrink-0">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 group-hover:text-teal-800 shrink-0">
             View Details
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </span>

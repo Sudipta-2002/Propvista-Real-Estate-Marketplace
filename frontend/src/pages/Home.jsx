@@ -66,6 +66,34 @@ const HERO_SLIDES = [
 
 const POPULAR_CITIES = ['Kolkata', 'Mumbai', 'Bengaluru', 'Pune'];
 
+const CURATED_COLLECTIONS = [
+  {
+    id: 'owner-direct',
+    label: 'Owner Direct',
+    patch: { sellerType: 'Individual Owner', category: 'All', propertyType: 'All', listingType: 'All' },
+  },
+  {
+    id: 'builder-projects',
+    label: 'Builder Projects',
+    patch: { sellerType: 'Builder', category: 'All', propertyType: 'All', listingType: 'All' },
+  },
+  {
+    id: 'ready-flats',
+    label: 'Ready Flats',
+    patch: { category: 'Residential', propertyType: 'Flat', sellerType: 'All', listingType: 'All' },
+  },
+  {
+    id: 'commercial-spaces',
+    label: 'Commercial Spaces',
+    patch: { category: 'Commercial', propertyType: 'All', sellerType: 'All', listingType: 'All' },
+  },
+  {
+    id: 'investment-plots',
+    label: 'Investment Plots',
+    patch: { category: 'Plot', propertyType: 'All', sellerType: 'All', listingType: 'All' },
+  },
+];
+
 const QUICK_TABS = [
   { id: 'all', label: 'All' },
   { id: 'buy', label: 'Buy' },
@@ -221,8 +249,8 @@ export default function Home() {
   const pillBtnClass = (active) =>
     `px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
       active
-        ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-sm'
-        : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:border-indigo-300 hover:bg-indigo-50/50'
+        ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
+        : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:border-teal-400 hover:bg-teal-50/60 hover:text-teal-800'
     }`;
 
   const activeQuickTab =
@@ -283,12 +311,12 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50/80">
       {/* Compact Widescreen Architectural Hero Banner */}
       <section
         onMouseEnter={() => setHeroPaused(true)}
         onMouseLeave={() => setHeroPaused(false)}
-        className="relative h-[280px] sm:h-[330px] md:h-[360px] bg-indigo-950 text-white overflow-hidden"
+        className="relative h-[280px] sm:h-[330px] md:h-[360px] bg-slate-950 text-white overflow-hidden"
       >
         {/* Auto-Scrolling Bright Colorful Building Carousel */}
         <div
@@ -307,7 +335,7 @@ export default function Home() {
         </div>
 
         {/* Light left-weighted readability scrim so colorful buildings stay bright & vivid */}
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/65 via-indigo-950/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/70 via-slate-900/35 to-transparent" />
 
         {/* Left / Right Carousel Arrows */}
         <button
@@ -373,7 +401,7 @@ export default function Home() {
                   sessionStorage.setItem('home_filters', JSON.stringify(updated));
                   fetchProperties(updated, true);
                 }}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-indigo-600/90 hover:bg-indigo-500 px-2.5 py-1 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-teal-700 hover:bg-teal-800 px-2.5 py-1 rounded-lg transition-colors"
               >
                 <span>{currentSlide.quickActionLabel}</span>
                 <ArrowRight className="w-3 h-3" />
@@ -386,15 +414,15 @@ export default function Home() {
                 <p className="font-heading text-base font-extrabold text-white">
                   {properties.length > 0 ? `${properties.length}+` : 'Live'}
                 </p>
-                <p className="text-[10px] font-semibold text-indigo-100">Verified Homes</p>
+                <p className="text-[10px] font-semibold text-slate-200">Verified Homes</p>
               </div>
               <div className="rounded-xl bg-white/15 border border-white/20 px-2.5 py-2 text-center">
-                <p className="font-heading text-base font-extrabold text-emerald-300">100%</p>
-                <p className="text-[10px] font-semibold text-indigo-100">Admin Vetted</p>
+                <p className="font-heading text-base font-extrabold text-teal-300">100%</p>
+                <p className="text-[10px] font-semibold text-slate-200">Admin Vetted</p>
               </div>
               <div className="rounded-xl bg-white/15 border border-white/20 px-2.5 py-2 text-center">
                 <p className="font-heading text-base font-extrabold text-amber-300">Instant</p>
-                <p className="text-[10px] font-semibold text-indigo-100">Site Visits</p>
+                <p className="text-[10px] font-semibold text-slate-200">Site Visits</p>
               </div>
             </div>
 
@@ -441,8 +469,8 @@ export default function Home() {
                     onClick={() => handleQuickTabSelect(tab.id)}
                     className={`whitespace-nowrap px-2.5 sm:px-3.5 py-3 text-xs sm:text-sm transition-colors border-b-2 -mb-px ${
                       isActive
-                        ? 'border-indigo-600 text-indigo-600 font-semibold'
-                        : 'border-transparent text-slate-600 font-medium hover:text-indigo-600'
+                        ? 'border-teal-600 text-teal-700 font-semibold'
+                        : 'border-transparent text-slate-600 font-medium hover:text-teal-700'
                     }`}
                   >
                     {tab.label}
@@ -455,10 +483,10 @@ export default function Home() {
               <span className="w-px h-6 bg-slate-200" />
               <Link
                 to={user ? '/dashboard' : '/register'}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-indigo-600 transition-colors py-2 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-teal-700 transition-colors py-2 whitespace-nowrap"
               >
                 <span>Post Property</span>
-                <span className="px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-extrabold tracking-wide uppercase">
+                <span className="px-1.5 py-0.5 rounded-md bg-teal-700 text-white text-[10px] font-extrabold tracking-wide uppercase">
                   FREE
                 </span>
               </Link>
@@ -469,7 +497,7 @@ export default function Home() {
           <div className="p-2.5 sm:p-3 flex flex-col md:flex-row items-stretch md:items-center gap-2 md:gap-0">
             {/* Left Dropdown: Property Type */}
             <div className="md:w-48 shrink-0 flex items-center gap-2 px-3 py-2 md:border-r md:border-slate-200 bg-slate-50 md:bg-transparent rounded-xl md:rounded-none">
-              <HomeIcon className="w-4 h-4 text-indigo-600 shrink-0" />
+              <HomeIcon className="w-4 h-4 text-teal-700 shrink-0" />
               <select
                 value={filters.propertyType}
                 onChange={(e) => handleFilterChange('propertyType', e.target.value, false)}
@@ -504,14 +532,14 @@ export default function Home() {
                   onClick={() => setBudgetPopoverOpen((prev) => !prev)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap ${
                     extraFilterCount > 0 || budgetPopoverOpen
-                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                      ? 'border-teal-600 bg-teal-50 text-teal-800'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
+                  <IndianRupee className="w-3.5 h-3.5 text-teal-700" />
                   <span>Budget &amp; Seller</span>
                   {extraFilterCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">
+                    <span className="px-1.5 py-0.5 rounded-full bg-teal-700 text-white text-[10px] font-bold">
                       {extraFilterCount}
                     </span>
                   )}
@@ -531,7 +559,7 @@ export default function Home() {
                           value={filters.minPrice}
                           onChange={(e) => handleFilterChange('minPrice', e.target.value, false)}
                           placeholder="Min ₹"
-                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-600"
+                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-teal-600"
                         />
                         <input
                           type="number"
@@ -539,7 +567,7 @@ export default function Home() {
                           value={filters.maxPrice}
                           onChange={(e) => handleFilterChange('maxPrice', e.target.value, false)}
                           placeholder="Max ₹"
-                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-600"
+                          className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-teal-600"
                         />
                       </div>
                     </div>
@@ -576,7 +604,7 @@ export default function Home() {
                           handleReset();
                           setBudgetPopoverOpen(false);
                         }}
-                        className="text-xs font-semibold text-slate-500 hover:text-indigo-600"
+                        className="text-xs font-semibold text-slate-500 hover:text-teal-700"
                       >
                         Reset
                       </button>
@@ -587,7 +615,7 @@ export default function Home() {
                           sessionStorage.setItem('home_filters', JSON.stringify(filters));
                           fetchProperties(filters, true);
                         }}
-                        className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                        className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold"
                       >
                         Apply
                       </button>
@@ -602,7 +630,7 @@ export default function Home() {
                   onClick={handleReset}
                   title="Reset all filters"
                   aria-label="Reset all filters"
-                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-indigo-600 transition-colors shrink-0"
+                  className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-teal-700 transition-colors shrink-0"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -610,7 +638,7 @@ export default function Home() {
 
               <button
                 type="submit"
-                className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-sm hover:shadow transition-all"
+                className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-sm hover:shadow transition-all"
               >
                 <Search className="w-4 h-4" />
                 <span>Search</span>
@@ -625,10 +653,10 @@ export default function Home() {
             </span>
             <Link
               to={user ? '/dashboard' : '/register'}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700"
             >
               <span>Post Property</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-extrabold uppercase">
+              <span className="px-1.5 py-0.5 rounded-md bg-teal-700 text-white text-[10px] font-extrabold uppercase">
                 FREE
               </span>
             </Link>
@@ -636,10 +664,46 @@ export default function Home() {
         </form>
       </div>
 
+      {/* Compact Single-Row Curated Collections Quick-Filter Strip */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="flex items-center gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap shrink-0">
+            Explore Curated Collections:
+          </span>
+          {CURATED_COLLECTIONS.map((col) => {
+            const isColActive =
+              filters.sellerType === col.patch.sellerType &&
+              filters.category === col.patch.category &&
+              filters.propertyType === col.patch.propertyType &&
+              filters.listingType === col.patch.listingType;
+
+            return (
+              <button
+                key={col.id}
+                type="button"
+                onClick={() => {
+                  const updated = { ...INITIAL_FILTERS, sort: filters.sort, ...col.patch };
+                  setFilters(updated);
+                  sessionStorage.setItem('home_filters', JSON.stringify(updated));
+                  fetchProperties(updated, false);
+                }}
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all shrink-0 ${
+                  isColActive
+                    ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-teal-600 hover:text-teal-700 hover:bg-teal-50/50'
+                }`}
+              >
+                {col.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Main Content: Collapsible Filter Sidebar + Property Grid */}
       <main
         ref={listingsRef}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 scroll-mt-20"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 scroll-mt-20"
       >
         {/* Top Marketplace Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -656,7 +720,7 @@ export default function Home() {
             <select
               value={filters.sort}
               onChange={(e) => handleFilterChange('sort', e.target.value, true)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-indigo-600"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-teal-600"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="price_asc">Price: Low to High</option>
@@ -669,7 +733,7 @@ export default function Home() {
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-sm transition-colors"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-teal-700" />
               {sidebarOpen ? 'Hide Filters' : 'Show Filters'}
             </button>
           </div>
@@ -681,13 +745,13 @@ export default function Home() {
             <aside className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-5 lg:sticky lg:top-24">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-heading text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
+                  <SlidersHorizontal className="w-4 h-4 text-teal-700" />
                   Filters
                 </h3>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Reset Filters
@@ -705,7 +769,7 @@ export default function Home() {
                   onChange={(e) => handleFilterChange('search', e.target.value, false)}
                   onKeyDown={(e) => e.key === 'Enter' && fetchProperties(filters, true)}
                   placeholder="Project, title, area..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:outline-none focus:bg-white focus:border-indigo-600"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:outline-none focus:bg-white focus:border-teal-600"
                 />
               </div>
 
@@ -779,7 +843,7 @@ export default function Home() {
                     onChange={(e) => handleFilterChange('minPrice', e.target.value, false)}
                     onKeyDown={(e) => e.key === 'Enter' && fetchProperties(filters, true)}
                     placeholder="Min ₹"
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:outline-none focus:bg-white focus:border-indigo-600"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:outline-none focus:bg-white focus:border-teal-600"
                   />
                   <input
                     type="number"
@@ -788,7 +852,7 @@ export default function Home() {
                     onChange={(e) => handleFilterChange('maxPrice', e.target.value, false)}
                     onKeyDown={(e) => e.key === 'Enter' && fetchProperties(filters, true)}
                     placeholder="Max ₹"
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:outline-none focus:bg-white focus:border-indigo-600"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium focus:outline-none focus:bg-white focus:border-teal-600"
                   />
                 </div>
               </div>
@@ -822,7 +886,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => fetchProperties(filters, true)}
-                className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+                className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm transition-colors"
               >
                 Apply Filters
               </button>
@@ -857,7 +921,7 @@ export default function Home() {
               </div>
             ) : properties.length === 0 ? (
               <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-12 text-center space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
                   <Building2 className="w-8 h-8" />
                 </div>
                 <div>
@@ -872,7 +936,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Reset All Filters
@@ -892,6 +956,41 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      {/* Dark-Slate Seller & Partner CTA Strip Above Footer */}
+      <section className="bg-slate-900 border-t border-slate-800 text-white mt-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              <Sparkles className="w-3.5 h-3.5" />
+              Partner With PropVista
+            </span>
+            <h3 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight">
+              Are You a Homeowner, Agency, Channel Partner, or Builder?
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              List verified residential or commercial properties, manage team sub-agents, or
+              co-sell builder projects using your official Channel Partner referral link.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to={user ? '/dashboard' : '/register'}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold shadow-md transition-colors"
+            >
+              <span>{user ? 'Open Workspace Dashboard' : 'List or Co-Sell Property'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/services"
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs sm:text-sm font-semibold transition-colors"
+            >
+              Explore Partner Programs
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

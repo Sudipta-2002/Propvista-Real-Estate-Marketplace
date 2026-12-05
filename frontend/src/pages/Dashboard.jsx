@@ -13,8 +13,7 @@ import {
   ImagePlus,
   LayoutDashboard,
   MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
+  MoreVertical,
   Plus,
   Send,
   ShieldCheck,
@@ -52,7 +51,7 @@ export default function Dashboard() {
   const initialTab = searchParams.get('tab') || 'overview';
   const [activeTab, setActiveTab] = useState(initialTab);
   const [visitFilter, setVisitFilter] = useState('All');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [leadViewMode, setLeadViewMode] = useState('kanban'); // 'kanban' | 'table'
 
   const [stats, setStats] = useState({});
@@ -102,6 +101,7 @@ export default function Dashboard() {
 
   const switchTab = (tabId, nextVisitFilter = null) => {
     setActiveTab(tabId);
+    setMobileNavOpen(false);
     if (nextVisitFilter) setVisitFilter(nextVisitFilter);
     else if (tabId === 'visits') setVisitFilter('All');
     setSearchParams(tabId === 'overview' ? {} : { tab: tabId });
@@ -521,11 +521,11 @@ export default function Dashboard() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Fixed Left SaaS Sidebar Panel */}
+        {/* Fixed Left SaaS Sidebar Panel (3-Dot Menu Drawer on Mobile) */}
         <aside className="w-full lg:w-64 shrink-0 lg:sticky lg:top-24">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4">
-            {/* User Summary */}
-            <div className="pb-3 border-b border-slate-100">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+            {/* User Summary + Mobile 3-Dot Menu Toggle */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <Link
                 to="/profile"
                 className="flex items-center gap-2.5 min-w-0 group"
@@ -555,9 +555,33 @@ export default function Dashboard() {
                   </span>
                 </div>
               </Link>
+
+              {/* Mobile Current Tab Pill + 3-Dot Button */}
+              <div className="flex lg:hidden items-center gap-2 shrink-0">
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                  {navItems.find((i) => i.id === activeTab)?.label || 'Menu'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(!mobileNavOpen)}
+                  className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition-colors"
+                  aria-label="Toggle dashboard menu"
+                >
+                  {mobileNavOpen ? (
+                    <X className="w-4 h-4" />
+                  ) : (
+                    <MoreVertical className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
-            <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            {/* Navigation Options (Vertical Dropdown on Mobile 3-Dot, Always Open on Desktop) */}
+            <nav
+              className={`${
+                mobileNavOpen ? 'flex' : 'hidden'
+              } lg:flex flex-col gap-1.5`}
+            >
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -567,7 +591,7 @@ export default function Dashboard() {
                     type="button"
                     onClick={() => switchTab(item.id)}
                     title={item.label}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm whitespace-nowrap lg:w-full transition-all ${
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm w-full transition-all ${
                       active
                         ? 'bg-indigo-50 text-indigo-700 font-semibold ring-1 ring-indigo-200/80'
                         : 'text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900'
@@ -582,8 +606,9 @@ export default function Dashboard() {
               {isAdmin && (
                 <Link
                   to="/admin"
+                  onClick={() => setMobileNavOpen(false)}
                   title="Open Admin Panel"
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition-colors whitespace-nowrap lg:w-full"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition-colors w-full"
                 >
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>Admin Approvals</span>

@@ -17,7 +17,7 @@ import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import AdminPanel from './pages/AdminPanel';
 
-const HIDE_FOOTER_PATHS = ['/login', '/register', '/forgot-password', '/dashboard'];
+const HIDE_FOOTER_PATHS = ['/login', '/register', '/forgot-password', '/dashboard', '/profile'];
 
 function AppShell() {
   const { pathname } = useLocation();

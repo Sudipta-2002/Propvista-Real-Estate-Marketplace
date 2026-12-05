@@ -70,26 +70,41 @@ const CURATED_COLLECTIONS = [
   {
     id: 'owner-direct',
     label: 'Owner Direct',
+    tagline: 'Verified Owners',
+    image:
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80',
     patch: { sellerType: 'Individual Owner', category: 'All', propertyType: 'All', listingType: 'All' },
   },
   {
     id: 'builder-projects',
     label: 'Builder Projects',
+    tagline: 'Flagship Towers',
+    image:
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80',
     patch: { sellerType: 'Builder', category: 'All', propertyType: 'All', listingType: 'All' },
   },
   {
     id: 'ready-flats',
     label: 'Ready Flats',
+    tagline: 'Move-In Homes',
+    image:
+      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=600&q=80',
     patch: { category: 'Residential', propertyType: 'Flat', sellerType: 'All', listingType: 'All' },
   },
   {
     id: 'commercial-spaces',
     label: 'Commercial Spaces',
+    tagline: 'Offices & Retail',
+    image:
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
     patch: { category: 'Commercial', propertyType: 'All', sellerType: 'All', listingType: 'All' },
   },
   {
     id: 'investment-plots',
     label: 'Investment Plots',
+    tagline: 'Clear-Title Land',
+    image:
+      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80',
     patch: { category: 'Plot', propertyType: 'All', sellerType: 'All', listingType: 'All' },
   },
 ];
@@ -664,12 +679,24 @@ export default function Home() {
         </form>
       </div>
 
-      {/* Compact Single-Row Curated Collections Quick-Filter Strip */}
+      {/* Compact Curated Collections Photo Cards */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="flex items-center gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap shrink-0">
-            Explore Curated Collections:
+        <div className="flex items-center justify-between mb-2.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Explore Curated Collections
           </span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800 transition-colors"
+            >
+              Show All
+            </button>
+          )}
+        </div>
+
+        <div className="flex sm:grid sm:grid-cols-3 lg:grid-cols-5 gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-1">
           {CURATED_COLLECTIONS.map((col) => {
             const isColActive =
               filters.sellerType === col.patch.sellerType &&
@@ -687,13 +714,39 @@ export default function Home() {
                   sessionStorage.setItem('home_filters', JSON.stringify(updated));
                   fetchProperties(updated, false);
                 }}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all shrink-0 ${
+                className={`group relative h-20 sm:h-24 min-w-[165px] sm:min-w-0 rounded-xl overflow-hidden text-left border transition-all shrink-0 ${
                   isColActive
-                    ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-teal-600 hover:text-teal-700 hover:bg-teal-50/50'
+                    ? 'border-teal-600 ring-2 ring-teal-600/80 shadow-md'
+                    : 'border-slate-200 hover:border-teal-500 shadow-sm hover:shadow-md'
                 }`}
               >
-                {col.label}
+                <img
+                  src={col.image}
+                  alt={col.label}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover brightness-105 group-hover:scale-105 transition-transform duration-300"
+                />
+                <div
+                  className={`absolute inset-0 transition-colors ${
+                    isColActive
+                      ? 'bg-gradient-to-t from-teal-950/90 via-teal-950/55 to-slate-900/20'
+                      : 'bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-slate-900/15 group-hover:from-slate-950/80'
+                  }`}
+                />
+                <div className="relative z-10 h-full p-3 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 drop-shadow-sm">
+                      {col.tagline}
+                    </span>
+                    {isColActive && (
+                      <span className="w-2 h-2 rounded-full bg-teal-400 ring-2 ring-white/80 shrink-0" />
+                    )}
+                  </div>
+                  <span className="font-heading text-xs sm:text-sm font-extrabold text-white leading-tight drop-shadow">
+                    {col.label}
+                  </span>
+                </div>
               </button>
             );
           })}

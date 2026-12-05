@@ -119,10 +119,10 @@ export default function Profile() {
       {/* Vibrant Profile Header Card */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="h-28 hero-gradient relative" />
-        <div className="px-6 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12">
-            <div className="flex items-end gap-4">
-              <div className="relative">
+        <div className="px-5 sm:px-6 pb-6 pt-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-end gap-4 min-w-0">
+              <div className="relative shrink-0 -mt-14 sm:-mt-16">
                 {photoPreview ? (
                   <img
                     src={photoPreview}
@@ -149,37 +149,37 @@ export default function Profile() {
                 </label>
               </div>
 
-              <div className="pt-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <div className="min-w-0 pt-0.5">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 break-words leading-tight">
                   {user?.name}
                 </h1>
-                <p className="text-xs font-semibold text-slate-500">
+                <p className="text-xs font-semibold text-slate-500 mt-0.5 break-words">
                   {form.designation || getUserRoleLabel(user)}
                   {form.companyName ? ` • ${form.companyName}` : ''}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
               <span
-                className={`px-3 py-1 rounded-full text-xs font-bold border ${getRoleBadgeClass(
+                className={`whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold border ${getRoleBadgeClass(
                   getUserRoleLabel(user)
                 )}`}
               >
                 {getUserRoleLabel(user)}
               </span>
               {user?.agencyCode && (
-                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                   Agency Code: {user.agencyCode}
                 </span>
               )}
               {user?.agentId && (
-                <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                <span className="whitespace-nowrap px-3 py-1 rounded-full text-xs font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
                   Agent ID: {user.agentId}
                 </span>
               )}
               <span
-                className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
+                className={`whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadgeClass(
                   user?.approvalStatus
                 )}`}
               >

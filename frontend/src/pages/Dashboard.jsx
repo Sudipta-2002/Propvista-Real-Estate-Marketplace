@@ -737,7 +737,7 @@ export default function Dashboard() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate group-hover:text-indigo-700">
+                  <p className="text-xs font-bold text-slate-900 break-words leading-snug group-hover:text-indigo-700">
                     {user?.name}
                   </p>
                   <span
@@ -748,11 +748,10 @@ export default function Dashboard() {
                     {isSubAgent ? 'Sub-Agent' : user?.role}
                   </span>
                   {isSubAgent && (user?.agentId || user?.agencyCode) && (
-                    <span className="block text-[10px] font-mono font-semibold text-indigo-600 mt-0.5 truncate">
-                      {user?.agentId ? `ID: ${user.agentId}` : ''}
-                      {user?.agentId && user?.agencyCode ? ' • ' : ''}
-                      {user?.agencyCode ? `Code: ${user.agencyCode}` : ''}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-mono font-semibold text-indigo-600 mt-1">
+                      {user?.agentId && <span>ID: {user.agentId}</span>}
+                      {user?.agencyCode && <span>Code: {user.agencyCode}</span>}
+                    </div>
                   )}
                 </div>
               </Link>

@@ -23,6 +23,7 @@ import { getRoleBadgeClass, getStatusBadgeClass, getUserRoleLabel } from '../uti
 
 export default function Profile() {
   const { user, refreshUser, updateUserSession } = useAuth();
+  const isBuyer = user?.role === 'Buyer';
 
   const [form, setForm] = useState({
     name: '',
@@ -83,8 +84,11 @@ export default function Profile() {
     setSaving(true);
     try {
       const formData = new FormData();
-      Object.entries(form).forEach(([key, val]) => {
-        formData.append(key, val);
+      const fieldsToSend = isBuyer
+        ? ['name', 'city', 'languages', 'bio']
+        : Object.keys(form);
+      fieldsToSend.forEach((key) => {
+        formData.append(key, form[key] ?? '');
       });
       if (photoFile) {
         formData.append('profilePicture', photoFile);
@@ -154,8 +158,8 @@ export default function Profile() {
                   {user?.name}
                 </h1>
                 <p className="text-xs font-semibold text-slate-500 mt-0.5 break-words">
-                  {form.designation || getUserRoleLabel(user)}
-                  {form.companyName ? ` • ${form.companyName}` : ''}
+                  {isBuyer ? 'Buyer' : form.designation || getUserRoleLabel(user)}
+                  {!isBuyer && form.companyName ? ` • ${form.companyName}` : ''}
                 </p>
               </div>
             </div>
@@ -198,11 +202,12 @@ export default function Profile() {
       >
         <div>
           <h2 className="text-lg font-extrabold text-slate-900">
-            Account & Professional Profile Details
+            {isBuyer ? 'Personal Profile Details' : 'Account & Professional Profile Details'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Update your name, Cloudinary profile picture, and professional credentials. Registered
-            email and phone number are locked for account security.
+            {isBuyer
+              ? 'Update your name, profile photo, city, languages, and bio. Registered email and phone number are locked for account security.'
+              : 'Update your name, Cloudinary profile picture, and professional credentials. Registered email and phone number are locked for account security.'}
           </p>
         </div>
 
@@ -263,47 +268,51 @@ export default function Profile() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              <Briefcase className="w-3.5 h-3.5 inline mr-1 text-indigo-500" />
-              Designation / Professional Title
-            </label>
-            <input
-              type="text"
-              value={form.designation}
-              onChange={(e) => setForm({ ...form, designation: e.target.value })}
-              placeholder="e.g. Senior Property Advisor / Home Buyer"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
+          {!isBuyer && (
+            <>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <Briefcase className="w-3.5 h-3.5 inline mr-1 text-indigo-500" />
+                  Designation / Professional Title
+                </label>
+                <input
+                  type="text"
+                  value={form.designation}
+                  onChange={(e) => setForm({ ...form, designation: e.target.value })}
+                  placeholder="e.g. Senior Property Advisor"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                />
+              </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              <Building2 className="w-3.5 h-3.5 inline mr-1 text-sky-500" />
-              Company / Agency / Organization
-            </label>
-            <input
-              type="text"
-              value={form.companyName}
-              onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-              placeholder="e.g. Skyline Realty Group"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <Building2 className="w-3.5 h-3.5 inline mr-1 text-sky-500" />
+                  Company / Agency / Organization
+                </label>
+                <input
+                  type="text"
+                  value={form.companyName}
+                  onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                  placeholder="e.g. Skyline Realty Group"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                />
+              </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              <Award className="w-3.5 h-3.5 inline mr-1 text-amber-500" />
-              RERA / License ID (Optional)
-            </label>
-            <input
-              type="text"
-              value={form.reraNumber}
-              onChange={(e) => setForm({ ...form, reraNumber: e.target.value })}
-              placeholder="e.g. WBRERA/A/KOL/2025/00123"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <Award className="w-3.5 h-3.5 inline mr-1 text-amber-500" />
+                  RERA / License ID (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.reraNumber}
+                  onChange={(e) => setForm({ ...form, reraNumber: e.target.value })}
+                  placeholder="e.g. WBRERA/A/KOL/2025/00123"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                />
+              </div>
+            </>
+          )}
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -319,21 +328,23 @@ export default function Profile() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Years of Experience
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="60"
-              value={form.experienceYears}
-              onChange={(e) => setForm({ ...form, experienceYears: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
+          {!isBuyer && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Years of Experience
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="60"
+                value={form.experienceYears}
+                onChange={(e) => setForm({ ...form, experienceYears: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+              />
+            </div>
+          )}
 
-          <div>
+          <div className={isBuyer ? 'sm:col-span-2' : ''}>
             <label className="block text-xs font-bold text-slate-700 mb-1">
               <Languages className="w-3.5 h-3.5 inline mr-1 text-emerald-500" />
               Languages Spoken (comma separated)
@@ -347,37 +358,41 @@ export default function Profile() {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              <Globe className="w-3.5 h-3.5 inline mr-1 text-indigo-500" />
-              Website / LinkedIn URL
-            </label>
-            <input
-              type="text"
-              value={form.website}
-              onChange={(e) => setForm({ ...form, website: e.target.value })}
-              placeholder="https://yourportfolio.com"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
+          {!isBuyer && (
+            <>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <Globe className="w-3.5 h-3.5 inline mr-1 text-indigo-500" />
+                  Website / LinkedIn URL
+                </label>
+                <input
+                  type="text"
+                  value={form.website}
+                  onChange={(e) => setForm({ ...form, website: e.target.value })}
+                  placeholder="https://yourportfolio.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                />
+              </div>
 
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Office / Correspondence Address
-            </label>
-            <input
-              type="text"
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              placeholder="Street, Area, PIN"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
-            />
-          </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Office / Correspondence Address
+                </label>
+                <input
+                  type="text"
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder="Street, Area, PIN"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-indigo-500 focus:bg-white"
+                />
+              </div>
+            </>
+          )}
 
           <div className="sm:col-span-2">
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold text-slate-700">
-                Professional Bio / About
+                {isBuyer ? 'Bio / About Me' : 'Professional Bio / About'}
               </label>
               <span className="text-[11px] text-slate-400">{form.bio.length}/500</span>
             </div>
@@ -386,7 +401,11 @@ export default function Profile() {
               maxLength={500}
               value={form.bio}
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
-              placeholder="Tell buyers or sellers about your expertise, property focus, or requirements..."
+              placeholder={
+                isBuyer
+                  ? 'Write a short bio about yourself or the kind of property you are looking for...'
+                  : 'Tell buyers or sellers about your expertise, property focus, or requirements...'
+              }
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white"
             />
           </div>

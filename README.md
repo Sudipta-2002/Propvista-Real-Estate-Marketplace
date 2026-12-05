@@ -97,7 +97,7 @@ All seeded accounts share the common password: **`Password@123`**
 
 | Role | Email | Phone (10-digit) | Password | Status / Notes |
 | --- | --- | --- | --- | --- |
-| **Super Admin** | `superadmin@marketplace.com` | `9830010001` | `Password@123` | Auto-approved |
+| **Super Admin** | ``superadmin@marketplace.com` | `9830010001` | `Password@123` | Auto-approved |
 | **Admin** | `admin@marketplace.com` | `9830010002` | `Password@123` | Auto-approved |
 | **Individual Owner** | `owner@marketplace.com` | `9830010003` | `Password@123` | Approved seller |
 | **Individual Agent** | `agent@marketplace.com` | `9830010004` | `Password@123` | Approved independent agent |

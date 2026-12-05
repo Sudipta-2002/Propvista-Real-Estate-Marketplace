@@ -213,7 +213,7 @@ export default function Dashboard() {
   const handleCreateProperty = async (e) => {
     e.preventDefault();
     if (selectedFiles.length === 0) {
-      toast.error('Please upload at least one property photo (stored via Cloudinary)');
+      toast.error('Please upload at least one property photo');
       return;
     }
 
@@ -794,7 +794,7 @@ export default function Dashboard() {
                     {isSubAgent ? 'Assigned Properties' : 'My Property Listings'}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Images upload directly to Cloudinary; new listings require Admin approval.
+                    New property listings require Admin approval before going live.
                   </p>
                 </div>
 
@@ -1068,7 +1068,7 @@ export default function Dashboard() {
                     <div className="sm:col-span-2">
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="block text-xs font-semibold text-slate-700">
-                          Property Photos * (Uploaded securely to Cloudinary)
+                          Property Photos *
                         </label>
                         <span className="text-[11px] font-bold text-indigo-600">
                           {selectedFiles.length} / 6 selected
@@ -1125,7 +1125,7 @@ export default function Dashboard() {
                       disabled={creatingProperty}
                       className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm disabled:opacity-60"
                     >
-                      {creatingProperty ? 'Uploading to Cloudinary...' : 'Submit Property'}
+                      {creatingProperty ? 'Uploading...' : 'Submit Property'}
                     </button>
                   </div>
                 </form>

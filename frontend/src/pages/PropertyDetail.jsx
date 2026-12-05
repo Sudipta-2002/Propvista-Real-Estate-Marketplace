@@ -45,7 +45,8 @@ export default function PropertyDetail() {
   });
   const [loading, setLoading] = useState(true);
 
-  // Lightbox Modal state
+  // Active Carousel Slide & Lightbox Modal state
+  const [activeSlide, setActiveSlide] = useState(0);
   const [modalImageIdx, setModalImageIdx] = useState(null);
 
   // Right Sticky Action Card Tab ('visit' | 'inquiry')
@@ -200,7 +201,7 @@ export default function PropertyDetail() {
     ? property.images
     : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
 
-  const extraThumbnails = images.slice(1, 5);
+  const safeSlide = activeSlide < images.length ? activeSlide : 0;
   const contactPerson = property.assignedAgentId || property.sellerId;
 
   // Compute rating breakdown (5 down to 1)
@@ -240,138 +241,94 @@ export default function PropertyDetail() {
         </div>
       </div>
 
-      {/* Dynamic Image Gallery (Shows exact uploaded photos with zero duplication) */}
-      <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm bg-white p-2">
-        {images.length === 1 ? (
-          <button
-            type="button"
-            onClick={() => setModalImageIdx(0)}
-            className="w-full relative h-72 sm:h-96 md:h-[440px] rounded-2xl overflow-hidden group text-left bg-slate-100"
+      {/* Single-Image Side-Scrolling Carousel */}
+      <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm bg-slate-900">
+        <div className="relative h-72 sm:h-96 md:h-[460px] w-full overflow-hidden">
+          <div
+            className="flex h-full w-full transition-transform duration-500 ease-out"
+            style={{ transform: `translateX(-${safeSlide * 100}%)` }}
           >
-            <img
-              src={images[0]}
-              alt={property.title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
-            <div className="absolute top-4 left-4 flex gap-2">
-              <span
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
-                  property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
-                }`}
-              >
-                For {property.listingType}
-              </span>
-              <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
-                {property.category} • {property.propertyType}
-              </span>
-            </div>
-          </button>
-        ) : images.length === 2 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {images.map((imgUrl, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setModalImageIdx(idx)}
-                className="relative h-72 sm:h-80 md:h-[400px] rounded-2xl overflow-hidden group text-left bg-slate-100"
+                className="w-full h-full shrink-0 grow-0 basis-full relative group cursor-zoom-in"
+                aria-label={`View photo ${idx + 1} full screen`}
               >
                 <img
                   src={imgUrl}
-                  alt={`${property.title} ${idx + 1}`}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  alt={`${property.title} photo ${idx + 1}`}
+                  className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent" />
-                {idx === 0 && (
-                  <div className="absolute top-4 left-4 flex gap-2">
-                    <span
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
-                        property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
-                      }`}
-                    >
-                      For {property.listingType}
-                    </span>
-                    <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
-                      {property.category} • {property.propertyType}
-                    </span>
-                  </div>
-                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent pointer-events-none" />
               </button>
             ))}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-            {/* Large Main Photo */}
-            <button
-              type="button"
-              onClick={() => setModalImageIdx(0)}
-              className="md:col-span-2 relative h-72 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden group text-left bg-slate-100"
-            >
-              <img
-                src={images[0]}
-                alt={property.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
-              <div className="absolute top-4 left-4 flex gap-2">
-                <span
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
-                    property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
-                  }`}
-                >
-                  For {property.listingType}
-                </span>
-                <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
-                  {property.category} • {property.propertyType}
-                </span>
-              </div>
-            </button>
 
-            {/* Exact Remaining Thumbnails (2, 3, or 4 without repetition) */}
-            <div
-              className={`md:col-span-2 grid gap-2 ${
-                extraThumbnails.length <= 2 ? 'grid-cols-1' : 'grid-cols-2'
+          {/* Top-Left Listing Badges */}
+          <div className="absolute top-4 left-4 flex flex-wrap gap-2 pointer-events-none">
+            <span
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow ${
+                property.listingType === 'Sale' ? 'bg-[#1E1B4B]' : 'bg-emerald-600'
               }`}
             >
-              {extraThumbnails.map((thumb, idx) => {
-                const targetIdx = idx + 1;
-                const isFirstOfThree = extraThumbnails.length === 3 && idx === 0;
-                const isLastWithMore = idx === extraThumbnails.length - 1 && images.length > 5;
-                return (
-                  <button
-                    key={targetIdx}
-                    type="button"
-                    onClick={() => setModalImageIdx(targetIdx)}
-                    className={`relative rounded-2xl overflow-hidden group bg-slate-100 ${
-                      isFirstOfThree ? 'col-span-2 h-44 md:h-[206px]' : 'h-40 md:h-[206px]'
-                    }`}
-                  >
-                    <img
-                      src={thumb}
-                      alt={`${property.title} ${targetIdx + 1}`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/15 transition-colors" />
-                    {isLastWithMore && (
-                      <div className="absolute inset-0 bg-slate-950/55 flex items-center justify-center text-white font-bold text-sm">
-                        +{images.length - 5} more photos
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+              For {property.listingType}
+            </span>
+            <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/95 text-slate-900 shadow">
+              {property.category} • {property.propertyType}
+            </span>
           </div>
-        )}
 
-        <button
-          type="button"
-          onClick={() => setModalImageIdx(0)}
-          className="absolute bottom-5 right-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-lg border border-slate-200 transition-all"
-        >
-          <Images className="w-4 h-4 text-indigo-600" />
-          View Photos ({images.length})
-        </button>
+          {/* Left / Right Side-Scroll Arrows (when >1 image) */}
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveSlide((safeSlide - 1 + images.length) % images.length)}
+                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-all"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSlide((safeSlide + 1) % images.length)}
+                className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-all"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+
+          {/* Bottom Dots & Counter */}
+          {images.length > 1 && (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-950/55 backdrop-blur-sm px-3 py-1.5 rounded-full">
+              {images.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveSlide(idx)}
+                  className={`h-2 rounded-full transition-all ${
+                    safeSlide === idx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                  }`}
+                  aria-label={`Go to photo ${idx + 1}`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Bottom-Right Fullscreen Trigger + Slide Count */}
+          <button
+            type="button"
+            onClick={() => setModalImageIdx(safeSlide)}
+            className="absolute bottom-4 right-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-lg border border-slate-200 transition-all"
+          >
+            <Images className="w-4 h-4 text-indigo-600" />
+            {safeSlide + 1} / {images.length} Full Screen
+          </button>
+        </div>
       </div>
 
       {/* Main Details + Sticky Right Card */}
@@ -900,46 +857,50 @@ export default function PropertyDetail() {
         </div>
       </div>
 
-      {/* Lightbox Gallery Modal */}
+      {/* Full-Screen Lightbox Gallery Modal (!mt-0 avoids space-y-8 top gap) */}
       {modalImageIdx !== null && (
-        <div className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-[60] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
           <button
             type="button"
             onClick={() => setModalImageIdx(null)}
-            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
             aria-label="Close Gallery"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setModalImageIdx((modalImageIdx - 1 + images.length) % images.length)}
-            className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center mr-3 shrink-0"
-            aria-label="Previous Image"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
+          {images.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setModalImageIdx((modalImageIdx - 1 + images.length) % images.length)}
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center mr-2 sm:mr-4 shrink-0"
+              aria-label="Previous Image"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+          )}
 
-          <div className="max-w-4xl w-full text-center space-y-3">
+          <div className="max-w-5xl w-full flex flex-col items-center justify-center gap-3">
             <img
               src={images[modalImageIdx]}
               alt={`${property.title} preview`}
-              className="w-full max-h-[75vh] object-contain rounded-2xl mx-auto"
+              className="max-w-full max-h-[85vh] object-contain rounded-xl mx-auto"
             />
             <p className="text-xs font-semibold text-slate-300">
               Photo {modalImageIdx + 1} of {images.length}
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setModalImageIdx((modalImageIdx + 1) % images.length)}
-            className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center ml-3 shrink-0"
-            aria-label="Next Image"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
+          {images.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setModalImageIdx((modalImageIdx + 1) % images.length)}
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center ml-2 sm:ml-4 shrink-0"
+              aria-label="Next Image"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -66,27 +66,32 @@ export default function Login() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-indigo-50 via-sky-50/50 to-emerald-50 py-12 px-4 sm:px-6 flex items-center justify-center">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200/90 shadow-2xl shadow-indigo-500/10 p-7 sm:p-9">
-        {/* Website Logo & Name */}
-        <div className="flex flex-col items-center text-center mb-7">
-          <div className="w-12 h-12 rounded-2xl hero-gradient flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
-            <Building2 className="w-6 h-6" />
+      <div className="max-w-md w-full p-[2.5px] rounded-3xl bg-gradient-to-br from-indigo-500 via-sky-500 to-emerald-500 shadow-2xl shadow-indigo-500/15">
+        <div className="bg-white rounded-[22px] p-7 sm:p-9">
+          {/* Website Logo & Name */}
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl hero-gradient flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <span className="text-2xl font-extrabold bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 bg-clip-text text-transparent">
+              PropVista
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Real Estate Marketplace
+            </span>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-4">
+              Welcome Back
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Sign in to access your PropVista account and dashboard.
+            </p>
           </div>
-          <span className="text-2xl font-extrabold bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 bg-clip-text text-transparent">
-            PropVista
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-            Real Estate Marketplace
-          </span>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-4">
-            Welcome Back
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Sign in to access your PropVista account and dashboard.
-          </p>
-        </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-4 p-5 rounded-2xl border border-indigo-100 bg-slate-50/50"
+          >
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">
               Email or Phone <span className="text-rose-500">*</span>
@@ -167,13 +172,14 @@ export default function Login() {
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-sm text-slate-600">
-            Don&apos;t have an account yet?{' '}
-            <Link to="/register" className="font-bold text-indigo-600 hover:text-indigo-700">
-              Create Account
-            </Link>
-          </p>
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+            <p className="text-sm text-slate-600">
+              Don&apos;t have an account yet?{' '}
+              <Link to="/register" className="font-bold text-indigo-600 hover:text-indigo-700">
+                Create Account
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, UserPlus } from 'lucide-react';
+import { AlertCircle, Building2, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { SELLER_ROLES } from '../utils/formatters';
@@ -90,22 +90,33 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-sky-50 via-white to-indigo-50 py-10 px-4 sm:px-6">
-      <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl shadow-indigo-500/5 p-6 sm:p-8">
-        <div className="mb-6">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-3">
-            <UserPlus className="w-3.5 h-3.5" />
-            Join PropVista Marketplace
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Create Your Account
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            All fields are mandatory. Select your marketplace role to get started.
-          </p>
-        </div>
+    <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-sky-50 via-indigo-50/40 to-emerald-50 py-10 px-4 sm:px-6 flex items-center justify-center">
+      <div className="max-w-xl w-full p-[2.5px] rounded-3xl bg-gradient-to-br from-indigo-500 via-sky-500 to-emerald-500 shadow-2xl shadow-indigo-500/15">
+        <div className="bg-white rounded-[22px] p-6 sm:p-8">
+          {/* Website Logo & Name */}
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl hero-gradient flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-3">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <span className="text-2xl font-extrabold bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 bg-clip-text text-transparent">
+              PropVista
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Real Estate Marketplace
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-4">
+              Create Your Account
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              All fields are mandatory. Select your marketplace role to get started.
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-4 p-5 rounded-2xl border border-indigo-100 bg-slate-50/50"
+          >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -246,12 +257,13 @@ export default function Register() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already registered?{' '}
-          <Link to="/login" className="font-bold text-indigo-600 hover:text-indigo-700">
-            Sign in here
-          </Link>
-        </p>
+          <p className="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+            Already registered?{' '}
+            <Link to="/login" className="font-bold text-indigo-600 hover:text-indigo-700">
+              Sign in here
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -8,17 +8,19 @@ const toIdString = (val) => {
   return String(val);
 };
 
+const extractUserIds = (ids = []) => {
+  const unique = new Set();
+  ids.forEach((item) => {
+    const idStr = toIdString(item);
+    if (idStr) unique.add(idStr);
+  });
+  return Array.from(unique);
+};
+
 /**
  * Convert raw IDs / populated docs into unique `'user:<id>'` audience tags.
  */
-const buildUserAudiences = (ids = []) => {
-  const tags = new Set();
-  ids.forEach((item) => {
-    const idStr = toIdString(item);
-    if (idStr) tags.add(`user:${idStr}`);
-  });
-  return Array.from(tags);
-};
+const buildUserAudiences = (ids = []) => extractUserIds(ids).map((id) => `user:${id}`);
 
 /**
  * Register an SSE client stream with periodic heartbeat and clean disconnect cleanup.
@@ -101,4 +103,5 @@ module.exports = {
   addSseClient,
   emitRealtimeEvent,
   buildUserAudiences,
+  extractUserIds,
 };

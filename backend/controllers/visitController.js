@@ -3,7 +3,7 @@ const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
 const { User } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
-const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
+const { emitRealtimeEvent, buildUserAudiences, extractUserIds } = require('../utils/realtimeHub');
 
 const populateVisitQuery = (query) =>
   query
@@ -112,16 +112,23 @@ const createVisit = async (req, res, next) => {
 
     const populated = await populateVisitQuery(SiteVisit.findById(visit._id));
 
+    const targetUserIds = extractUserIds([
+      property.sellerId,
+      property.agencyId,
+      visit.assignedAgentId,
+      visit.channelPartnerId,
+    ]);
+
     emitRealtimeEvent({
       type: 'visit:updated',
       payload: {
         action: 'created',
         visitId: visit._id,
         propertyId,
+        targetUserIds,
         actorId: req.user._id,
       },
       audiences: [
-        'public',
         'admins',
         ...buildUserAudiences([
           req.user._id,
@@ -131,6 +138,15 @@ const createVisit = async (req, res, next) => {
           visit.channelPartnerId,
         ]),
       ],
+    });
+
+    emitRealtimeEvent({
+      type: 'visit:slots_updated',
+      payload: {
+        propertyId,
+        actorId: req.user._id,
+      },
+      audiences: ['public'],
     });
 
     res.status(201).json({
@@ -302,6 +318,16 @@ const updateVisitStatus = async (req, res, next) => {
 
     const updated = await populateVisitQuery(SiteVisit.findById(visit._id));
 
+    const targetUserIds =
+      req.user.role === 'Buyer'
+        ? extractUserIds([
+            visit.sellerId,
+            visit.propertyId?.agencyId,
+            visit.assignedAgentId,
+            visit.channelPartnerId,
+          ])
+        : extractUserIds([visit.buyerId]);
+
     emitRealtimeEvent({
       type: 'visit:updated',
       payload: {
@@ -309,10 +335,10 @@ const updateVisitStatus = async (req, res, next) => {
         visitId: visit._id,
         propertyId: visit.propertyId?._id || visit.propertyId,
         status,
+        targetUserIds,
         actorId: req.user._id,
       },
       audiences: [
-        'public',
         'admins',
         ...buildUserAudiences([
           visit.buyerId,
@@ -322,6 +348,15 @@ const updateVisitStatus = async (req, res, next) => {
           visit.channelPartnerId,
         ]),
       ],
+    });
+
+    emitRealtimeEvent({
+      type: 'visit:slots_updated',
+      payload: {
+        propertyId: visit.propertyId?._id || visit.propertyId,
+        actorId: req.user._id,
+      },
+      audiences: ['public'],
     });
 
     res.json({

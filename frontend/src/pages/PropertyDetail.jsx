@@ -306,7 +306,11 @@ export default function PropertyDetail() {
       setProperty(null);
       return;
     }
-    if (type === 'visit:updated' && sameProperty && user?.role === 'Buyer') {
+    if (
+      (type === 'visit:updated' || type === 'visit:slots_updated') &&
+      sameProperty &&
+      user?.role === 'Buyer'
+    ) {
       fetchBookedSlots(visitForm.visitDate);
     }
     if (

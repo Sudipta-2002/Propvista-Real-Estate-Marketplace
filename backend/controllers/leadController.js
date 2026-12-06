@@ -2,7 +2,7 @@ const { Lead, LEAD_STATUSES } = require('../models/Lead');
 const { Property } = require('../models/Property');
 const { User, SELLER_ROLES } = require('../models/User');
 const { canManageSellerResource } = require('../middleware/roleMiddleware');
-const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
+const { emitRealtimeEvent, buildUserAudiences, extractUserIds } = require('../utils/realtimeHub');
 
 const populateLeadQuery = (query) =>
   query
@@ -79,12 +79,20 @@ const createLead = async (req, res, next) => {
 
     const populated = await populateLeadQuery(Lead.findById(lead._id));
 
+    const targetUserIds = extractUserIds([
+      property.sellerId,
+      property.agencyId,
+      lead.assignedAgentId,
+      lead.channelPartnerId,
+    ]);
+
     emitRealtimeEvent({
       type: 'lead:updated',
       payload: {
         action: 'created',
         leadId: lead._id,
         propertyId,
+        targetUserIds,
         actorId: req.user._id,
       },
       audiences: [
@@ -230,6 +238,8 @@ const updateLeadStatus = async (req, res, next) => {
 
     const updated = await populateLeadQuery(Lead.findById(lead._id));
 
+    const targetUserIds = extractUserIds([lead.buyerId]);
+
     emitRealtimeEvent({
       type: 'lead:updated',
       payload: {
@@ -237,6 +247,7 @@ const updateLeadStatus = async (req, res, next) => {
         leadId: lead._id,
         propertyId: lead.propertyId?._id || lead.propertyId,
         status,
+        targetUserIds,
         actorId: req.user._id,
       },
       audiences: [
@@ -320,12 +331,23 @@ const addLeadReply = async (req, res, next) => {
 
     const updated = await populateLeadQuery(Lead.findById(lead._id));
 
+    const targetUserIds = isBuyerOwner
+      ? extractUserIds([
+          lead.sellerId,
+          lead.propertyId?.sellerId,
+          lead.propertyId?.agencyId,
+          lead.assignedAgentId,
+          lead.channelPartnerId,
+        ])
+      : extractUserIds([lead.buyerId]);
+
     emitRealtimeEvent({
       type: 'lead:updated',
       payload: {
         action: 'reply',
         leadId: lead._id,
         propertyId: lead.propertyId?._id || lead.propertyId,
+        targetUserIds,
         actorId: req.user._id,
       },
       audiences: [

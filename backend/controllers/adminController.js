@@ -2,7 +2,7 @@ const { User, ALL_ROLES, SELLER_ROLES } = require('../models/User');
 const { Property } = require('../models/Property');
 const { Lead } = require('../models/Lead');
 const { SiteVisit } = require('../models/SiteVisit');
-const { emitRealtimeEvent, buildUserAudiences } = require('../utils/realtimeHub');
+const { emitRealtimeEvent, buildUserAudiences, extractUserIds } = require('../utils/realtimeHub');
 
 /**
  * @desc    List sellers filtered by approvalStatus (defaults to all sellers, or Pending)
@@ -215,12 +215,19 @@ const updatePropertyApproval = async (req, res, next) => {
     property.rejectionReason = approvalStatus === 'Rejected' ? (rejectionReason || '') : '';
     await property.save();
 
+    const targetUserIds = extractUserIds([
+      property.sellerId,
+      property.agencyId,
+      property.assignedAgentId,
+    ]);
+
     emitRealtimeEvent({
       type: 'property:approval_updated',
       payload: {
         propertyId: property._id,
         approvalStatus,
         sellerType: property.sellerType,
+        targetUserIds,
         actorId: req.user._id,
       },
       audiences: [

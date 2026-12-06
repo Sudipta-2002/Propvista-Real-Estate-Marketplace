@@ -33,6 +33,10 @@ export const RealtimeProvider = ({ children }) => {
       const currentUser = userRef.current;
       const currentUserId = currentUser?._id ? String(currentUser._id) : null;
       const isFromOther = !payload.actorId || String(payload.actorId) !== currentUserId;
+      const isTargetedUser =
+        Boolean(currentUserId) &&
+        Array.isArray(payload.targetUserIds) &&
+        payload.targetUserIds.map(String).includes(currentUserId);
 
       // Global cache invalidation so unmounted pages never hold stale data
       if (type === 'property:created') {
@@ -61,8 +65,7 @@ export const RealtimeProvider = ({ children }) => {
         if (
           type === 'property:approval_updated' &&
           isFromOther &&
-          currentUser &&
-          !['Admin', 'Super Admin', 'Buyer'].includes(currentUser.role)
+          isTargetedUser
         ) {
           toast.success(
             `Property listing status updated to ${payload.approvalStatus}`,
@@ -140,7 +143,7 @@ export const RealtimeProvider = ({ children }) => {
         invalidateCachePrefix('user:');
       } else if (type === 'lead:updated') {
         invalidateCachePrefix('user:');
-        if (isFromOther && currentUser) {
+        if (isFromOther && isTargetedUser) {
           const msg =
             payload.action === 'created'
               ? 'New property enquiry received!'
@@ -155,7 +158,7 @@ export const RealtimeProvider = ({ children }) => {
         }
       } else if (type === 'visit:updated') {
         invalidateCachePrefix('user:');
-        if (isFromOther && currentUser) {
+        if (isFromOther && isTargetedUser) {
           const msg =
             payload.action === 'created'
               ? 'New site visit request received!'
@@ -166,6 +169,8 @@ export const RealtimeProvider = ({ children }) => {
             toast.success(msg, { id: `visit-live-${payload.visitId}-${payload.status || 'new'}` });
           }
         }
+      } else if (type === 'visit:slots_updated') {
+        // Silent slot availability refresh for PropertyDetail; never shows a toast
       } else if (type === 'contact:updated') {
         invalidateCachePrefix('user:');
         if (

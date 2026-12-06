@@ -90,12 +90,12 @@ export const getStatusBadgeClass = (status) => {
 /**
  * Optimizes Cloudinary and Unsplash image URLs for responsive width and WebP/auto format.
  */
-export const optimizeImageUrl = (url, width = 800) => {
+export const optimizeImageUrl = (url, width = 600, quality = 70) => {
   if (!url || typeof url !== 'string') return url;
 
   if (url.includes('res.cloudinary.com/') && url.includes('/image/upload/')) {
     if (/\/image\/upload\/[^/]*f_auto/.test(url)) return url;
-    return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width}/`);
+    return url.replace('/image/upload/', `/image/upload/f_auto,q_auto:eco,w_${width}/`);
   }
 
   if (url.includes('images.unsplash.com/')) {
@@ -103,7 +103,7 @@ export const optimizeImageUrl = (url, width = 800) => {
       const parsed = new URL(url);
       parsed.searchParams.set('w', String(width));
       parsed.searchParams.set('fm', 'webp');
-      parsed.searchParams.set('q', '75');
+      parsed.searchParams.set('q', String(quality));
       return parsed.toString();
     } catch {
       return url;

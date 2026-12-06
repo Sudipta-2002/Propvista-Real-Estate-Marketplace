@@ -1,5 +1,19 @@
 {
   "name": "PropVista",
   "description": "Real Estate Marketplace for residential and commercial properties",
-  "url": "https://propvista-real-estate-marketplace-f.vercel.app"
+  "url": "https://propvista-real-estate-marketplace-f.vercel.app",
+  "entries": [
+    {
+      "name": "PropVista Home & Property Listings",
+      "description": "Browse verified residential flats, luxury villas, commercial spaces, and RERA-approved plots across India.",
+      "url": "https://propvista-real-estate-marketplace-f.vercel.app/",
+      "type": "webpage"
+    },
+    {
+      "name": "LLMs Context Guide",
+      "description": "Structured summary of PropVista pages and features for AI agents.",
+      "url": "https://propvista-real-estate-marketplace-f.vercel.app/llms.txt",
+      "type": "llms-txt"
+    }
+  ]
 }

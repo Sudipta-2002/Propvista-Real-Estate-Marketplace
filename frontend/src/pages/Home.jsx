@@ -39,7 +39,7 @@ const HERO_SLIDES = [
     quickFilter: { category: 'Residential', sellerType: 'All', listingType: 'All' },
     subtitle: 'Sunlit luxury towers, designer apartments & gated communities.',
     image:
-      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=640&fm=webp&q=70',
     alt: 'Bright colorful modern residential apartment towers',
   },
   {
@@ -49,7 +49,7 @@ const HERO_SLIDES = [
     quickFilter: { category: 'Commercial', sellerType: 'All', listingType: 'All' },
     subtitle: 'Vibrant glass corporate hubs, retail high-streets & workspaces.',
     image:
-      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=640&fm=webp&q=65',
     alt: 'Bright modern glass commercial skyline buildings',
   },
   {
@@ -59,7 +59,7 @@ const HERO_SLIDES = [
     quickFilter: { category: 'Plot', sellerType: 'All', listingType: 'All' },
     subtitle: 'Clear-title luxury estates, landscaped plots & sunny retreats.',
     image:
-      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=640&fm=webp&q=65',
     alt: 'Bright colorful modern luxury villa and estate',
   },
 ];
@@ -72,7 +72,7 @@ const CURATED_COLLECTIONS = [
     label: 'Owner Direct',
     tagline: 'Verified Owners',
     image:
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=320&fm=webp&q=65',
     patch: { sellerType: 'Individual Owner', category: 'All', propertyType: 'All', listingType: 'All' },
   },
   {
@@ -80,7 +80,7 @@ const CURATED_COLLECTIONS = [
     label: 'Builder Projects',
     tagline: 'Flagship Towers',
     image:
-      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=400&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=320&fm=webp&q=65',
     patch: { sellerType: 'Builder', category: 'All', propertyType: 'All', listingType: 'All' },
   },
   {
@@ -88,7 +88,7 @@ const CURATED_COLLECTIONS = [
     label: 'Ready Flats',
     tagline: 'Move-In Homes',
     image:
-      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=400&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=320&fm=webp&q=65',
     patch: { category: 'Residential', propertyType: 'Flat', sellerType: 'All', listingType: 'All' },
   },
   {
@@ -96,7 +96,7 @@ const CURATED_COLLECTIONS = [
     label: 'Commercial Spaces',
     tagline: 'Offices & Retail',
     image:
-      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=320&fm=webp&q=65',
     patch: { category: 'Commercial', propertyType: 'All', sellerType: 'All', listingType: 'All' },
   },
   {
@@ -104,7 +104,7 @@ const CURATED_COLLECTIONS = [
     label: 'Investment Plots',
     tagline: 'Clear-Title Land',
     image:
-      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=400&fm=webp&q=75',
+      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=320&fm=webp&q=65',
     patch: { category: 'Plot', propertyType: 'All', sellerType: 'All', listingType: 'All' },
   },
 ];
@@ -366,7 +366,7 @@ export default function Home() {
           {HERO_SLIDES.map((slide, idx) => (
             <img
               key={slide.id}
-              src={optimizeImageUrl(slide.image, 800)}
+              src={optimizeImageUrl(slide.image, 640, idx === 0 ? 70 : 65)}
               alt={slide.alt}
               loading={idx === 0 ? 'eager' : 'lazy'}
               fetchpriority={idx === 0 ? 'high' : undefined}
@@ -775,7 +775,7 @@ export default function Home() {
                 }`}
               >
                 <img
-                  src={optimizeImageUrl(col.image, 400)}
+                  src={optimizeImageUrl(col.image, 320, 65)}
                   alt={col.label}
                   loading="lazy"
                   decoding="async"
@@ -1105,8 +1105,8 @@ export default function Home() {
                   sidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3'
                 } gap-6`}
               >
-                {properties.map((property) => (
-                  <PropertyCard key={property._id} property={property} />
+                {properties.map((property, idx) => (
+                  <PropertyCard key={property._id} property={property} index={idx} />
                 ))}
               </div>
             )}

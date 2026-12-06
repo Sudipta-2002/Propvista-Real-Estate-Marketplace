@@ -7,9 +7,9 @@ import api from '../api/axios';
 import { prefetchPropertyDetail } from '../utils/dataCache';
 
 const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&fm=webp&q=75';
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&fm=webp&q=70';
 
-export default function PropertyCard({ property }) {
+export default function PropertyCard({ property, index = 2 }) {
   const { isSelected, toggleCompare } = useCompare();
   const selected = isSelected(property._id);
   const images = property.images?.length ? property.images : [FALLBACK_IMAGE];
@@ -58,9 +58,9 @@ export default function PropertyCard({ property }) {
           {images.map((imgUrl, idx) => (
             <img
               key={idx}
-              src={optimizeImageUrl(imgUrl, 800)}
+              src={optimizeImageUrl(imgUrl)}
               alt={`${property.title} photo ${idx + 1}`}
-              loading={idx === 0 ? 'eager' : 'lazy'}
+              loading={idx === 0 && index < 2 ? 'eager' : 'lazy'}
               decoding="async"
               className="w-full h-full object-cover shrink-0 grow-0 basis-full group-hover:scale-105 transition-transform duration-500"
             />

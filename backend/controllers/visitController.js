@@ -69,6 +69,20 @@ const createVisit = async (req, res, next) => {
       });
     }
 
+    const slotAlreadyBooked = await SiteVisit.findOne({
+      propertyId,
+      visitDate,
+      timeSlot,
+      status: { $in: ['Requested', 'Confirmed'] },
+    }).select('_id');
+
+    if (slotAlreadyBooked) {
+      return res.status(409).json({
+        success: false,
+        message: `This time slot (${timeSlot}) on ${visitDate} is already full for this property. Please select another slot.`,
+      });
+    }
+
     const referral = await User.resolveReferralPartner(partnerCode, req.user._id);
 
     const visit = await SiteVisit.create({
@@ -107,6 +121,7 @@ const createVisit = async (req, res, next) => {
         actorId: req.user._id,
       },
       audiences: [
+        'public',
         'admins',
         ...buildUserAudiences([
           req.user._id,
@@ -297,6 +312,7 @@ const updateVisitStatus = async (req, res, next) => {
         actorId: req.user._id,
       },
       audiences: [
+        'public',
         'admins',
         ...buildUserAudiences([
           visit.buyerId,
@@ -340,9 +356,40 @@ const getMyActiveVisitForProperty = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Get already booked (Requested or Confirmed) time slots for a property on a given date
+ * @route   GET /api/visits/booked-slots/:propertyId?date=YYYY-MM-DD
+ * @access  Private
+ */
+const getBookedSlotsForProperty = async (req, res, next) => {
+  try {
+    const { propertyId } = req.params;
+    const { date } = req.query;
+
+    const filter = {
+      propertyId,
+      status: { $in: ['Requested', 'Confirmed'] },
+    };
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
+      filter.visitDate = String(date);
+    }
+
+    const visits = await SiteVisit.find(filter).select('visitDate timeSlot -_id').lean();
+    const bookedSlots = [...new Set(visits.map((v) => v.timeSlot))];
+
+    res.json({
+      success: true,
+      bookedSlots,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createVisit,
   getVisits,
   updateVisitStatus,
   getMyActiveVisitForProperty,
+  getBookedSlotsForProperty,
 };

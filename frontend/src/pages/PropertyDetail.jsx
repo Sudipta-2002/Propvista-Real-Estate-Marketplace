@@ -147,6 +147,7 @@ export default function PropertyDetail() {
   });
   const [submittingVisit, setSubmittingVisit] = useState(false);
   const [activeVisit, setActiveVisit] = useState(initialAuthExtras?.activeVisit || null);
+  const [bookedSlots, setBookedSlots] = useState([]);
 
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -269,11 +270,44 @@ export default function PropertyDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user?._id]);
 
+  const fetchBookedSlots = async (targetDate = visitForm.visitDate) => {
+    if (!user || user.role !== 'Buyer' || !targetDate || !id) {
+      setBookedSlots([]);
+      return;
+    }
+    try {
+      const { data } = await api.get(`/visits/booked-slots/${id}`, {
+        params: { date: targetDate },
+      });
+      const taken = Array.isArray(data.bookedSlots) ? data.bookedSlots : [];
+      setBookedSlots(taken);
+      setVisitForm((prev) => {
+        if (!taken.includes(prev.timeSlot)) return prev;
+        const firstAvailable = VISIT_TIME_SLOTS.find((s) => !taken.includes(s)) || '';
+        return { ...prev, timeSlot: firstAvailable };
+      });
+    } catch {
+      // Ignore transient slot-availability errors; backend still enforces on submit
+    }
+  };
+
+  useEffect(() => {
+    if (user?.role === 'Buyer' && visitForm.visitDate) {
+      fetchBookedSlots(visitForm.visitDate);
+    } else {
+      setBookedSlots([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, user?._id, user?.role, visitForm.visitDate]);
+
   useRealtimeEvent(({ type, payload = {} }) => {
     const sameProperty = !payload.propertyId || String(payload.propertyId) === String(id);
     if (type === 'property:deleted' && sameProperty) {
       setProperty(null);
       return;
+    }
+    if (type === 'visit:updated' && sameProperty && user?.role === 'Buyer') {
+      fetchBookedSlots(visitForm.visitDate);
     }
     if (
       (sameProperty &&
@@ -341,7 +375,11 @@ export default function PropertyDetail() {
   const handleScheduleVisit = async (e) => {
     e.preventDefault();
     if (!visitForm.visitDate || !visitForm.timeSlot) {
-      toast.error('Select both date and time slot');
+      toast.error('Select both date and an available time slot');
+      return;
+    }
+    if (bookedSlots.includes(visitForm.timeSlot)) {
+      toast.error('Selected time slot is already full. Please choose another slot.');
       return;
     }
     setSubmittingVisit(true);
@@ -355,8 +393,12 @@ export default function PropertyDetail() {
       setActiveVisit(data.visit);
       if (user?._id) invalidateCachePrefix(`user:${user._id}:`);
       setVisitForm({ visitDate: todayStr, timeSlot: VISIT_TIME_SLOTS[0], buyerNotes: '' });
+      fetchBookedSlots(todayStr);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to request site visit');
+      if (error.response?.status === 409) {
+        fetchBookedSlots(visitForm.visitDate);
+      }
     } finally {
       setSubmittingVisit(false);
     }
@@ -1410,24 +1452,42 @@ export default function PropertyDetail() {
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {VISIT_TIME_SLOTS.map((slot) => {
-                            const selected = visitForm.timeSlot === slot;
+                            const isFull = bookedSlots.includes(slot);
+                            const selected = !isFull && visitForm.timeSlot === slot;
                             return (
                               <button
                                 key={slot}
                                 type="button"
-                                onClick={() => setVisitForm({ ...visitForm, timeSlot: slot })}
-                                className={`px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 transition-all ${
-                                  selected
-                                    ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-sm'
-                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'
+                                disabled={isFull}
+                                onClick={() => {
+                                  if (!isFull) setVisitForm({ ...visitForm, timeSlot: slot });
+                                }}
+                                className={`px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-center justify-between gap-1.5 transition-all ${
+                                  isFull
+                                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                    : selected
+                                      ? 'bg-[#1E1B4B] text-white border-[#1E1B4B] shadow-sm'
+                                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'
                                 }`}
                               >
-                                <Clock className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">{slot}</span>
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{slot}</span>
+                                </span>
+                                {isFull && (
+                                  <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold uppercase shrink-0">
+                                    Full
+                                  </span>
+                                )}
                               </button>
                             );
                           })}
                         </div>
+                        {VISIT_TIME_SLOTS.every((s) => bookedSlots.includes(s)) && (
+                          <p className="mt-2 text-[11px] font-semibold text-rose-600">
+                            All time slots on this date are full. Please select another date.
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -1447,8 +1507,12 @@ export default function PropertyDetail() {
 
                       <button
                         type="submit"
-                        disabled={submittingVisit}
-                        className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 transition-all"
+                        disabled={
+                          submittingVisit ||
+                          !visitForm.timeSlot ||
+                          bookedSlots.includes(visitForm.timeSlot)
+                        }
+                        className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed transition-all"
                       >
                         <Calendar className="w-4 h-4" />
                         {submittingVisit ? 'Requesting Slot...' : 'Request Site Visit'}

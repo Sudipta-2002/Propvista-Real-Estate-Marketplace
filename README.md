@@ -2,6 +2,10 @@
 
 A full-stack **Multi-Role Real Estate Marketplace Platform** connecting 5 distinct seller types (`Individual Owner`, `Individual Agent`, `Agency`, `Channel Partner`, `Builder`) with `Buyers`, governed by `Admin` and `Super Admin` approval workflows. Built with **MongoDB, Express.js, React.js (Vite), Node.js, Tailwind CSS, JWT RBAC, and Cloudinary**.
 
+
+## Live Project Link:
+
+https://propvista-real-estate-marketplace-f.vercel.app/
 ---
 
 ## Key Features & Architecture

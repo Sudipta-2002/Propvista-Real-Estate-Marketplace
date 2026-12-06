@@ -19,7 +19,7 @@ import toast from 'react-hot-toast';
 import api from '../api/axios';
 import PropertyCard from '../components/PropertyCard';
 import { useAuth } from '../context/AuthContext';
-import { SELLER_ROLES } from '../utils/formatters';
+import { SELLER_ROLES, optimizeImageUrl } from '../utils/formatters';
 import {
   buildHomePropertiesKey,
   fetchHomeProperties,
@@ -39,7 +39,7 @@ const HERO_SLIDES = [
     quickFilter: { category: 'Residential', sellerType: 'All', listingType: 'All' },
     subtitle: 'Sunlit luxury towers, designer apartments & gated communities.',
     image:
-      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&fm=webp&q=75',
     alt: 'Bright colorful modern residential apartment towers',
   },
   {
@@ -49,7 +49,7 @@ const HERO_SLIDES = [
     quickFilter: { category: 'Commercial', sellerType: 'All', listingType: 'All' },
     subtitle: 'Vibrant glass corporate hubs, retail high-streets & workspaces.',
     image:
-      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=85',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&fm=webp&q=75',
     alt: 'Bright modern glass commercial skyline buildings',
   },
   {
@@ -59,7 +59,7 @@ const HERO_SLIDES = [
     quickFilter: { category: 'Plot', sellerType: 'All', listingType: 'All' },
     subtitle: 'Clear-title luxury estates, landscaped plots & sunny retreats.',
     image:
-      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1600&q=85',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&fm=webp&q=75',
     alt: 'Bright colorful modern luxury villa and estate',
   },
 ];
@@ -72,7 +72,7 @@ const CURATED_COLLECTIONS = [
     label: 'Owner Direct',
     tagline: 'Verified Owners',
     image:
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&fm=webp&q=75',
     patch: { sellerType: 'Individual Owner', category: 'All', propertyType: 'All', listingType: 'All' },
   },
   {
@@ -80,7 +80,7 @@ const CURATED_COLLECTIONS = [
     label: 'Builder Projects',
     tagline: 'Flagship Towers',
     image:
-      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=400&fm=webp&q=75',
     patch: { sellerType: 'Builder', category: 'All', propertyType: 'All', listingType: 'All' },
   },
   {
@@ -88,7 +88,7 @@ const CURATED_COLLECTIONS = [
     label: 'Ready Flats',
     tagline: 'Move-In Homes',
     image:
-      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=400&fm=webp&q=75',
     patch: { category: 'Residential', propertyType: 'Flat', sellerType: 'All', listingType: 'All' },
   },
   {
@@ -96,7 +96,7 @@ const CURATED_COLLECTIONS = [
     label: 'Commercial Spaces',
     tagline: 'Offices & Retail',
     image:
-      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&fm=webp&q=75',
     patch: { category: 'Commercial', propertyType: 'All', sellerType: 'All', listingType: 'All' },
   },
   {
@@ -104,7 +104,7 @@ const CURATED_COLLECTIONS = [
     label: 'Investment Plots',
     tagline: 'Clear-Title Land',
     image:
-      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80',
+      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=400&fm=webp&q=75',
     patch: { category: 'Plot', propertyType: 'All', sellerType: 'All', listingType: 'All' },
   },
 ];
@@ -366,9 +366,11 @@ export default function Home() {
           {HERO_SLIDES.map((slide, idx) => (
             <img
               key={slide.id}
-              src={slide.image}
+              src={optimizeImageUrl(slide.image, 800)}
               alt={slide.alt}
               loading={idx === 0 ? 'eager' : 'lazy'}
+              fetchpriority={idx === 0 ? 'high' : undefined}
+              decoding="async"
               className="w-full h-full object-cover shrink-0 grow-0 basis-full brightness-110 saturate-125"
             />
           ))}
@@ -403,17 +405,23 @@ export default function Home() {
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
                 {currentSlide.tag}
               </span>
-              <span className="inline-flex items-center gap-1.5 ml-1">
+              <span className="inline-flex items-center ml-1">
                 {HERO_SLIDES.map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     aria-label={`Show ${s.tag}`}
                     onClick={() => setHeroSlide(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === heroSlide ? 'w-5 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'
-                    }`}
-                  />
+                    className="group/dot p-2 min-w-[24px] min-h-[24px] flex items-center justify-center"
+                  >
+                    <span
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === heroSlide
+                          ? 'w-5 bg-amber-300'
+                          : 'w-1.5 bg-white/50 group-hover/dot:bg-white/80'
+                      }`}
+                    />
+                  </button>
                 ))}
               </span>
             </div>
@@ -579,6 +587,7 @@ export default function Home() {
                 type="text"
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value, false)}
+                aria-label="Search city, locality, or project"
                 placeholder='Search city, locality, or project (e.g., "Action Area, Kolkata")'
                 className="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none"
               />
@@ -766,7 +775,7 @@ export default function Home() {
                 }`}
               >
                 <img
-                  src={col.image}
+                  src={optimizeImageUrl(col.image, 400)}
                   alt={col.label}
                   loading="lazy"
                   decoding="async"
@@ -867,6 +876,7 @@ export default function Home() {
             <select
               value={filters.sort}
               onChange={(e) => handleFilterChange('sort', e.target.value, true)}
+              aria-label="Sort properties"
               className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:border-teal-600"
             >
               <option value="newest">Sort: Newest First</option>

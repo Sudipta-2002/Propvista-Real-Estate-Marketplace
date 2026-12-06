@@ -25,10 +25,11 @@ import {
   getPropertySellerLabel,
   getRoleBadgeClass,
   getStatusBadgeClass,
+  optimizeImageUrl,
 } from '../utils/formatters';
 
 const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80';
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&fm=webp&q=75';
 
 /**
  * Computes price per sq.ft or null when areaSqFt is missing.
@@ -256,7 +257,7 @@ export default function CompareProperties() {
                       <div className="space-y-3">
                         <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
                           <img
-                            src={prop.images?.[0] || FALLBACK_IMAGE}
+                            src={optimizeImageUrl(prop.images?.[0] || FALLBACK_IMAGE, 800)}
                             alt={prop.title}
                             className="w-full h-full object-cover"
                           />
@@ -656,7 +657,7 @@ export default function CompareProperties() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
-                        src={item.images?.[0] || FALLBACK_IMAGE}
+                        src={optimizeImageUrl(item.images?.[0] || FALLBACK_IMAGE, 400)}
                         alt={item.title}
                         className="w-16 h-12 rounded-xl object-cover shrink-0 bg-slate-100"
                       />

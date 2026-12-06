@@ -19,7 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { getRoleBadgeClass, getStatusBadgeClass, getUserRoleLabel } from '../utils/formatters';
+import { getRoleBadgeClass, getStatusBadgeClass, getUserRoleLabel, optimizeImageUrl } from '../utils/formatters';
 
 export default function Profile() {
   const { user, refreshUser, updateUserSession } = useAuth();
@@ -124,7 +124,7 @@ export default function Profile() {
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="h-36 sm:h-44 relative overflow-hidden bg-slate-950">
           <img
-            src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85"
+            src={optimizeImageUrl('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
             alt="Luxury modern residential skyline"
             className="w-full h-full object-cover brightness-105 saturate-115"
           />
@@ -140,7 +140,7 @@ export default function Profile() {
               <div className="relative shrink-0 -mt-14 sm:-mt-16 z-10">
                 {photoPreview ? (
                   <img
-                    src={photoPreview}
+                    src={optimizeImageUrl(photoPreview, 400)}
                     alt={user?.name}
                     className="w-24 h-24 rounded-2xl object-cover border-4 border-white shadow-lg bg-white"
                   />

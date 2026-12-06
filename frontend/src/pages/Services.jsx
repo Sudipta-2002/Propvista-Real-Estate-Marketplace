@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { optimizeImageUrl } from '../utils/formatters';
 
 const SERVICES = [
   {
@@ -173,7 +174,7 @@ export default function Services() {
           <div className="lg:col-span-5 relative animate-zoom-reveal animate-delay-100">
             <div className="group rounded-3xl overflow-hidden border-2 border-slate-700/80 shadow-2xl bg-slate-900">
               <img
-                src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85"
+                src={optimizeImageUrl('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
                 alt="PropVista architectural residential towers"
                 className="w-full h-64 sm:h-72 object-cover brightness-105 group-hover:scale-105 transition-transform duration-700"
               />
@@ -360,7 +361,7 @@ export default function Services() {
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center animate-fade-up">
           <div className="lg:col-span-5 h-64 lg:h-full overflow-hidden group bg-slate-900 animate-zoom-reveal">
             <img
-              src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=85"
+              src={optimizeImageUrl('https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
               alt="Luxury villa property"
               loading="lazy"
               className="w-full h-full object-cover brightness-105 group-hover:scale-105 transition-transform duration-700"

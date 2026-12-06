@@ -42,6 +42,7 @@ import {
   getPropertySellerLabel,
   getRoleBadgeClass,
   getStatusBadgeClass,
+  optimizeImageUrl,
 } from '../utils/formatters';
 import {
   fetchPropertyDetailBundle,
@@ -417,7 +418,7 @@ export default function PropertyDetail() {
 
   const images = property.images?.length
     ? property.images
-    : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80'];
+    : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&fm=webp&q=75'];
 
   const safeSlide = activeSlide < images.length ? activeSlide : 0;
   const pricePerSqFt =
@@ -625,8 +626,11 @@ export default function PropertyDetail() {
                   aria-label={`View photo ${idx + 1} full screen`}
                 >
                   <img
-                    src={imgUrl}
+                    src={optimizeImageUrl(imgUrl, 800)}
                     alt={`${property.title} photo ${idx + 1}`}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchpriority={idx === 0 ? 'high' : undefined}
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent pointer-events-none" />
@@ -674,17 +678,23 @@ export default function PropertyDetail() {
 
             {/* Bottom Dots */}
             {images.length > 1 && (
-              <div className="absolute bottom-11 sm:bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-slate-950/60 backdrop-blur-sm px-2.5 py-1 rounded-full">
+              <div className="absolute bottom-11 sm:bottom-3.5 left-1/2 -translate-x-1/2 flex items-center bg-slate-950/60 backdrop-blur-sm px-1 rounded-full">
                 {images.map((_, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setActiveSlide(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      safeSlide === idx ? 'w-4 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'
-                    }`}
+                    className="group/dot p-2 min-w-[24px] min-h-[24px] flex items-center justify-center"
                     aria-label={`Go to photo ${idx + 1}`}
-                  />
+                  >
+                    <span
+                      className={`h-1.5 rounded-full transition-all ${
+                        safeSlide === idx
+                          ? 'w-4 bg-amber-300'
+                          : 'w-1.5 bg-white/50 group-hover/dot:bg-white/80'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             )}
@@ -736,7 +746,7 @@ export default function PropertyDetail() {
                     aria-label={`Preview photo ${realIdx + 1}`}
                   >
                     <img
-                      src={thumbUrl}
+                      src={optimizeImageUrl(thumbUrl, 400)}
                       alt={`${property.title} preview ${realIdx + 1}`}
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -773,7 +783,7 @@ export default function PropertyDetail() {
                 aria-label={`Select photo ${idx + 1}`}
               >
                 <img
-                  src={thumbUrl}
+                  src={optimizeImageUrl(thumbUrl, 400)}
                   alt={`${property.title} thumbnail ${idx + 1}`}
                   loading="lazy"
                   className="w-full h-full object-cover"
@@ -1106,7 +1116,7 @@ export default function PropertyDetail() {
                     <div className="flex items-start gap-3.5">
                       {contactPerson?.profilePicture ? (
                         <img
-                          src={contactPerson.profilePicture}
+                          src={optimizeImageUrl(contactPerson.profilePicture, 400)}
                           alt={contactPerson.name}
                           className="w-14 h-14 rounded-2xl object-cover border border-indigo-200 shadow-sm shrink-0 bg-white"
                         />
@@ -1670,7 +1680,7 @@ export default function PropertyDetail() {
 
           <div className="max-w-5xl w-full flex flex-col items-center justify-center gap-3">
             <img
-              src={images[modalImageIdx]}
+              src={optimizeImageUrl(images[modalImageIdx], 800)}
               alt={`${property.title} preview`}
               className="max-w-full max-h-[85vh] object-contain rounded-xl mx-auto"
             />

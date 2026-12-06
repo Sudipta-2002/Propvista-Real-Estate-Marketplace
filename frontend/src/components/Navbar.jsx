@@ -14,9 +14,9 @@ import {
   UserCircle,
   X,
 } from 'lucide-react';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo.webp';
 import { useAuth } from '../context/AuthContext';
-import { getUserRoleLabel } from '../utils/formatters';
+import { getUserRoleLabel, optimizeImageUrl } from '../utils/formatters';
 import api from '../api/axios';
 import {
   prefetchAdminBundle,
@@ -145,7 +145,7 @@ export default function Navbar() {
                   <span className="relative w-8 h-8 rounded-full bg-slate-800 overflow-hidden flex items-center justify-center shrink-0 border border-slate-700">
                     {user.profilePicture ? (
                       <img
-                        src={user.profilePicture}
+                        src={optimizeImageUrl(user.profilePicture, 200)}
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />
@@ -297,7 +297,7 @@ export default function Navbar() {
                 >
                   {user.profilePicture ? (
                     <img
-                      src={user.profilePicture}
+                      src={optimizeImageUrl(user.profilePicture, 200)}
                       alt="Profile"
                       className="w-6 h-6 rounded-full object-cover"
                     />

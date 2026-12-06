@@ -86,3 +86,29 @@ export const getStatusBadgeClass = (status) => {
   };
   return map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
 };
+
+/**
+ * Optimizes Cloudinary and Unsplash image URLs for responsive width and WebP/auto format.
+ */
+export const optimizeImageUrl = (url, width = 800) => {
+  if (!url || typeof url !== 'string') return url;
+
+  if (url.includes('res.cloudinary.com/') && url.includes('/image/upload/')) {
+    if (/\/image\/upload\/[^/]*f_auto/.test(url)) return url;
+    return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width}/`);
+  }
+
+  if (url.includes('images.unsplash.com/')) {
+    try {
+      const parsed = new URL(url);
+      parsed.searchParams.set('w', String(width));
+      parsed.searchParams.set('fm', 'webp');
+      parsed.searchParams.set('q', '75');
+      return parsed.toString();
+    } catch {
+      return url;
+    }
+  }
+
+  return url;
+};

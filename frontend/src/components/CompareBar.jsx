@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeftRight, Plus, Trash2, X } from 'lucide-react';
 import { MAX_COMPARE, useCompare } from '../context/CompareContext';
-import { formatPrice } from '../utils/formatters';
+import { formatPrice, optimizeImageUrl } from '../utils/formatters';
 
 const HIDDEN_ROUTES = [
   '/compare',
@@ -14,7 +14,7 @@ const HIDDEN_ROUTES = [
 ];
 
 const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=70';
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&fm=webp&q=75';
 
 /**
  * Floating bottom comparison dock shown whenever one or more properties are selected.
@@ -41,7 +41,7 @@ export default function CompareBar() {
                 className="flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5 shrink-0 max-w-[190px]"
               >
                 <img
-                  src={prop.images?.[0] || FALLBACK_IMAGE}
+                  src={optimizeImageUrl(prop.images?.[0] || FALLBACK_IMAGE, 400)}
                   alt={prop.title}
                   className="w-9 h-9 rounded-lg object-cover shrink-0"
                 />

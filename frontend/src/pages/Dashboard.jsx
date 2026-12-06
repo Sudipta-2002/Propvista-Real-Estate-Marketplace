@@ -43,6 +43,7 @@ import {
   formatPrice,
   getRoleBadgeClass,
   getStatusBadgeClass,
+  optimizeImageUrl,
 } from '../utils/formatters';
 import {
   fetchDashboardBundle,
@@ -879,7 +880,7 @@ export default function Dashboard() {
               >
                 {user?.profilePicture ? (
                   <img
-                    src={user.profilePicture}
+                    src={optimizeImageUrl(user.profilePicture, 200)}
                     alt={user.name}
                     className="w-9 h-9 rounded-xl object-cover border border-indigo-200 shrink-0"
                   />
@@ -1561,7 +1562,7 @@ export default function Dashboard() {
                     >
                       <div className="flex items-start gap-4">
                         <img
-                          src={prop.images?.[0]}
+                          src={optimizeImageUrl(prop.images?.[0], 400)}
                           alt={prop.title}
                           className="w-24 h-20 rounded-xl object-cover bg-slate-100 shrink-0"
                         />
@@ -1715,7 +1716,7 @@ export default function Dashboard() {
                                 className="shrink-0"
                               >
                                 <img
-                                  src={lead.propertyId.images[0]}
+                                  src={optimizeImageUrl(lead.propertyId.images[0], 400)}
                                   alt={lead.propertyId.title}
                                   className="w-16 h-14 rounded-xl object-cover border border-slate-200"
                                 />
@@ -2533,10 +2534,11 @@ export default function Dashboard() {
                       >
                         <div className="relative aspect-[16/10] bg-slate-100">
                           <img
-                            src={
+                            src={optimizeImageUrl(
                               project.images?.[0] ||
-                              'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'
-                            }
+                                'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&fm=webp&q=75',
+                              800
+                            )}
                             alt={project.title}
                             className="w-full h-full object-cover"
                           />
@@ -2859,7 +2861,7 @@ export default function Dashboard() {
                             <div className="flex items-center gap-3 min-w-0">
                               {agent.profilePicture ? (
                                 <img
-                                  src={agent.profilePicture}
+                                  src={optimizeImageUrl(agent.profilePicture, 200)}
                                   alt={agent.name}
                                   className="w-11 h-11 rounded-2xl object-cover border border-indigo-200 shrink-0"
                                 />

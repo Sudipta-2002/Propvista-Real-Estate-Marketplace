@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { optimizeImageUrl } from '../utils/formatters';
 
 export default function ContactUs() {
   const [form, setForm] = useState({
@@ -104,7 +105,7 @@ export default function ContactUs() {
             <div className="group rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
               <div className="relative h-56 overflow-hidden bg-slate-950 animate-zoom-reveal">
                 <img
-                  src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85"
+                  src={optimizeImageUrl('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
                   alt="PropVista headquarters building"
                   className="w-full h-full object-cover brightness-105 group-hover:scale-105 transition-transform duration-700"
                 />

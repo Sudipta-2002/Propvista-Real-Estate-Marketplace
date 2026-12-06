@@ -31,6 +31,7 @@ import {
   getRoleBadgeClass,
   getStatusBadgeClass,
   getUserRoleLabel,
+  optimizeImageUrl,
 } from '../utils/formatters';
 import {
   fetchAdminBundle,
@@ -962,7 +963,7 @@ export default function AdminPanel() {
                 >
                   <div className="flex items-start gap-4">
                     <img
-                      src={prop.images?.[0]}
+                      src={optimizeImageUrl(prop.images?.[0], 400)}
                       alt={prop.title}
                       className="w-24 h-20 rounded-xl object-cover bg-slate-100 shrink-0"
                     />

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://propvista-real-estate-marketplace-f.vercel.app/sitemap.xml

@@ -11,9 +11,10 @@ import {
   Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo.webp';
 import { getPostAuthRedirect } from '../components/PublicOnlyRoute';
 import { useAuth } from '../context/AuthContext';
+import { optimizeImageUrl } from '../utils/formatters';
 
 export default function Login() {
   const { login } = useAuth();
@@ -81,7 +82,7 @@ export default function Login() {
       {/* Left Side: Visual Architectural Showcase (Hidden on mobile) */}
       <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-[#1E1B4B] text-white p-10 xl:p-14 flex-col justify-between">
         <img
-          src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80"
+          src={optimizeImageUrl('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
           alt="Luxury modern estate"
           className="absolute inset-0 w-full h-full object-cover"
         />

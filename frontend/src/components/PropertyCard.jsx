@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, BedDouble, Bath, Maximize2, Star, ArrowRight, UserCheck, ArrowLeftRight, Check } from 'lucide-react';
-import { formatPrice, getPropertySellerLabel, getRoleBadgeClass } from '../utils/formatters';
+import { formatPrice, getPropertySellerLabel, getRoleBadgeClass, optimizeImageUrl } from '../utils/formatters';
 import { useCompare } from '../context/CompareContext';
 import api from '../api/axios';
 import { prefetchPropertyDetail } from '../utils/dataCache';
 
 const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80';
+  'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&fm=webp&q=75';
 
 export default function PropertyCard({ property }) {
   const { isSelected, toggleCompare } = useCompare();
@@ -58,7 +58,7 @@ export default function PropertyCard({ property }) {
           {images.map((imgUrl, idx) => (
             <img
               key={idx}
-              src={imgUrl}
+              src={optimizeImageUrl(imgUrl, 800)}
               alt={`${property.title} photo ${idx + 1}`}
               loading={idx === 0 ? 'eager' : 'lazy'}
               decoding="async"
@@ -106,7 +106,7 @@ export default function PropertyCard({ property }) {
 
         {/* Slide Indicator Dots (only when >1 image) */}
         {hasMultiple && (
-          <div className="absolute bottom-9 sm:bottom-11 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 bg-slate-950/40 backdrop-blur-sm px-2 py-1 rounded-full">
+          <div className="absolute bottom-9 sm:bottom-11 left-1/2 -translate-x-1/2 flex items-center z-10 bg-slate-950/40 backdrop-blur-sm px-1 rounded-full">
             {images.map((_, idx) => (
               <button
                 key={idx}
@@ -117,10 +117,16 @@ export default function PropertyCard({ property }) {
                   e.stopPropagation();
                   setSlideIndex(idx);
                 }}
-                className={`h-1.5 rounded-full transition-all ${
-                  slideIndex === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
-                }`}
-              />
+                className="group/dot p-2 min-w-[24px] min-h-[24px] flex items-center justify-center"
+              >
+                <span
+                  className={`h-1.5 rounded-full transition-all ${
+                    slideIndex === idx
+                      ? 'w-4 bg-white'
+                      : 'w-1.5 bg-white/55 group-hover/dot:bg-white/80'
+                  }`}
+                />
+              </button>
             ))}
           </div>
         )}
@@ -162,7 +168,7 @@ export default function PropertyCard({ property }) {
                 toggleCompare(property);
               }}
               aria-label={selected ? 'Remove from compare' : 'Select for compare'}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold border transition-all ${
+              className={`inline-flex items-center gap-1 px-3 py-1.5 min-h-[28px] rounded-lg text-[10px] sm:text-[11px] font-bold border transition-all ${
                 selected
                   ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
                   : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700 hover:bg-teal-50/70'
@@ -202,7 +208,7 @@ export default function PropertyCard({ property }) {
               <Maximize2 className="w-3.5 h-3.5 text-amber-600" />
               <span>{property.areaSqFt} sq.ft</span>
               {pricePerSqFt && (
-                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400">
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-600">
                   (₹{pricePerSqFt.toLocaleString('en-IN')}/sq.ft)
                 </span>
               )}

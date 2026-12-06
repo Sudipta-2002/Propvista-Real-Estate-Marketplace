@@ -1,0 +1,10 @@
+# PropVista Real Estate Marketplace
+
+> PropVista is a verified multi-role real estate marketplace across India connecting buyers with verified Homeowners, Agents, Agencies, Channel Partners, and Builders.
+
+## Key Pages
+- [Home & Property Listings](https://propvista-real-estate-marketplace-f.vercel.app/): Browse, search, filter, and sort verified residential flats, luxury villas, commercial spaces, and RERA-approved plots.
+- [Compare Properties](https://propvista-real-estate-marketplace-f.vercel.app/compare): Side-by-side property comparison by price, price per sq.ft, configuration, amenities, and seller rating.
+- [Services](https://propvista-real-estate-marketplace-f.vercel.app/services): Overview of buyer, seller, agency, and channel partner capabilities.
+- [About Us](https://propvista-real-estate-marketplace-f.vercel.app/about): Platform overview and verification standards.
+- [Contact Us](https://propvista-real-estate-marketplace-f.vercel.app/contact): Support and inquiry form.

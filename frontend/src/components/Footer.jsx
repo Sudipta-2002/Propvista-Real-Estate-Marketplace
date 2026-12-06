@@ -12,7 +12,7 @@ import {
   Twitter,
   Youtube,
 } from 'lucide-react';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo.webp';
 
 const SOCIAL_LINKS = [
   {

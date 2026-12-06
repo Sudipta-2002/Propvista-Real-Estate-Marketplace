@@ -10,10 +10,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo.webp';
 import { getPostAuthRedirect } from '../components/PublicOnlyRoute';
 import { useAuth } from '../context/AuthContext';
-import { SELLER_ROLES } from '../utils/formatters';
+import { SELLER_ROLES, optimizeImageUrl } from '../utils/formatters';
 
 const REGISTER_ROLES = ['Buyer', ...SELLER_ROLES];
 
@@ -121,7 +121,7 @@ export default function Register() {
       {/* Left Side: Visual Architectural Showcase (Hidden on mobile) */}
       <div className="hidden lg:flex lg:col-span-5 relative overflow-hidden bg-[#1E1B4B] text-white p-10 xl:p-12 flex-col justify-between">
         <img
-          src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1400&q=80"
+          src={optimizeImageUrl('https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
           alt="Contemporary luxury villa"
           className="absolute inset-0 w-full h-full object-cover"
         />

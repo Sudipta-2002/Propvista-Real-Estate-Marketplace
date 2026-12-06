@@ -11,6 +11,7 @@ import {
   Star,
   Users,
 } from 'lucide-react';
+import { optimizeImageUrl } from '../utils/formatters';
 
 const IMPACT_METRICS = [
   {
@@ -177,7 +178,7 @@ export default function AboutUs() {
           <div className="lg:col-span-5 relative animate-zoom-reveal animate-delay-100">
             <div className="group rounded-3xl overflow-hidden border-2 border-slate-700/80 shadow-2xl bg-slate-900">
               <img
-                src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85"
+                src={optimizeImageUrl('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
                 alt="Luxury contemporary villa exterior"
                 className="w-full h-64 sm:h-76 object-cover brightness-105 group-hover:scale-105 transition-transform duration-700"
               />
@@ -240,7 +241,7 @@ export default function AboutUs() {
           <div className="lg:col-span-6 grid grid-cols-2 gap-4">
             <div className="group rounded-2xl overflow-hidden shadow-md border border-slate-200 animate-zoom-reveal animate-delay-100">
               <img
-                src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80"
+                src={optimizeImageUrl('https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
                 alt="Key handover and modern home"
                 loading="lazy"
                 className="h-56 sm:h-64 w-full object-cover group-hover:scale-105 transition-transform duration-700"
@@ -248,7 +249,7 @@ export default function AboutUs() {
             </div>
             <div className="group rounded-2xl overflow-hidden shadow-md border border-slate-200 mt-6 animate-zoom-reveal animate-delay-300">
               <img
-                src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80"
+                src={optimizeImageUrl('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&fm=webp&q=75', 800)}
                 alt="Modern commercial real estate office"
                 loading="lazy"
                 className="h-56 sm:h-64 w-full object-cover group-hover:scale-105 transition-transform duration-700"

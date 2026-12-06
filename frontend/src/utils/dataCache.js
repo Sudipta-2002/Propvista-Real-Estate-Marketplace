@@ -293,25 +293,21 @@ export const getAdminCacheKey = (user) =>
     ? `user:${user._id}:admin:${user.role === 'Super Admin' ? 'super' : 'admin'}`
     : null;
 
-const loadAdminBundleRaw = async (api, user) => {
-  const isSuperAdmin = user.role === 'Super Admin';
-  const requests = [
+const loadAdminBundleRaw = async (api) => {
+  const results = await Promise.all([
     api.get('/dashboard/stats'),
     api.get('/admin/sellers'),
     api.get('/admin/properties'),
     api.get('/contact'),
-  ];
-  if (isSuperAdmin) {
-    requests.push(api.get('/admin/users'));
-  }
+    api.get('/admin/users'),
+  ]);
 
-  const results = await Promise.all(requests);
   return {
     stats: results[0].data.stats,
     sellers: results[1].data.sellers || [],
     properties: results[2].data.properties || [],
     contactMessages: results[3].data.messages || [],
-    allUsers: isSuperAdmin && results[4] ? results[4].data.users || [] : [],
+    allUsers: results[4].data.users || [],
   };
 };
 

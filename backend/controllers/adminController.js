@@ -252,16 +252,21 @@ const updatePropertyApproval = async (req, res, next) => {
 };
 
 /**
- * @desc    List all platform users (Super Admin only)
+ * @desc    List platform users (Super Admin sees all roles; Admin sees Sellers & Buyers)
  * @route   GET /api/admin/users
- * @access  Private (Super Admin)
+ * @access  Private (Admin, Super Admin)
  */
 const getAllUsers = async (req, res, next) => {
   try {
     const { role, search } = req.query;
     const filter = {};
 
-    if (role && role !== 'All' && ALL_ROLES.includes(role)) {
+    if (req.user.role === 'Admin') {
+      filter.role =
+        role && role !== 'All' && ALL_ROLES.includes(role) && !['Admin', 'Super Admin'].includes(role)
+          ? role
+          : { $nin: ['Admin', 'Super Admin'] };
+    } else if (role && role !== 'All' && ALL_ROLES.includes(role)) {
       filter.role = role;
     }
 
@@ -389,9 +394,9 @@ const createAdminUser = async (req, res, next) => {
 };
 
 /**
- * @desc    Toggle suspension status on any user except current Super Admin (Super Admin only)
+ * @desc    Toggle suspension status on a user (Admin cannot suspend Admin/Super Admin)
  * @route   PATCH /api/admin/users/:id/suspend
- * @access  Private (Super Admin)
+ * @access  Private (Admin, Super Admin)
  */
 const toggleSuspendUser = async (req, res, next) => {
   try {
@@ -403,7 +408,14 @@ const toggleSuspendUser = async (req, res, next) => {
     if (targetUser._id.toString() === req.user._id.toString()) {
       return res.status(400).json({
         success: false,
-        message: 'You cannot suspend your own Super Admin account',
+        message: 'You cannot suspend your own account',
+      });
+    }
+
+    if (req.user.role === 'Admin' && ['Admin', 'Super Admin'].includes(targetUser.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only Super Admin can suspend or reactivate Admin accounts',
       });
     }
 
@@ -439,9 +451,9 @@ const toggleSuspendUser = async (req, res, next) => {
 };
 
 /**
- * @desc    Delete a user account (prevent self-deletion or deleting primary Super Admin)
+ * @desc    Delete a user account (Admin cannot delete Admin/Super Admin)
  * @route   DELETE /api/admin/users/:id
- * @access  Private (Super Admin)
+ * @access  Private (Admin, Super Admin)
  */
 const deleteUserAccount = async (req, res, next) => {
   try {
@@ -453,7 +465,7 @@ const deleteUserAccount = async (req, res, next) => {
     if (targetUser._id.toString() === req.user._id.toString()) {
       return res.status(400).json({
         success: false,
-        message: 'You cannot delete your own active Super Admin account',
+        message: 'You cannot delete your own active account',
       });
     }
 
@@ -461,6 +473,13 @@ const deleteUserAccount = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: 'Super Admin accounts cannot be deleted',
+      });
+    }
+
+    if (req.user.role === 'Admin' && targetUser.role === 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only Super Admin can delete Admin accounts',
       });
     }
 

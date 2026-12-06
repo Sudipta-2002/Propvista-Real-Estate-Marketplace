@@ -3,11 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   Ban,
   Building2,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   ExternalLink,
+  Eye,
+  FileSpreadsheet,
   KeyRound,
   Mail,
   MessageSquare,
@@ -42,6 +46,123 @@ import {
 } from '../utils/dataCache';
 import { useRealtimeEvent } from '../context/RealtimeContext';
 
+const matchesDateRange = (dateValue, fromDate, toDate) => {
+  if (!fromDate && !toDate) return true;
+  const msgTs = new Date(dateValue).getTime();
+  if (Number.isNaN(msgTs)) return false;
+  if (fromDate) {
+    const fromTs = new Date(`${fromDate}T00:00:00`).getTime();
+    if (msgTs < fromTs) return false;
+  }
+  if (toDate) {
+    const toTs = new Date(`${toDate}T23:59:59.999`).getTime();
+    if (msgTs > toTs) return false;
+  }
+  return true;
+};
+
+const getAccountStatusLabel = (account) => {
+  if (account?.isSuspended) return 'Suspended';
+  if (account?.isBlocked) return 'Agency Blocked';
+  return 'Active';
+};
+
+async function exportRowsToExcel({ rows, colWidths, sheetName, filePrefix, fromDate, toDate }) {
+  const XLSX = await import('xlsx');
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  worksheet['!cols'] = colWidths;
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+
+  const rangeSuffix =
+    fromDate && toDate
+      ? `${fromDate}_to_${toDate}`
+      : fromDate
+        ? `from_${fromDate}`
+        : toDate
+          ? `up_to_${toDate}`
+          : new Date().toISOString().split('T')[0];
+
+  XLSX.writeFile(workbook, `${filePrefix}_${rangeSuffix}.xlsx`);
+}
+
+function DateExportToolbar({
+  fromDate,
+  toDate,
+  onFromChange,
+  onToChange,
+  onClearDates,
+  count,
+  itemLabel,
+  exportLabel = 'Download Excel (.xlsx)',
+  exporting,
+  onExport,
+  extraActions = null,
+}) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 mr-1">
+          <Calendar className="w-4 h-4 text-indigo-600" />
+          Date Range:
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-[11px] font-semibold text-slate-500">
+            From
+            <input
+              type="date"
+              aria-label={`From date for ${itemLabel}`}
+              value={fromDate}
+              max={toDate || undefined}
+              onChange={(e) => onFromChange(e.target.value)}
+              className="ml-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500"
+            />
+          </label>
+          <label className="text-[11px] font-semibold text-slate-500">
+            To
+            <input
+              type="date"
+              aria-label={`To date for ${itemLabel}`}
+              value={toDate}
+              min={fromDate || undefined}
+              onChange={(e) => onToChange(e.target.value)}
+              className="ml-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500"
+            />
+          </label>
+        </div>
+        {(fromDate || toDate) && (
+          <button
+            type="button"
+            onClick={onClearDates}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+            Clear Dates
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
+        <span className="text-xs font-semibold text-slate-500">
+          Showing <strong className="text-slate-900">{count}</strong> {itemLabel}
+        </span>
+        {extraActions}
+        <button
+          type="button"
+          disabled={count === 0 || exporting}
+          onClick={onExport}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          <Download className="w-3.5 h-3.5" />
+          {exporting ? 'Generating Excel...' : exportLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminPanel() {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'Super Admin';
@@ -52,7 +173,7 @@ export default function AdminPanel() {
       ? 'properties'
       : paramTab === 'messages'
         ? 'messages'
-        : paramTab === 'users' && isSuperAdmin
+        : paramTab === 'users'
           ? 'users'
           : 'sellers';
 
@@ -63,9 +184,17 @@ export default function AdminPanel() {
   const [userRoleFilter, setUserRoleFilter] = useState('All');
 
   const [sellerSearch, setSellerSearch] = useState('');
+  const [sellerFromDate, setSellerFromDate] = useState('');
+  const [sellerToDate, setSellerToDate] = useState('');
   const [propertySearch, setPropertySearch] = useState('');
   const [messageSearch, setMessageSearch] = useState('');
+  const [messageFromDate, setMessageFromDate] = useState('');
+  const [messageToDate, setMessageToDate] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [userFromDate, setUserFromDate] = useState('');
+  const [userToDate, setUserToDate] = useState('');
+  const [exportingKey, setExportingKey] = useState(null);
+  const [selectedSellerForProps, setSelectedSellerForProps] = useState(null);
   const [expandedAgencies, setExpandedAgencies] = useState({});
 
   const adminCacheKey = getAdminCacheKey(user);
@@ -94,9 +223,7 @@ export default function AdminPanel() {
     setSellers(bundle.sellers || []);
     setProperties(bundle.properties || []);
     setContactMessages(bundle.contactMessages || []);
-    if (isSuperAdmin) {
-      setAllUsers(bundle.allUsers || []);
-    }
+    setAllUsers(bundle.allUsers || []);
   };
 
   const fetchAdminData = async ({ silent = false } = {}) => {
@@ -229,6 +356,168 @@ export default function AdminPanel() {
     }
   };
 
+  const handleExportMessagesExcel = async () => {
+    if (displayedMessages.length === 0) {
+      toast.error('No contact messages to export for the selected filters');
+      return;
+    }
+    setExportingKey('messages');
+    try {
+      const rows = displayedMessages.map((msg, idx) => ({
+        'S.No': idx + 1,
+        'Date & Time': msg.createdAt ? new Date(msg.createdAt).toLocaleString('en-IN') : '',
+        Name: msg.name || '',
+        Email: msg.email || '',
+        Phone: msg.phone || '',
+        Subject: msg.subject || '',
+        Message: msg.message || '',
+        Status: msg.status || 'New',
+      }));
+      await exportRowsToExcel({
+        rows,
+        colWidths: [
+          { wch: 6 },
+          { wch: 22 },
+          { wch: 22 },
+          { wch: 28 },
+          { wch: 15 },
+          { wch: 30 },
+          { wch: 50 },
+          { wch: 14 },
+        ],
+        sheetName: 'Contact Messages',
+        filePrefix: 'PropVista_Contact_Messages',
+        fromDate: messageFromDate,
+        toDate: messageToDate,
+      });
+      toast.success(`Exported ${rows.length} contact message${rows.length === 1 ? '' : 's'} to Excel`);
+    } catch {
+      toast.error('Failed to generate Excel sheet');
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
+  const handleExportSellersExcel = async () => {
+    if (displayedSellers.length === 0) {
+      toast.error('No sellers to export for the selected filters');
+      return;
+    }
+    setExportingKey('sellers');
+    try {
+      const rows = displayedSellers.map((seller, idx) => {
+        const count = (sellerPropertyMap.get(String(seller._id)) || []).length;
+        return {
+          'S.No': idx + 1,
+          'Joined Date': seller.createdAt ? new Date(seller.createdAt).toLocaleDateString('en-IN') : '',
+          Name: seller.name || '',
+          Role: getUserRoleLabel(seller),
+          'Company Name': seller.companyName || '',
+          Email: seller.email || '',
+          Phone: seller.phone || '',
+          'Agency Code': seller.agencyCode || seller.agencyId?.agencyCode || '',
+          'Partner Code': seller.partnerCode || '',
+          'Agent ID': seller.agentId || '',
+          'Total Properties': count,
+          'Approval Status': seller.approvalStatus || '',
+          'Account Status': getAccountStatusLabel(seller),
+        };
+      });
+      await exportRowsToExcel({
+        rows,
+        colWidths: [
+          { wch: 6 },
+          { wch: 14 },
+          { wch: 22 },
+          { wch: 18 },
+          { wch: 24 },
+          { wch: 28 },
+          { wch: 14 },
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 14 },
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 16 },
+        ],
+        sheetName: 'Sellers',
+        filePrefix: 'PropVista_Sellers',
+        fromDate: sellerFromDate,
+        toDate: sellerToDate,
+      });
+      toast.success(`Exported ${rows.length} seller${rows.length === 1 ? '' : 's'} to Excel`);
+    } catch {
+      toast.error('Failed to generate sellers Excel sheet');
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
+  const handleExportUsersExcel = async ({ buyersOnly = false } = {}) => {
+    const sourceList = buyersOnly
+      ? displayedUsers.filter((u) => u.role === 'Buyer')
+      : displayedUsers;
+
+    if (sourceList.length === 0) {
+      toast.error(
+        buyersOnly
+          ? 'No Buyer/User accounts matched the current date or search filter'
+          : 'No users to export for the selected filters'
+      );
+      return;
+    }
+
+    setExportingKey(buyersOnly ? 'buyersOnly' : 'users');
+    try {
+      const rows = sourceList.map((u, idx) => ({
+        'S.No': idx + 1,
+        'Joined Date': u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-IN') : '',
+        Name: u.name || '',
+        Role: getUserRoleLabel(u),
+        Email: u.email || '',
+        Phone: u.phone || '',
+        'Company Name': u.companyName || '',
+        'Agency Code': u.agencyCode || u.agencyId?.agencyCode || '',
+        'Partner Code': u.partnerCode || '',
+        'Agent ID': u.agentId || '',
+        'Approval Status': u.approvalStatus || '',
+        'Account Status': getAccountStatusLabel(u),
+      }));
+      await exportRowsToExcel({
+        rows,
+        colWidths: [
+          { wch: 6 },
+          { wch: 14 },
+          { wch: 22 },
+          { wch: 18 },
+          { wch: 28 },
+          { wch: 14 },
+          { wch: 24 },
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 14 },
+          { wch: 16 },
+          { wch: 16 },
+        ],
+        sheetName: buyersOnly ? 'Users (Buyers)' : 'Platform Users',
+        filePrefix: buyersOnly
+          ? 'PropVista_Users_Only'
+          : userRoleFilter === 'All'
+            ? 'PropVista_All_Users'
+            : `PropVista_${userRoleFilter.replace(/\s+/g, '_')}`,
+        fromDate: userFromDate,
+        toDate: userToDate,
+      });
+      toast.success(
+        `Exported ${rows.length} ${buyersOnly ? 'user' : 'account'}${rows.length === 1 ? '' : 's'} to Excel`
+      );
+    } catch {
+      toast.error('Failed to generate users Excel sheet');
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
   const toggleAgencyExpand = (agencyId) => {
     setExpandedAgencies((prev) => ({ ...prev, [agencyId]: !prev[agencyId] }));
   };
@@ -254,10 +543,15 @@ export default function AdminPanel() {
   const handleToggleSuspendUser = async (targetUser) => {
     const nextSuspended = !targetUser.isSuspended;
     const prevUsers = allUsers;
+    const prevSellers = sellers;
     const nextUsers = allUsers.map((u) =>
       u._id === targetUser._id ? { ...u, isSuspended: nextSuspended } : u
     );
+    const nextSellers = sellers.map((s) =>
+      s._id === targetUser._id ? { ...s, isSuspended: nextSuspended } : s
+    );
     setAllUsers(nextUsers);
+    setSellers(nextSellers);
     setProcessingId(targetUser._id);
     try {
       const { data } = await api.patch(`/admin/users/${targetUser._id}/suspend`, {
@@ -267,10 +561,12 @@ export default function AdminPanel() {
       const cacheKey = getAdminCacheKey(user);
       if (cacheKey) {
         const prev = getCached(cacheKey);
-        if (prev) setCached(cacheKey, { ...prev, allUsers: nextUsers });
+        if (prev) setCached(cacheKey, { ...prev, allUsers: nextUsers, sellers: nextSellers });
       }
+      fetchAdminData({ silent: true });
     } catch (error) {
       setAllUsers(prevUsers);
+      setSellers(prevSellers);
       toast.error(error.response?.data?.message || 'Failed to update user status');
     } finally {
       setProcessingId(null);
@@ -306,7 +602,9 @@ export default function AdminPanel() {
     activeTab === 'messages'
       ? ['All', 'New', 'In Progress', 'Resolved']
       : activeTab === 'users'
-        ? ['All', ...ALL_ROLES]
+        ? isSuperAdmin
+          ? ['All', ...ALL_ROLES]
+          : ['All', ...ALL_ROLES.filter((r) => !['Super Admin', 'Admin'].includes(r))]
         : ['Pending', 'Approved', 'Rejected', 'All'];
 
   const currentFilter =
@@ -354,12 +652,36 @@ export default function AdminPanel() {
           ? 'Search any platform user by Name, Email, Phone, Agency Code, or Partner Code...'
           : 'Search messages by Sender Name, Phone, Email, Subject, or Content...';
 
+  const sellerPropertyMap = useMemo(() => {
+    const map = new Map();
+    const addToMap = (ownerId, prop) => {
+      if (!ownerId) return;
+      const key = String(ownerId);
+      if (!map.has(key)) map.set(key, []);
+      const list = map.get(key);
+      if (!list.some((item) => item._id === prop._id)) {
+        list.push(prop);
+      }
+    };
+
+    properties.forEach((prop) => {
+      addToMap(prop.sellerId?._id || prop.sellerId, prop);
+      addToMap(prop.agencyId?._id || prop.agencyId, prop);
+      addToMap(prop.assignedAgentId?._id || prop.assignedAgentId, prop);
+    });
+
+    return map;
+  }, [properties]);
+
   // Filtered Sellers (searches across ALL statuses when query is non-empty; groups sub-agents under Agency dropdown when browsing)
   const displayedSellers = useMemo(() => {
     const q = sellerSearch.trim().toLowerCase();
 
     if (q) {
       return sellers.filter((seller) => {
+        if (!matchesDateRange(seller.createdAt, sellerFromDate, sellerToDate)) {
+          return false;
+        }
         const roleLabel = getUserRoleLabel(seller).toLowerCase();
         const directMatch =
           seller.name?.toLowerCase().includes(q) ||
@@ -387,24 +709,25 @@ export default function AdminPanel() {
       });
     }
 
-    const byStatus =
-      sellerFilter === 'All'
-        ? sellers
-        : sellers.filter((s) => s.approvalStatus === sellerFilter);
+    const byStatusAndDate = sellers.filter(
+      (s) =>
+        (sellerFilter === 'All' || s.approvalStatus === sellerFilter) &&
+        matchesDateRange(s.createdAt, sellerFromDate, sellerToDate)
+    );
 
     const visibleAgencyIds = new Set(
-      byStatus.filter((s) => s.role === 'Agency').map((s) => s._id?.toString())
+      byStatusAndDate.filter((s) => s.role === 'Agency').map((s) => s._id?.toString())
     );
 
     // Keep sub-agents cleanly under their Agency's expandable dropdown whenever that Agency is visible
-    return byStatus.filter((s) => {
+    return byStatusAndDate.filter((s) => {
       const parentId = s.agencyId?._id?.toString() || s.agencyId?.toString();
       if (s.role === 'Individual Agent' && parentId && visibleAgencyIds.has(parentId)) {
         return false;
       }
       return true;
     });
-  }, [sellers, sellerFilter, sellerSearch]);
+  }, [sellers, sellerFilter, sellerSearch, sellerFromDate, sellerToDate]);
 
   const displayedProperties = useMemo(() => {
     const q = propertySearch.trim().toLowerCase();
@@ -434,33 +757,37 @@ export default function AdminPanel() {
 
   const displayedMessages = useMemo(() => {
     const q = messageSearch.trim().toLowerCase();
-    const base = q
-      ? contactMessages
-      : messageFilter === 'All'
-        ? contactMessages
-        : contactMessages.filter((m) => m.status === messageFilter);
 
-    if (!q) return base;
-    return base.filter(
-      (msg) =>
+    return contactMessages.filter((msg) => {
+      if (!q && messageFilter !== 'All' && msg.status !== messageFilter) {
+        return false;
+      }
+      if (!matchesDateRange(msg.createdAt, messageFromDate, messageToDate)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         msg.name?.toLowerCase().includes(q) ||
         msg.email?.toLowerCase().includes(q) ||
         msg.phone?.toLowerCase().includes(q) ||
         msg.subject?.toLowerCase().includes(q) ||
         msg.message?.toLowerCase().includes(q)
-    );
-  }, [contactMessages, messageFilter, messageSearch]);
+      );
+    });
+  }, [contactMessages, messageFilter, messageSearch, messageFromDate, messageToDate]);
 
   const displayedUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
-    const base =
-      userRoleFilter === 'All'
-        ? allUsers
-        : allUsers.filter((u) => u.role === userRoleFilter);
 
-    if (!q) return base;
-    return base.filter(
-      (u) =>
+    return allUsers.filter((u) => {
+      if (userRoleFilter !== 'All' && u.role !== userRoleFilter) {
+        return false;
+      }
+      if (!matchesDateRange(u.createdAt, userFromDate, userToDate)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         u.name?.toLowerCase().includes(q) ||
         u.email?.toLowerCase().includes(q) ||
         u.phone?.toLowerCase().includes(q) ||
@@ -469,8 +796,14 @@ export default function AdminPanel() {
         u.agentId?.toLowerCase().includes(q) ||
         u.companyName?.toLowerCase().includes(q) ||
         getUserRoleLabel(u).toLowerCase().includes(q)
-    );
-  }, [allUsers, userRoleFilter, userSearch]);
+      );
+    });
+  }, [allUsers, userRoleFilter, userSearch, userFromDate, userToDate]);
+
+  const filteredBuyersCount = useMemo(
+    () => displayedUsers.filter((u) => u.role === 'Buyer').length,
+    [displayedUsers]
+  );
 
   const tabSellerCount = sellers.filter(
     (s) => sellerFilter === 'All' || s.approvalStatus === sellerFilter
@@ -586,20 +919,18 @@ export default function AdminPanel() {
               <MessageSquare className="w-4 h-4" />
               Contact Messages ({tabMessageCount})
             </button>
-            {isSuperAdmin && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('users')}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
-                  activeTab === 'users'
-                    ? 'bg-purple-700 text-white shadow-sm'
-                    : 'text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200/80'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4" />
-                Admin &amp; User Control ({allUsers.length})
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('users')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all ${
+                activeTab === 'users'
+                  ? 'bg-purple-700 text-white shadow-sm'
+                  : 'text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200/80'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              {isSuperAdmin ? 'Admin & User Control' : 'All Users & Sellers'} ({allUsers.length})
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -614,7 +945,7 @@ export default function AdminPanel() {
                     : 'text-slate-500 hover:bg-slate-100'
                 }`}
               >
-                {st}
+                {st === 'Buyer' && activeTab === 'users' ? 'Users (Buyer)' : st}
               </button>
             ))}
           </div>
@@ -656,11 +987,28 @@ export default function AdminPanel() {
           <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
         </div>
       ) : activeTab === 'sellers' ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="space-y-4">
+          <DateExportToolbar
+            fromDate={sellerFromDate}
+            toDate={sellerToDate}
+            onFromChange={setSellerFromDate}
+            onToChange={setSellerToDate}
+            onClearDates={() => {
+              setSellerFromDate('');
+              setSellerToDate('');
+            }}
+            count={displayedSellers.length}
+            itemLabel={displayedSellers.length === 1 ? 'seller' : 'sellers'}
+            exportLabel="Download Sellers Excel (.xlsx)"
+            exporting={exportingKey === 'sellers'}
+            onExport={handleExportSellersExcel}
+          />
+
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
           {displayedSellers.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
-              {sellerSearch.trim()
-                ? `No sellers matched "${sellerSearch.trim()}".`
+              {sellerSearch.trim() || sellerFromDate || sellerToDate
+                ? 'No sellers matched the selected date range or search query.'
                 : (
                   <>
                     No seller accounts found in the <strong>{sellerFilter}</strong> queue.
@@ -674,6 +1022,7 @@ export default function AdminPanel() {
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3.5 px-4">Seller</th>
                     <th className="py-3.5 px-4">Role, Agency Code &amp; Team</th>
+                    <th className="py-3.5 px-4">Properties</th>
                     <th className="py-3.5 px-4">Contact</th>
                     <th className="py-3.5 px-4">Status</th>
                     <th className="py-3.5 px-4 text-right">Actions</th>
@@ -686,6 +1035,7 @@ export default function AdminPanel() {
                     const subs = seller.subAgents || [];
                     const isExpanded = Boolean(expandedAgencies[seller._id]);
                     const displayCode = seller.agencyCode || seller.agencyId?.agencyCode || '';
+                    const sellerProps = sellerPropertyMap.get(String(seller._id)) || [];
 
                     return (
                       <Fragment key={seller._id}>
@@ -759,6 +1109,22 @@ export default function AdminPanel() {
                             )}
                           </td>
 
+                          <td className="py-4 px-4 align-top">
+                            <div className="inline-flex items-center gap-2">
+                              <span className="inline-flex items-center justify-center min-w-[28px] px-2 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-800">
+                                {sellerProps.length}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedSellerForProps(seller)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 hover:border-indigo-200 text-xs font-bold transition-colors"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                View
+                              </button>
+                            </div>
+                          </td>
+
                           <td className="py-4 px-4 text-xs text-slate-600 align-top">
                             <p>{seller.email}</p>
                             <p className="mt-0.5 font-medium text-slate-800">{seller.phone}</p>
@@ -779,11 +1145,17 @@ export default function AdminPanel() {
                                   Blocked
                                 </span>
                               )}
+                              {seller.isSuspended && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                  <Ban className="w-3 h-3" />
+                                  Suspended
+                                </span>
+                              )}
                             </div>
                           </td>
 
                           <td className="py-4 px-4 text-right align-top">
-                            <div className="inline-flex gap-2">
+                            <div className="inline-flex flex-wrap justify-end gap-2">
                               {seller.approvalStatus !== 'Approved' && (
                                 <button
                                   type="button"
@@ -806,6 +1178,37 @@ export default function AdminPanel() {
                                   Reject
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                disabled={processingId === seller._id}
+                                onClick={() => handleToggleSuspendUser(seller)}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-50 ${
+                                  seller.isSuspended
+                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                                }`}
+                              >
+                                {seller.isSuspended ? (
+                                  <>
+                                    <Unlock className="w-3.5 h-3.5" />
+                                    Activate
+                                  </>
+                                ) : (
+                                  <>
+                                    <Ban className="w-3.5 h-3.5" />
+                                    Suspend
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={processingId === seller._id}
+                                onClick={() => handleDeleteUser(seller)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Delete
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -813,7 +1216,7 @@ export default function AdminPanel() {
                         {/* Expandable Sub-Agents Dropdown Drawer Row */}
                         {isAgencyRow && isExpanded && (
                           <tr className="bg-violet-50/40">
-                            <td colSpan={5} className="px-6 py-4 border-t border-violet-100">
+                            <td colSpan={6} className="px-6 py-4 border-t border-violet-100">
                               <div className="bg-white rounded-2xl border border-violet-200/80 p-4 shadow-sm space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <p className="text-xs font-extrabold text-[#1E1B4B] flex items-center gap-2">
@@ -876,7 +1279,21 @@ export default function AdminPanel() {
                                               <p>{sub.email}</p>
                                             </td>
                                             <td className="py-2.5 px-3 font-bold text-indigo-700">
-                                              {sub.assignedPropertiesCount || 0}
+                                              <div className="inline-flex items-center gap-1.5">
+                                                <span>
+                                                  {(sellerPropertyMap.get(String(sub._id)) || []).length ||
+                                                    sub.assignedPropertiesCount ||
+                                                    0}
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setSelectedSellerForProps(sub)}
+                                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 border border-slate-200 text-[10px] font-bold"
+                                                >
+                                                  <Eye className="w-3 h-3" />
+                                                  View
+                                                </button>
+                                              </div>
                                             </td>
                                             <td className="py-2.5 px-3">
                                               <div className="flex flex-wrap items-center gap-1">
@@ -939,6 +1356,7 @@ export default function AdminPanel() {
               </table>
             </div>
           )}
+          </div>
         </div>
       ) : activeTab === 'properties' ? (
         <div className="space-y-4">
@@ -1037,9 +1455,10 @@ export default function AdminPanel() {
             })
           )}
         </div>
-      ) : activeTab === 'users' && isSuperAdmin ? (
+      ) : activeTab === 'users' ? (
         <div className="space-y-6">
           {/* Super Admin Exclusive: Create New Admin Account */}
+          {isSuperAdmin && (
           <div className="bg-white rounded-3xl border border-purple-200/90 p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
@@ -1112,6 +1531,44 @@ export default function AdminPanel() {
               </div>
             </form>
           </div>
+          )}
+
+          <DateExportToolbar
+            fromDate={userFromDate}
+            toDate={userToDate}
+            onFromChange={setUserFromDate}
+            onToChange={setUserToDate}
+            onClearDates={() => {
+              setUserFromDate('');
+              setUserToDate('');
+            }}
+            count={displayedUsers.length}
+            itemLabel={displayedUsers.length === 1 ? 'account' : 'accounts'}
+            exportLabel={
+              userRoleFilter === 'Buyer'
+                ? 'Download Users Excel (.xlsx)'
+                : userRoleFilter === 'All'
+                  ? 'Download Filtered Excel (.xlsx)'
+                  : `Download ${userRoleFilter} Excel (.xlsx)`
+            }
+            exporting={exportingKey === 'users'}
+            onExport={() => handleExportUsersExcel({ buyersOnly: false })}
+            extraActions={
+              userRoleFilter !== 'Buyer' && (
+                <button
+                  type="button"
+                  disabled={filteredBuyersCount === 0 || exportingKey === 'buyersOnly'}
+                  onClick={() => handleExportUsersExcel({ buyersOnly: true })}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  {exportingKey === 'buyersOnly'
+                    ? 'Generating...'
+                    : `Users Only (${filteredBuyersCount})`}
+                </button>
+              )
+            }
+          />
 
           {/* All Platform Users Directory */}
           <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -1138,7 +1595,9 @@ export default function AdminPanel() {
                       <th className="py-3.5 px-4">Role</th>
                       <th className="py-3.5 px-4">Codes</th>
                       <th className="py-3.5 px-4">Account Status</th>
-                      <th className="py-3.5 px-4 text-right">Super Admin Actions</th>
+                      <th className="py-3.5 px-4 text-right">
+                        {isSuperAdmin ? 'Super Admin Actions' : 'Admin Actions'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
@@ -1279,10 +1738,26 @@ export default function AdminPanel() {
         </div>
       ) : (
         <div className="space-y-4">
+          <DateExportToolbar
+            fromDate={messageFromDate}
+            toDate={messageToDate}
+            onFromChange={setMessageFromDate}
+            onToChange={setMessageToDate}
+            onClearDates={() => {
+              setMessageFromDate('');
+              setMessageToDate('');
+            }}
+            count={displayedMessages.length}
+            itemLabel={displayedMessages.length === 1 ? 'message' : 'messages'}
+            exportLabel="Download Excel (.xlsx)"
+            exporting={exportingKey === 'messages'}
+            onExport={handleExportMessagesExcel}
+          />
+
           {displayedMessages.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-sm">
-              {messageSearch.trim()
-                ? `No Contact Us messages matched "${messageSearch.trim()}".`
+              {messageSearch.trim() || messageFromDate || messageToDate
+                ? 'No Contact Us messages matched the selected date range or search filter.'
                 : (
                   <>
                     No Contact Us submissions found in the <strong>{messageFilter}</strong> view.
@@ -1355,6 +1830,128 @@ export default function AdminPanel() {
           )}
         </div>
       )}
+
+      {/* Seller Properties Viewer Modal */}
+      {selectedSellerForProps && (() => {
+        const modalProps = sellerPropertyMap.get(String(selectedSellerForProps._id)) || [];
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setSelectedSellerForProps(null)}
+          >
+            <div
+              className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-heading text-lg font-extrabold text-[#1E1B4B]">
+                      {selectedSellerForProps.name}&apos;s Properties ({modalProps.length})
+                    </h2>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${getRoleBadgeClass(
+                        getUserRoleLabel(selectedSellerForProps)
+                      )}`}
+                    >
+                      {getUserRoleLabel(selectedSellerForProps)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {selectedSellerForProps.email} • {selectedSellerForProps.phone}
+                    {selectedSellerForProps.companyName
+                      ? ` • ${selectedSellerForProps.companyName}`
+                      : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSellerForProps(null)}
+                  aria-label="Close seller properties modal"
+                  className="p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-6 overflow-y-auto space-y-3">
+                {modalProps.length === 0 ? (
+                  <div className="py-12 text-center text-sm text-slate-500">
+                    This seller has no property listings yet.
+                  </div>
+                ) : (
+                  modalProps.map((prop) => (
+                    <div
+                      key={prop._id}
+                      className="rounded-2xl border border-slate-200/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/60"
+                    >
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <img
+                          src={optimizeImageUrl(prop.images?.[0], 400)}
+                          alt={prop.title}
+                          className="w-24 h-20 rounded-xl object-cover bg-slate-100 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-bold text-slate-900 truncate">
+                              {prop.title}
+                            </h3>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(
+                                prop.approvalStatus
+                              )}`}
+                            >
+                              {prop.approvalStatus}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {prop.location?.area}, {prop.location?.city} • {prop.category} •{' '}
+                            {prop.propertyType} ({prop.listingType})
+                          </p>
+                          <p className="text-sm font-extrabold text-indigo-700 mt-1">
+                            {formatPrice(prop.price, prop.listingType)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Link
+                          to={`/properties/${prop._id}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                        >
+                          Preview <ExternalLink className="w-3.5 h-3.5" />
+                        </Link>
+                        {prop.approvalStatus !== 'Approved' && (
+                          <button
+                            type="button"
+                            disabled={processingId === prop._id}
+                            onClick={() => handlePropertyDecision(prop._id, 'Approved')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Approve
+                          </button>
+                        )}
+                        {prop.approvalStatus !== 'Rejected' && (
+                          <button
+                            type="button"
+                            disabled={processingId === prop._id}
+                            onClick={() => handlePropertyDecision(prop._id, 'Rejected')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            Reject
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

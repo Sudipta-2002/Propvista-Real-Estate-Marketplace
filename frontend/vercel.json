@@ -41,7 +41,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|\\.well-known/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

@@ -616,7 +616,7 @@ export default function Home() {
                 </button>
 
                 {budgetPopoverOpen && (
-                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-4">
+                  <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-3.25rem)] bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-30 space-y-4">
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
                         Budget Range (₹)

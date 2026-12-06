@@ -158,18 +158,18 @@ export default function Login() {
       <div className="lg:col-span-6 flex items-center justify-center p-5 sm:p-8 lg:p-10">
         <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-8 space-y-6">
           {/* Header with Brand */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img
+              src={logo}
+              alt="PropVista Logo"
+              className="lg:hidden w-10 h-10 rounded-xl object-cover border border-slate-200 bg-white shadow-sm shrink-0"
+            />
             <div>
               <h1 className="font-heading text-2xl font-extrabold text-slate-900">Sign In</h1>
               <p className="text-xs text-slate-500 mt-1">
                 Access your PropVista dashboard and listings
               </p>
             </div>
-            <img
-              src={logo}
-              alt="PropVista Logo"
-              className="lg:hidden w-10 h-10 rounded-xl object-cover border border-slate-200 bg-white shadow-sm"
-            />
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">

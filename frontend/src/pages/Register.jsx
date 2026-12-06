@@ -182,7 +182,7 @@ export default function Register() {
       <div className="lg:col-span-7 flex items-center justify-center p-5 sm:p-8 lg:p-10">
         <div className="w-full max-w-xl bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-8 space-y-5">
           {/* Header with Brand */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-row-reverse lg:flex-row items-center justify-end lg:justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="font-heading text-sm font-extrabold text-[#1E1B4B]">
